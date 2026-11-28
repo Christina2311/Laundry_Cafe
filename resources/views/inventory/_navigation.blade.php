@@ -58,4 +58,10 @@
         ])>
         Recipes
     </a>
+    <a href="{{ route('inventory.modifier-groups.index') }}"
+        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.modifier-groups.*'),
+        'text-gray-600 hover:underline' => !request()->routeIs('inventory.modifier-groups.*'),
+        ])>
+        Modifier Groups
+    </a>
 </div>

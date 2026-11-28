@@ -3,8 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ModifierOption extends Model
 {
@@ -18,33 +16,33 @@ class ModifierOption extends Model
         'additional_price',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'additional_price' => 'decimal:2',
-        ];
-    }
+    protected $casts = [
+        'additional_price' => 'decimal:2',
+    ];
 
-    public function modifierGroup(): BelongsTo
+    public function modifierGroup()
     {
         return $this->belongsTo(
             ModifierGroup::class,
+            'modifier_group_id',
             'modifier_group_id'
         );
     }
 
-    public function ingredients(): HasMany
+    public function ingredients()
     {
         return $this->hasMany(
             ModifierOptionIngredient::class,
+            'modifier_option_id',
             'modifier_option_id'
         );
     }
 
-    public function orderDetailModifiers(): HasMany
+    public function orderDetailModifiers()
     {
         return $this->hasMany(
             OrderDetailModifier::class,
+            'modifier_option_id',
             'modifier_option_id'
         );
     }

@@ -13,6 +13,8 @@ use App\Http\Controllers\MenuItemController;
 use App\Http\Controllers\SellableItemController;
 use App\Http\Controllers\RecipeController;
 use App\Http\Controllers\RecipeIngredientController;
+use App\Http\Controllers\ModifierGroupController;
+use App\Http\Controllers\ModifierOptionController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -179,6 +181,37 @@ Route::middleware([
                 'update',
                 'destroy',
             ])->scoped();
+            Route::resource(
+                'modifier-groups',
+                ModifierGroupController::class
+            )
+                ->parameters([
+                    'modifier-groups' => 'modifier_group',
+                ])
+                ->only([
+                    'index',
+                    'create',
+                    'store',
+                    'edit',
+                    'update',
+                    'destroy',
+                ]);
+            Route::resource(
+                'modifier-groups.options',
+                ModifierOptionController::class
+            )
+                ->parameters([
+                    'modifier-groups' => 'modifier_group',
+                    'options' => 'modifier_option',
+                ])
+                ->only([
+                    'index',
+                    'store',
+                    'edit',
+                    'update',
+                    'destroy',
+                ])
+                ->scoped();
         });
     });
 });
