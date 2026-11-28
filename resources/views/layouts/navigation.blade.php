@@ -16,6 +16,23 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
                 </div>
+                @if (auth()->user()->isOwner())
+                <x-nav-link
+                    :href="route('users.index')"
+                    :active="request()->routeIs('users.*')">
+                    {{ __('User Management') }}
+                </x-nav-link>
+                @endif
+                @if (auth()->user()->isOwner())
+
+                <x-nav-link
+                    :href="route('inventory.categories.index')"
+                    :active="request()->routeIs('inventory.*')">
+                    {{ __('Inventory') }}
+                </x-nav-link>
+
+                @endif
+
             </div>
 
             <!-- Settings Dropdown -->
@@ -43,7 +60,7 @@
                             @csrf
 
                             <x-dropdown-link :href="route('logout')"
-                                    onclick="event.preventDefault();
+                                onclick="event.preventDefault();
                                                 this.closest('form').submit();">
                                 {{ __('Log Out') }}
                             </x-dropdown-link>
@@ -70,6 +87,22 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            @if (auth()->user()->isOwner())
+            <x-responsive-nav-link
+                :href="route('users.index')"
+                :active="request()->routeIs('users.*')">
+                {{ __('User Management') }}
+            </x-responsive-nav-link>
+            @endif
+            @if (auth()->user()->isOwner())
+
+            <x-responsive-nav-link
+                :href="route('inventory.items.index')"
+                :active="request()->routeIs('inventory.*')">
+                {{ __('Inventory') }}
+            </x-responsive-nav-link>
+
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->
@@ -89,7 +122,7 @@
                     @csrf
 
                     <x-responsive-nav-link :href="route('logout')"
-                            onclick="event.preventDefault();
+                        onclick="event.preventDefault();
                                         this.closest('form').submit();">
                         {{ __('Log Out') }}
                     </x-responsive-nav-link>
