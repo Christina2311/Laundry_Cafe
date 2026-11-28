@@ -1,3 +1,6 @@
 progress:
-user management - 80%
-Nov, 28 2026 9:19
+user management - 99.9%
+Nov, 28 2026 9:19am
+
+Inventory Management - 67%
+7:48pm
