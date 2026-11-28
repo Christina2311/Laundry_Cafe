@@ -1,6 +1,6 @@
 <?php
 
 return [
-    'admin_email' => env('SEED_ADMIN_EMAIL'),
-    'admin_password' => env('SEED_ADMIN_PASSWORD'),
+    'admin_email' => env('ADMIN_EMAIL', 'admin@laundry.com'),
+    'admin_password' => env('ADMIN_PASSWORD', 'password123'),
 ];
