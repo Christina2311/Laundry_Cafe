@@ -1,0 +1,411 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Discount;
+use App\Models\LaundryOrder;
+use App\Models\LaundryStatusHistory;
+use App\Models\Order;
+use App\Models\OrderDetail;
+use App\Models\OrderDetailModifier;
+use App\Models\Payment;
+use App\Models\Recipe;
+use App\Models\SellableItem;
+use App\Models\ServiceConsumable;
+use App\Models\User;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class PosService
+{
+    private const MAX_AMOUNT = '9999999999.99';
+
+    public function __construct(
+        private InventoryService $inventory,
+        private UnitConversionService $conversion
+    ) {
+    }
+
+    /**
+     * Product cards. A café card is one menu item, and its sellable items
+     * are the choices (e.g. Hot / Cold). Each laundry service is its own card.
+     */
+    public function products(): Collection
+    {
+        $items = SellableItem::query()
+            ->with(['menuItem', 'modifierGroups.options'])
+            ->where('is_active', true)
+            ->where(function ($query) {
+                $query->where('item_type', 'laundry')
+                    ->orWhereHas('menuItem', fn ($menu) => $menu->where('is_active', true));
+            })
+            ->orderBy('item_id')
+            ->get();
+
+        return $items
+            ->groupBy(fn (SellableItem $item) => $item->item_type === 'cafe'
+                ? 'menu-' . $item->menu_item_id
+                : 'item-' . $item->item_id)
+            ->map(function (Collection $group, string $key) {
+                $first = $group->first();
+                $isCafe = $first->item_type === 'cafe';
+                $name = $isCafe ? $first->menuItem->menu_item_name : $first->item_name;
+
+                return [
+                    'key' => $key,
+                    'name' => $name,
+                    'description' => $isCafe
+                        ? (string) $first->menuItem->description
+                        : 'Laundry service',
+                    'category' => $isCafe ? $first->menuItem->category : 'Laundry',
+                    'laundry' => !$isCafe,
+                    'variants' => $group->map(fn (SellableItem $item) => [
+                        'id' => $item->item_id,
+                        'label' => $this->variantLabel($item->item_name, $name),
+                        'price' => (string) $item->current_price,
+                        'groups' => $item->modifierGroups
+                            ->filter(fn ($modifierGroup) => $modifierGroup->options->isNotEmpty())
+                            ->map(fn ($modifierGroup) => [
+                                'id' => $modifierGroup->modifier_group_id,
+                                'name' => $modifierGroup->group_name,
+                                'required' => $modifierGroup->is_required,
+                                'options' => $modifierGroup->options->map(fn ($option) => [
+                                    'id' => $option->modifier_option_id,
+                                    'name' => $option->option_name,
+                                    'price' => (string) $option->additional_price,
+                                ])->values(),
+                            ])->values(),
+                    ])->values(),
+                ];
+            })
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+    }
+
+    public function discounts(): Collection
+    {
+        return Discount::where('is_active', true)
+            ->orderBy('discount_id')
+            ->get()
+            ->map(fn (Discount $discount) => [
+                'id' => $discount->discount_id,
+                'name' => $discount->discount_name,
+                'percentage' => (string) $discount->discount_percentage,
+            ])
+            ->values();
+    }
+
+    /**
+     * Saves the order, its payment, laundry record and stock deductions.
+     * Everything is rolled back if any step fails.
+     */
+    public function checkout(User $user, array $data): array
+    {
+        return DB::transaction(function () use ($user, $data) {
+
+            $lines = $this->buildLines($data['items']);
+
+            $hasCafe = $lines->contains(fn ($line) => $line['item']->item_type === 'cafe');
+            $laundryLines = $lines->filter(fn ($line) => $line['item']->item_type === 'laundry');
+            $customer = trim($data['customer_name'] ?? '');
+
+            if ($hasCafe && empty($data['order_type'])) {
+                $this->fail('order_type', 'Choose Dine In or Take Out.');
+            }
+
+            if ($laundryLines->isNotEmpty() && $customer === '') {
+                $this->fail('customer_name', 'Enter the customer name for the laundry order.');
+            }
+
+            // ---- Amounts ----
+            $subtotal = $lines->reduce(
+                fn (BigDecimal $sum, array $line) => $sum->plus($line['total']),
+                BigDecimal::of('0.00')
+            );
+
+            $discount = null;
+
+            if (!empty($data['discount_id'])) {
+                $discount = Discount::where('is_active', true)->find($data['discount_id']);
+
+                if (!$discount) {
+                    $this->fail('discount_id', 'That discount is no longer available.');
+                }
+            }
+
+            $discountAmount = $discount
+                ? $subtotal->multipliedBy((string) $discount->discount_percentage)
+                    ->dividedBy(100, 2, RoundingMode::HalfUp)
+                : BigDecimal::of('0.00');
+
+            $total = $subtotal->minus($discountAmount);
+
+            if ($subtotal->isGreaterThan(self::MAX_AMOUNT) || $total->isLessThan('0')) {
+                $this->fail('items', 'The order total is not valid.');
+            }
+
+            if (!$total->isEqualTo((string) $data['expected_total'])) {
+                $this->fail('expected_total', 'Prices or discounts have changed. Refresh the page and try again.');
+            }
+
+            $isCash = $data['payment_method'] === 'cash';
+            $received = $isCash ? BigDecimal::of((string) $data['amount_received']) : $total;
+
+            if ($received->isLessThan($total)) {
+                $this->fail('amount_received', 'The amount received is less than the total.');
+            }
+
+            $change = $received->minus($total);
+
+            // ---- Order ----
+            $now = now();
+
+            $order = Order::create([
+                'processed_by' => $user->id,
+                'discount_id' => $discount?->discount_id,
+                'order_type' => $hasCafe ? $data['order_type'] : null,
+                'order_datetime' => $now,
+                'order_status' => 'completed',
+                'subtotal' => $this->money($subtotal),
+                'discount_amount' => $this->money($discountAmount),
+                'total_amount' => $this->money($total),
+                'notes' => $this->orderNotes($lines),
+            ]);
+
+            // Payment is saved first: stock can only leave for a paid order.
+            Payment::create([
+                'order_id' => $order->order_id,
+                'payment_method' => $data['payment_method'],
+                'amount_paid' => $this->money($total),
+                'payment_status' => 'verified',
+                'verified_by' => $user->id,
+                'payment_date' => $now,
+                'verification_date' => $now,
+            ]);
+
+            $deductions = [];
+            $untracked = [];
+
+            foreach ($lines as $line) {
+                $detail = OrderDetail::create([
+                    'order_id' => $order->order_id,
+                    'item_id' => $line['item']->item_id,
+                    'quantity' => $line['quantity'],
+                    'unit_price' => (string) $line['item']->current_price,
+                    'line_total' => $this->money($line['total']),
+                ]);
+
+                foreach ($line['options'] as $option) {
+                    OrderDetailModifier::create([
+                        'order_detail_id' => $detail->order_detail_id,
+                        'modifier_option_id' => $option->modifier_option_id,
+                        'additional_price' => (string) $option->additional_price,
+                        'quantity' => $line['quantity'],
+                    ]);
+                }
+
+                ['configured' => $configured, 'needs' => $needs] = $this->stockNeeds($line);
+
+                if (!$configured) {
+                    $untracked[] = $line['item']->item_name;
+                }
+
+                foreach ($needs as $inventoryItemId => $quantity) {
+                    $deductions[] = [
+                        'inventory_item_id' => $inventoryItemId,
+                        'quantity' => (string) $quantity,
+                        'detail_id' => $detail->order_detail_id,
+                        'reason' => $line['item']->item_type === 'laundry'
+                            ? 'laundry_consumption'
+                            : 'sale',
+                    ];
+                }
+            }
+
+            // ---- Laundry ----
+            if ($laundryLines->isNotEmpty()) {
+                $laundry = LaundryOrder::create([
+                    'order_id' => $order->order_id,
+                    'customer_name' => $customer,
+                    'total_loads' => $laundryLines
+                        ->filter(fn ($line) => $line['item']->counts_as_load)
+                        ->sum('quantity'),
+                    'total_pieces' => $laundryLines
+                        ->filter(fn ($line) => $line['item']->counts_as_piece)
+                        ->sum('quantity'),
+                    'requested_pickup_datetime' => $data['pickup_datetime'] ?? null,
+                    'laundry_status' => 'pending',
+                    'special_instructions' => $data['laundry_instructions'] ?? null,
+                ]);
+
+                LaundryStatusHistory::create([
+                    'laundry_order_id' => $laundry->laundry_order_id,
+                    'changed_by' => $user->id,
+                    'previous_status' => null,
+                    'new_status' => 'pending',
+                    'changed_at' => $now,
+                    'remarks' => 'Created from Point of Sale',
+                ]);
+            }
+
+            // ---- Stock (same lock order every time to avoid deadlocks) ----
+            usort($deductions, fn ($a, $b) => [$a['inventory_item_id'], $a['detail_id']]
+                <=> [$b['inventory_item_id'], $b['detail_id']]);
+
+            foreach ($deductions as $deduction) {
+                $this->inventory->stockOut(
+                    $deduction['inventory_item_id'],
+                    $deduction['quantity'],
+                    $user->id,
+                    $deduction['reason'],
+                    ['order_detail_id' => $deduction['detail_id']],
+                    'POS order #' . $order->order_id
+                );
+            }
+
+            return [
+                'order_number' => str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT),
+                'total' => $this->money($total),
+                'change' => $this->money($change),
+                'untracked' => array_values(array_unique($untracked)),
+            ];
+        }, 3);
+    }
+
+    /** Checks every cart line against the database and prices it. */
+    private function buildLines(array $cart): Collection
+    {
+        $items = SellableItem::with(['menuItem', 'modifierGroups.options.ingredients.inventoryItem'])
+            ->whereIn('item_id', array_column($cart, 'item_id'))
+            ->get()
+            ->keyBy('item_id');
+
+        return collect($cart)->map(function (array $entry) use ($items) {
+            $item = $items->get($entry['item_id']);
+
+            if (
+                !$item
+                || !$item->is_active
+                || ($item->item_type === 'cafe' && !$item->menuItem?->is_active)
+            ) {
+                $this->fail('items', 'A product in the cart is no longer available. Refresh the page.');
+            }
+
+            $chosen = array_unique(array_map('intval', $entry['modifiers']));
+            $options = collect();
+
+            foreach ($item->modifierGroups as $group) {
+                $picked = $group->options->whereIn('modifier_option_id', $chosen);
+
+                // A required group takes exactly one choice.
+                if ($group->is_required && $group->options->isNotEmpty() && $picked->count() !== 1) {
+                    $this->fail('items', "Choose one {$group->group_name} for {$item->item_name}.");
+                }
+
+                $options = $options->concat($picked);
+            }
+
+            if ($options->count() !== count($chosen)) {
+                $this->fail('items', "An option for {$item->item_name} is not available. Refresh the page.");
+            }
+
+            $quantity = (int) $entry['quantity'];
+
+            $unitTotal = $options->reduce(
+                fn (BigDecimal $sum, $option) => $sum->plus((string) $option->additional_price),
+                BigDecimal::of((string) $item->current_price)
+            );
+
+            return [
+                'item' => $item,
+                'quantity' => $quantity,
+                'options' => $options->values(),
+                'note' => trim($entry['note'] ?? ''),
+                'total' => $unitTotal->multipliedBy($quantity),
+            ];
+        });
+    }
+
+    /**
+     * Inventory used by one cart line, in base units, keyed by inventory item.
+     * Café products use the active recipe; laundry uses service consumables.
+     * Chosen add-ons add their own ingredients. "configured" is false when
+     * the product itself has no recipe or consumables.
+     */
+    private function stockNeeds(array $line): array
+    {
+        $item = $line['item'];
+
+        if ($item->item_type === 'cafe') {
+            $recipe = Recipe::with('ingredients.inventoryItem')
+                ->where('item_id', $item->item_id)
+                ->where('is_active', true)
+                ->first();
+
+            $ingredients = $recipe?->ingredients ?? collect();
+        } else {
+            $ingredients = ServiceConsumable::with('inventoryItem')
+                ->where('item_id', $item->item_id)
+                ->get();
+        }
+
+        $configured = $ingredients->isNotEmpty();
+
+        foreach ($line['options'] as $option) {
+            $ingredients = collect($ingredients)->concat($option->ingredients);
+        }
+
+        $needs = [];
+
+        foreach ($ingredients as $ingredient) {
+            $converted = $this->conversion->convertToBase(
+                $ingredient->inventoryItem,
+                (int) $ingredient->unit_id,
+                (string) BigDecimal::of((string) $ingredient->quantity_required)
+                    ->multipliedBy($line['quantity'])
+            );
+
+            $id = (int) $ingredient->inventory_item_id;
+
+            $needs[$id] = BigDecimal::of($converted['base_quantity'])
+                ->plus($needs[$id] ?? '0');
+        }
+
+        return ['configured' => $configured, 'needs' => $needs];
+    }
+
+    /** The database has no per-item note column, so notes go on the order. */
+    private function orderNotes(Collection $lines): ?string
+    {
+        $notes = $lines
+            ->filter(fn ($line) => $line['note'] !== '')
+            ->map(fn ($line) => $line['item']->item_name . ': ' . $line['note'])
+            ->implode("\n");
+
+        return $notes === '' ? null : $notes;
+    }
+
+    private function variantLabel(string $itemName, string $productName): string
+    {
+        $label = preg_replace(
+            '/^[\s\-–—:|,()]+|[\s\-–—:|,()]+$/u',
+            '',
+            str_ireplace($productName, '', $itemName)
+        );
+
+        return $label === '' ? 'Regular' : $label;
+    }
+
+    private function money(BigDecimal $amount): string
+    {
+        return (string) $amount->toScale(2, RoundingMode::HalfUp);
+    }
+
+    private function fail(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
+    }
+}

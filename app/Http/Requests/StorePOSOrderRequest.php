@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StorePosOrderRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        $user = $this->user();
+
+        return $user
+            && $user->isActive()
+            && ($user->isOwner() || $user->isCashier());
+    }
+
+    public function rules(): array
+    {
+        return [
+            'token' => ['required', 'string', 'max:64'],
+            'order_type' => ['nullable', Rule::in(['dine_in', 'take_out'])],
+            'discount_id' => ['nullable', 'integer'],
+            'payment_method' => ['required', Rule::in(['cash', 'gcash'])],
+            'amount_received' => [
+                'nullable',
+                'required_if:payment_method,cash',
+                'numeric',
+                'decimal:0,2',
+                'min:0',
+                'max:9999999999.99',
+            ],
+            'gcash_confirmed' => ['accepted_if:payment_method,gcash'],
+            'expected_total' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
+
+            // Laundry details (required by the service when the cart has laundry).
+            'customer_name' => ['nullable', 'string', 'max:150'],
+            'pickup_datetime' => ['nullable', 'date', 'after:now'],
+            'laundry_instructions' => ['nullable', 'string', 'max:2000'],
+
+            // Prices are never accepted from the browser.
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.item_id' => ['required', 'integer'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            'items.*.modifiers' => ['present', 'array', 'max:30'],
+            'items.*.modifiers.*' => ['integer'],
+            'items.*.note' => ['nullable', 'string', 'max:200'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'items.required' => 'The cart is empty.',
+            'amount_received.required_if' => 'Enter the amount received.',
+            'gcash_confirmed.accepted_if' => 'Confirm that the GCash payment was received.',
+            'pickup_datetime.after' => 'The pickup date and time must be in the future.',
+        ];
+    }
+}

@@ -1,133 +1,91 @@
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
-    <!-- Primary Navigation Menu -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-            <div class="flex">
-                <!-- Logo -->
-                <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
-                    </a>
-                </div>
+@php
+    $user = auth()->user();
 
-                <!-- Navigation Links -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        {{ __('Dashboard') }}
-                    </x-nav-link>
-                </div>
-                @if (auth()->user()->isOwner())
-                <x-nav-link
-                    :href="route('users.index')"
-                    :active="request()->routeIs('users.*')">
-                    {{ __('User Management') }}
-                </x-nav-link>
-                @endif
-                @if (auth()->user()->isOwner())
+    // [label, icon file, route name, active pattern, owner only]
+    // A menu whose route does not exist yet shows a "not available" alert.
+    $menu = [
+        ['Dashboard', 'icons_dashboard.png', 'dashboard', 'dashboard', false],
+        ['Point Of Sale', 'icons_point-of-sale.png', 'pos.index', 'pos.*', false],
+        ['Inventory Management', 'icons_inventory.png', 'inventory.items.index', 'inventory.*', true],
+        ['Purchase Management', 'icons_purchase-tag.png', 'purchases.index', 'purchases.*', true],
+        ['Finance Report', 'icons_finance.png', 'finance.index', 'finance.*', true],
+        ['User Management', 'icons_user_man.png', 'users.index', 'users.*', true],
+    ];
 
-                <x-nav-link
-                    :href="route('inventory.categories.index')"
-                    :active="request()->routeIs('inventory.*')">
-                    {{ __('Inventory') }}
-                </x-nav-link>
+    $initials = collect(preg_split('/\s+/', trim($user->name)))
+        ->take(2)
+        ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('');
+@endphp
 
-                @endif
-
-            </div>
-
-            <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
-
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </button>
-                    </x-slot>
-
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('Profile') }}
-                        </x-dropdown-link>
-
-                        <!-- Authentication -->
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-
-                            <x-dropdown-link :href="route('logout')"
-                                onclick="event.preventDefault();
-                                                this.closest('form').submit();">
-                                {{ __('Log Out') }}
-                            </x-dropdown-link>
-                        </form>
-                    </x-slot>
-                </x-dropdown>
-            </div>
-
-            <!-- Hamburger -->
-            <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 focus:text-gray-500 transition duration-150 ease-in-out">
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-        </div>
+<aside class="jlc-sidebar">
+    <div class="jlc-brand">
+        <img class="jlc-logo" src="{{ asset('icons/' . rawurlencode('partner_Company_Logo 2.png')) }}"
+            alt="Junior's Laundry Cafe logo">
+        <span class="jlc-label">Junior&rsquo;s<br>Laundry Cafe</span>
+        <button type="button" aria-label="Toggle sidebar" x-on:click="toggle()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
     </div>
 
-    <!-- Responsive Navigation Menu -->
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                {{ __('Dashboard') }}
-            </x-responsive-nav-link>
-            @if (auth()->user()->isOwner())
-            <x-responsive-nav-link
-                :href="route('users.index')"
-                :active="request()->routeIs('users.*')">
-                {{ __('User Management') }}
-            </x-responsive-nav-link>
-            @endif
-            @if (auth()->user()->isOwner())
+    <nav class="jlc-menu">
+        @foreach ($menu as [$label, $icon, $route, $pattern, $ownerOnly])
+            @continue($ownerOnly && ! $user->isOwner())
+            @continue($route === 'pos.index' && $user->isStaff())
 
-            <x-responsive-nav-link
-                :href="route('inventory.items.index')"
-                :active="request()->routeIs('inventory.*')">
-                {{ __('Inventory') }}
-            </x-responsive-nav-link>
+            <a href="{{ Route::has($route) ? route($route) : '#' }}"
+                title="{{ $label }}"
+                @class(['is-active' => request()->routeIs($pattern), 'is-pos' => $route === 'pos.index'])
+                @if (! Route::has($route)) x-on:click.prevent="$dispatch('unavailable', @js($label))" @endif>
+                <img src="{{ asset('icons/' . $icon) }}" alt="">
+                <span class="jlc-label">{{ $label }}</span>
+            </a>
+        @endforeach
 
-            @endif
+        <hr>
+
+        <a href="{{ Route::has('settings.index') ? route('settings.index') : '#' }}"
+            title="Settings"
+            @class(['is-active' => request()->routeIs('settings.*')])
+            @if (! Route::has('settings.index')) x-on:click.prevent="$dispatch('unavailable', 'Settings')" @endif>
+            <img src="{{ asset('icons/icons_settings.png') }}" alt="">
+            <span class="jlc-label">Settings</span>
+        </a>
+    </nav>
+
+    <div class="jlc-user" x-data="{ open: false }" x-on:click.outside="open = false"
+        x-on:keydown.escape.window="open = false">
+        <div class="jlc-user-menu" x-show="open" x-cloak>
+            <a href="{{ route('profile.edit') }}">My Profile</a>
+            <button type="button"
+                x-on:click="open = false; $dispatch('open-modal', 'confirm-logout')">
+                Log Out
+            </button>
         </div>
 
-        <!-- Responsive Settings Options -->
-        <div class="pt-4 pb-1 border-t border-gray-200">
-            <div class="px-4">
-                <div class="font-medium text-base text-gray-800">{{ Auth::user()->name }}</div>
-                <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
-            </div>
-
-            <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    {{ __('Profile') }}
-                </x-responsive-nav-link>
-
-                <!-- Authentication -->
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-
-                    <x-responsive-nav-link :href="route('logout')"
-                        onclick="event.preventDefault();
-                                        this.closest('form').submit();">
-                        {{ __('Log Out') }}
-                    </x-responsive-nav-link>
-                </form>
-            </div>
-        </div>
+        <button type="button" class="jlc-user-trigger" x-on:click="open = ! open" :aria-expanded="open">
+            <span class="jlc-avatar">{{ $initials }}</span>
+            <span class="jlc-label jlc-user-name">
+                <strong>{{ $user->name }}</strong>
+                <small>{{ $user->role?->role_name }}</small>
+            </span>
+            <span class="jlc-label jlc-caret">&#9650;</span>
+        </button>
     </div>
-</nav>
+</aside>
+
+<x-modal name="confirm-logout" maxWidth="sm">
+    <form method="POST" action="{{ route('logout') }}" class="p-6">
+        @csrf
+
+        <h2 class="text-lg font-semibold text-gray-900">Log out?</h2>
+        <p class="mt-2 text-sm text-gray-600">
+            You will need to sign in again to continue using the system.
+        </p>
+
+        <div class="mt-6 flex justify-end gap-3">
+            <x-secondary-button x-on:click="$dispatch('close')">Cancel</x-secondary-button>
+            <button type="submit" class="jlc-button">Log Out</button>
+        </div>
+    </form>
+</x-modal>
