@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
@@ -30,6 +31,10 @@ Route::middleware([
     'active',
     'role:Owner,Cashier,Staff',
 ])->group(function () {
+
+    // Settings
+    Route::get('/settings', [SettingsController::class, 'index'])
+        ->name('settings.index');
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])
