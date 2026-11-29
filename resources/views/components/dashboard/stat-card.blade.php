@@ -1,0 +1,20 @@
+@props(['icon', 'title', 'subtitle', 'amount'])
+
+@php
+$paths = [
+    'peso' => 'M7 21V3h6a5 5 0 0 1 0 10H7M4 7h16M4 10h16',
+    'cash' => 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 10v4M18 10v4',
+    'wallet' => 'M3 5h18v14H3zM3 10h18M15 15h3',
+    'discount' => 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 16l8-8M9 9h.01M15 15h.01',
+    'cart' => 'M2 3h3l3 12h11l2-8H6M9 20h.01M18 20h.01',
+];
+@endphp
+
+<article {{ $attributes->merge(['class' => 'jlc-card jlc-stat']) }}>
+    <h2>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $paths[$icon] }}" /></svg>
+        {{ $title }}
+    </h2>
+    <p>{{ $subtitle }}</p>
+    <div class="jlc-amount">{{ $amount < 0 ? '-' : '' }}&#8369; {{ number_format(abs($amount), 2) }}</div>
+</article>

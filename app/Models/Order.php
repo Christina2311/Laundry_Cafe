@@ -16,6 +16,7 @@ class Order extends Model
     protected $fillable = [
         'processed_by',
         'discount_id',
+        'order_type',
         'order_datetime',
         'order_status',
         'subtotal',
