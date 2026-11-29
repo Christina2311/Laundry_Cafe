@@ -1,36 +1,20 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            Create Inventory Category
-        </h2>
+        <h1>Create Inventory Category</h1>
+        <p>Create a category to organize inventory items.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="mx-auto max-w-2xl sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface jlc-surface-narrow">
+            <form method="POST"
+                action="{{ route('inventory.categories.store') }}">
 
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
+                @csrf
 
-                <h3 class="mb-2 text-lg font-semibold">
-                    New Inventory Category
-                </h3>
+                @include('inventory.categories._form')
 
-                <p class="mb-6 text-sm text-gray-500">
-                    Create a category to organize inventory items.
-                </p>
-
-                <form method="POST"
-                    action="{{ route('inventory.categories.store') }}">
-
-                    @csrf
-
-                    @include('inventory.categories._form')
-
-                </form>
-
-            </div>
-
+            </form>
         </div>
     </div>
-
 </x-app-layout>

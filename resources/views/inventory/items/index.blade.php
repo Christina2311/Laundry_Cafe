@@ -1,13 +1,13 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            Inventory Management
-        </h2>
+        <h1>Inventory Management</h1>
+        <p>Manage cafe ingredients and laundry supplies.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface">
+            @include('inventory._navigation')
 
             @if (session('success'))
             <div class="mb-4 rounded bg-green-100 p-4 text-green-700">
@@ -20,29 +20,6 @@
                 {{ $errors->first() }}
             </div>
             @endif
-
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-
-                <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-
-                    <div>
-                        <h3 class="text-lg font-semibold">
-                            Inventory Items
-                        </h3>
-
-                        <p class="text-sm text-gray-500">
-                            Manage cafe ingredients and laundry supplies.
-                        </p>
-                    </div>
-
-                    <a href="{{ route('inventory.items.create') }}"
-                        class="rounded bg-gray-800 px-4 py-2 text-white">
-                        + Add Inventory Item
-                    </a>
-
-                </div>
-
-                @include('inventory._navigation')
 
                 {{-- Search and Filters --}}
                 <form method="GET"
@@ -118,6 +95,11 @@
                     <a href="{{ route('inventory.items.index') }}"
                         class="text-sm text-gray-600 hover:underline">
                         Reset
+                    </a>
+
+                    <a href="{{ route('inventory.items.create') }}"
+                        class="jlc-add">
+                        + Add Inventory Item
                     </a>
 
                 </form>
@@ -217,31 +199,12 @@
                                             Edit
                                         </a>
 
-                                        @if (!$item->is_active || $item->current_stock == 0)
-
-                                        <form method="POST"
-                                            action="{{ route('inventory.items.update-status', $item) }}">
-
-                                            @csrf
-                                            @method('PATCH')
-
-                                            <input type="hidden"
-                                                name="is_active"
-                                                value="{{ $item->is_active ? 0 : 1 }}">
-
-                                            <button type="submit"
-                                                onclick="return confirm('Are you sure you want to change this item status?')"
-                                                @class([ 'hover:underline' , 'text-red-600'=> $item->is_active,
-                                                'text-green-600' => !$item->is_active,
-                                                ])>
-
-                                                {{ $item->is_active ? 'Deactivate' : 'Activate' }}
-
-                                            </button>
-
-                                        </form>
-
-                                        @endif
+                                        <x-archive-button
+                                            :action="route('inventory.items.update-status', $item)"
+                                            :active="(bool) $item->is_active"
+                                            :name="$item->item_name"
+                                            :blocked="$item->is_active && $item->current_stock != 0
+                                                ? 'Use up the remaining stock before archiving.' : null" />
 
                                     </div>
 
@@ -269,10 +232,6 @@
                 <div class="mt-6">
                     {{ $items->links() }}
                 </div>
-
-            </div>
-
         </div>
     </div>
-
 </x-app-layout>

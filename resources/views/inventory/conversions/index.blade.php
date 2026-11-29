@@ -1,13 +1,13 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            Unit Conversions
-        </h2>
+        <h1>Unit Conversions</h1>
+        <p>Configure item-specific measurement conversions.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface">
+            @include('inventory._navigation')
 
             @if (session('success'))
             <div class="mb-4 rounded bg-green-100 p-4 text-green-700">
@@ -20,29 +20,6 @@
                 {{ $errors->first() }}
             </div>
             @endif
-
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-
-                <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-
-                    <div>
-                        <h3 class="text-lg font-semibold">
-                            Unit Conversions
-                        </h3>
-
-                        <p class="text-sm text-gray-500">
-                            Configure item-specific measurement conversions.
-                        </p>
-                    </div>
-
-                    <a href="{{ route('inventory.conversions.create') }}"
-                        class="rounded bg-gray-800 px-4 py-2 text-white">
-                        + Add Conversion
-                    </a>
-
-                </div>
-
-                @include('inventory._navigation')
 
                 {{-- Search and Filters --}}
                 <form method="GET"
@@ -81,6 +58,11 @@
                     <a href="{{ route('inventory.conversions.index') }}"
                         class="text-sm text-gray-600 hover:underline">
                         Reset
+                    </a>
+
+                    <a href="{{ route('inventory.conversions.create') }}"
+                        class="jlc-add">
+                        + Add Conversion
                     </a>
 
                 </form>
@@ -168,10 +150,6 @@
                 <div class="mt-6">
                     {{ $conversions->links() }}
                 </div>
-
-            </div>
-
         </div>
     </div>
-
 </x-app-layout>

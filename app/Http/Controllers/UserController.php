@@ -42,7 +42,13 @@ class UserController extends Controller
 
         $roles = Role::orderBy('role_name')->get();
 
-        return view('users.index', compact('users', 'roles'));
+        // Active accounts per role, for the summary cards.
+        $roleCounts = User::where('is_active', true)
+            ->selectRaw('role_id, COUNT(*) AS total')
+            ->groupBy('role_id')
+            ->pluck('total', 'role_id');
+
+        return view('users.index', compact('users', 'roles', 'roleCounts'));
     }
 
     public function create()
@@ -172,7 +178,7 @@ class UserController extends Controller
             // Prevent self-deactivation.
             if ($request->user()->id === $user->id && !$isActive) {
                 throw ValidationException::withMessages([
-                    'is_active' => 'You cannot deactivate your own account.',
+                    'is_active' => 'You cannot archive your own account.',
                 ]);
             }
 
@@ -188,7 +194,7 @@ class UserController extends Controller
 
                 if ($activeOwners <= 1) {
                     throw ValidationException::withMessages([
-                        'is_active' => 'The last active Owner cannot be deactivated.',
+                        'is_active' => 'The last active Owner cannot be archived.',
                     ]);
                 }
             }
@@ -202,8 +208,8 @@ class UserController extends Controller
             ->with(
                 'success',
                 $isActive
-                    ? 'User account activated successfully.'
-                    : 'User account deactivated successfully.'
+                    ? 'User account restored successfully.'
+                    : 'User account archived successfully.'
             );
     }
 }

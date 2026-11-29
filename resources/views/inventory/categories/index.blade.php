@@ -1,13 +1,13 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            Inventory Categories
-        </h2>
+        <h1>Inventory Categories</h1>
+        <p>Manage cafe and laundry supply categories.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface">
+            @include('inventory._navigation')
 
             @if (session('success'))
             <div class="mb-4 rounded bg-green-100 p-4 text-green-700">
@@ -21,31 +21,6 @@
             </div>
             @endif
 
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-
-                <div class="mb-6 flex items-center justify-between">
-
-                    <div>
-                        <h3 class="text-lg font-semibold">
-                            Inventory Categories
-                        </h3>
-
-                        <p class="text-sm text-gray-500">
-                            Manage cafe and laundry supply categories.
-                        </p>
-                    </div>
-
-                    <a href="{{ route('inventory.categories.create') }}"
-                        class="rounded bg-gray-800 px-4 py-2 text-white">
-                        + Add Category
-                    </a>
-
-                </div>
-                <div class="mb-6 flex gap-4 border-b pb-3">
-
-                    @include('inventory._navigation')
-
-                </div>
                 {{-- Search --}}
                 <form method="GET"
                     action="{{ route('inventory.categories.index') }}"
@@ -65,6 +40,11 @@
                     <a href="{{ route('inventory.categories.index') }}"
                         class="text-sm text-gray-600 hover:underline">
                         Reset
+                    </a>
+
+                    <a href="{{ route('inventory.categories.create') }}"
+                        class="jlc-add">
+                        + Add Category
                     </a>
 
                 </form>
@@ -132,10 +112,6 @@
                 <div class="mt-6">
                     {{ $categories->links() }}
                 </div>
-
-            </div>
-
         </div>
     </div>
-
 </x-app-layout>

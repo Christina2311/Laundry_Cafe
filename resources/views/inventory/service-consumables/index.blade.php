@@ -1,14 +1,12 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Service Consumables
-        </h2>
+        <h1>Service Consumables</h1>
+        <p>Configure the inventory supplies consumed whenever this laundry service is purchased.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-
+    <div class="jlc-page">
+        <div class="jlc-surface">
             @include('inventory._navigation')
 
             <div class="mt-6">
@@ -33,7 +31,7 @@
             </div>
             @endif
 
-            <div class="mt-6 bg-white shadow-sm sm:rounded-lg p-6">
+            <div class="jlc-section mt-6">
 
                 <h3 class="text-lg font-semibold">
                     {{ $service->item_name }}
@@ -55,14 +53,9 @@
 
                 </p>
 
-                <p class="mt-3 text-sm text-gray-600">
-                    Configure the inventory supplies consumed
-                    whenever this laundry service is purchased.
-                </p>
-
             </div>
 
-            <div class="mt-6 bg-white shadow-sm sm:rounded-lg p-6">
+            <div class="jlc-section mt-6">
 
                 <h3 class="text-lg font-semibold mb-6">
                     Add Consumable
@@ -82,7 +75,7 @@
 
             </div>
 
-            <div class="mt-6 bg-white shadow-sm sm:rounded-lg p-6">
+            <div class="jlc-section mt-6">
 
                 <h3 class="text-lg font-semibold mb-6">
                     Configured Consumables
@@ -204,8 +197,6 @@
                 </div>
 
             </div>
-
         </div>
     </div>
-
 </x-app-layout>

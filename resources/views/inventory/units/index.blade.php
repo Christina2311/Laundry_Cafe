@@ -1,13 +1,13 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            Measurement Units
-        </h2>
+        <h1>Measurement Units</h1>
+        <p>Manage units for cafe and laundry inventory.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface">
+            @include('inventory._navigation')
 
             @if (session('success'))
             <div class="mb-4 rounded bg-green-100 p-4 text-green-700">
@@ -20,34 +20,6 @@
                 {{ $errors->first() }}
             </div>
             @endif
-
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-
-                <div class="mb-6 flex items-center justify-between">
-
-                    <div>
-                        <h3 class="text-lg font-semibold">
-                            Measurement Units
-                        </h3>
-
-                        <p class="text-sm text-gray-500">
-                            Manage units for cafe and laundry inventory.
-                        </p>
-                    </div>
-
-                    <a href="{{ route('inventory.units.create') }}"
-                        class="rounded bg-gray-800 px-4 py-2 text-white">
-                        + Add Unit
-                    </a>
-
-                </div>
-
-                {{-- Inventory Navigation --}}
-                <div class="mb-6 flex gap-4 border-b pb-3">
-
-                    @include('inventory._navigation')
-
-                </div>
 
                 {{-- Search --}}
                 <form method="GET"
@@ -68,6 +40,11 @@
                     <a href="{{ route('inventory.units.index') }}"
                         class="text-sm text-gray-600 hover:underline">
                         Reset
+                    </a>
+
+                    <a href="{{ route('inventory.units.create') }}"
+                        class="jlc-add">
+                        + Add Unit
                     </a>
 
                 </form>
@@ -130,10 +107,6 @@
                 <div class="mt-6">
                     {{ $units->links() }}
                 </div>
-
-            </div>
-
         </div>
     </div>
-
 </x-app-layout>

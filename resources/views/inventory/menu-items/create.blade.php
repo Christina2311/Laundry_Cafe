@@ -1,40 +1,22 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Create Menu Item
-        </h2>
+        <h1>Create Menu Item</h1>
+        <p>Register a new café product.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface jlc-surface-narrow">
+            <form method="POST"
+                action="{{ route('inventory.menu-items.store') }}">
 
-            <div class="bg-white shadow-sm sm:rounded-lg">
-                <div class="p-6">
+                @csrf
 
-                    <h3 class="mb-2 text-lg font-semibold">
-                        New Menu Item
-                    </h3>
+                @include('inventory.menu-items._form', [
+                'buttonText' => 'Create Menu Item',
+                ])
 
-                    <p class="mb-6 text-sm text-gray-500">
-                        Register a new café product.
-                    </p>
-
-                    <form method="POST"
-                        action="{{ route('inventory.menu-items.store') }}">
-
-                        @csrf
-
-                        @include('inventory.menu-items._form', [
-                        'buttonText' => 'Create Menu Item',
-                        ])
-
-                    </form>
-
-                </div>
-            </div>
-
+            </form>
         </div>
     </div>
-
 </x-app-layout>

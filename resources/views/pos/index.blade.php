@@ -16,6 +16,8 @@
             <p>Create and process customer orders</p>
         </header>
 
+        <div class="jlc-surface jlc-pos-card">
+
         {{-- Search and cart button --}}
         <div class="jlc-pos-toolbar">
             <label class="jlc-search">
@@ -81,6 +83,8 @@
             <button type="button" :class="{ 'is-disabled': page === totalPages }" :aria-disabled="page === totalPages"
                 x-on:click="goTo(page + 1)">Next &rarr;</button>
         </nav>
+
+        </div>
 
         {{-- Choice popup --}}
         <div class="jlc-overlay jlc-overlay-center" x-show="picking" x-cloak x-on:click.self="picking = null">

@@ -1,57 +1,39 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Create Café Product
-        </h2>
+        <h1>Create Café Product</h1>
+        <p>Configure a café product and its selling price.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface jlc-surface-narrow">
+            @if ($menuItems->isEmpty())
 
-            <div class="bg-white shadow-sm sm:rounded-lg">
-                <div class="p-6">
+            <div class="rounded-md bg-yellow-50 p-4 text-sm text-yellow-700">
 
-                    <h3 class="mb-2 text-lg font-semibold">
-                        New Sellable Product
-                    </h3>
+                Create or activate a menu item first.
 
-                    <p class="mb-6 text-sm text-gray-500">
-                        Configure a café product and its selling price.
-                    </p>
+                <a href="{{ route('inventory.menu-items.index') }}"
+                    class="font-semibold underline">
+                    Manage Menu Items
+                </a>
 
-                    @if ($menuItems->isEmpty())
-
-                    <div class="rounded-md bg-yellow-50 p-4 text-sm text-yellow-700">
-
-                        Create or activate a menu item first.
-
-                        <a href="{{ route('inventory.menu-items.index') }}"
-                            class="font-semibold underline">
-                            Manage Menu Items
-                        </a>
-
-                    </div>
-
-                    @else
-
-                    <form method="POST"
-                        action="{{ route('inventory.sellable-items.store') }}">
-
-                        @csrf
-
-                        @include('inventory.sellable-items._form', [
-                        'buttonText' => 'Create Product',
-                        ])
-
-                    </form>
-
-                    @endif
-
-                </div>
             </div>
 
+            @else
+
+            <form method="POST"
+                action="{{ route('inventory.sellable-items.store') }}">
+
+                @csrf
+
+                @include('inventory.sellable-items._form', [
+                'buttonText' => 'Create Product',
+                ])
+
+            </form>
+
+            @endif
         </div>
     </div>
-
 </x-app-layout>
