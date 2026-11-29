@@ -59,9 +59,24 @@
         Recipes
     </a>
     <a href="{{ route('inventory.modifier-groups.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.modifier-groups.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.modifier-groups.*'),
+        @class([ 'text-sm' , 'font-semibold text-blue-600'=>
+        request()->routeIs(
+        'inventory.modifier-groups.*',
+        'inventory.modifier-options.*'
+        ),
+
+        'text-gray-600 hover:underline' =>
+        !request()->routeIs(
+        'inventory.modifier-groups.*',
+        'inventory.modifier-options.*'
+        ),
         ])>
         Modifier Groups
+    </a>
+    <a href="{{ route('inventory.laundry-services.index') }}"
+        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.laundry-services.*'),
+        'text-gray-600 hover:underline' => !request()->routeIs('inventory.laundry-services.*'),
+        ])>
+        Laundry Services
     </a>
 </div>

@@ -15,6 +15,9 @@ use App\Http\Controllers\RecipeController;
 use App\Http\Controllers\RecipeIngredientController;
 use App\Http\Controllers\ModifierGroupController;
 use App\Http\Controllers\ModifierOptionController;
+use App\Http\Controllers\ModifierIngredientController;
+use App\Http\Controllers\LaundryServiceController;
+use App\Http\Controllers\ServiceConsumableController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -212,6 +215,56 @@ Route::middleware([
                     'destroy',
                 ])
                 ->scoped();
+            Route::resource(
+                'modifier-options.ingredients',
+                ModifierIngredientController::class
+            )
+                ->parameters([
+                    'modifier-options' => 'modifier_option',
+                    'ingredients' => 'modifier_ingredient',
+                ])
+                ->only([
+                    'index',
+                    'store',
+                    'edit',
+                    'update',
+                    'destroy',
+                ])
+                ->scoped();
+            Route::resource(
+                'laundry-services',
+                LaundryServiceController::class
+            )
+                ->parameters([
+                    'laundry-services' => 'laundry_service',
+                ])
+                ->only([
+                    'index',
+                    'create',
+                    'store',
+                    'edit',
+                    'update',
+                ]);
+
+            Route::patch(
+                '/laundry-services/{laundry_service}/status',
+                [LaundryServiceController::class, 'updateStatus']
+            )->name('laundry-services.update-status');
+            Route::resource(
+                'laundry-services.consumables',
+                ServiceConsumableController::class
+            )
+                ->parameters([
+                    'laundry-services' => 'laundry_service',
+                    'consumables' => 'service_consumable',
+                ])
+                ->only([
+                    'index',
+                    'store',
+                    'edit',
+                    'update',
+                    'destroy',
+                ]);
         });
     });
 });

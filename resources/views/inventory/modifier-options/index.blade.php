@@ -123,7 +123,11 @@
                                     <td class="p-3">
 
                                         <div class="flex items-center gap-3">
-
+                                            <a
+                                                href="{{ route('inventory.modifier-options.ingredients.index', $option) }}"
+                                                class="text-blue-600 hover:underline">
+                                                Ingredients
+                                            </a>
                                             <a
                                                 href="{{ route('inventory.modifier-groups.options.edit', [$group, $option]) }}"
                                                 class="text-blue-600 hover:underline">
