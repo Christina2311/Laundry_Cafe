@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ModifierOptionIngredient extends Model
 {
@@ -18,33 +17,33 @@ class ModifierOptionIngredient extends Model
         'unit_id',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'quantity_required' => 'decimal:4',
-        ];
-    }
+    protected $casts = [
+        'quantity_required' => 'decimal:4',
+    ];
 
-    public function modifierOption(): BelongsTo
+    public function modifierOption()
     {
         return $this->belongsTo(
             ModifierOption::class,
+            'modifier_option_id',
             'modifier_option_id'
         );
     }
 
-    public function inventoryItem(): BelongsTo
+    public function inventoryItem()
     {
         return $this->belongsTo(
             InventoryItem::class,
+            'inventory_item_id',
             'inventory_item_id'
         );
     }
 
-    public function unit(): BelongsTo
+    public function unit()
     {
         return $this->belongsTo(
             MeasurementUnit::class,
+            'unit_id',
             'unit_id'
         );
     }

@@ -1,12 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | Junior's Laundry Cafe</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
         body {
             font-family: 'Inter', sans-serif;
@@ -23,7 +28,7 @@
             min-height: 480px;
             border-radius: 16px;
             overflow: hidden;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
         }
 
         /* ── Left Panel ── */
@@ -45,21 +50,35 @@
             position: absolute;
             width: 320px;
             height: 3px;
-            background: rgba(255,255,255,0.35);
+            background: rgba(255, 255, 255, 0.35);
             border-radius: 2px;
             transform: rotate(-45deg);
             transform-origin: center center;
         }
 
         /* Top-left corner — 3 lines */
-        .stripe-tl-1 { top: 10px;  left: -100px; }
-        .stripe-tl-2 { top: 42px;  left: -100px; }
-        
+        .stripe-tl-1 {
+            top: 10px;
+            left: -100px;
+        }
+
+        .stripe-tl-2 {
+            top: 42px;
+            left: -100px;
+        }
+
 
         /* Bottom-right corner — 3 lines */
-        .stripe-br-1 { bottom: 10px;  right: -100px; }
-        .stripe-br-2 { bottom: 42px;  right: -100px; }
-     
+        .stripe-br-1 {
+            bottom: 10px;
+            right: -100px;
+        }
+
+        .stripe-br-2 {
+            bottom: 42px;
+            right: -100px;
+        }
+
 
         .logo-wrap {
             z-index: 1;
@@ -67,7 +86,7 @@
             height: 150px;
             border-radius: 50%;
             overflow: hidden;
-            border: 3px solid rgba(255,255,255,0.15);
+            border: 3px solid rgba(255, 255, 255, 0.15);
         }
 
         .logo-wrap img {
@@ -96,7 +115,7 @@
         .brand-tagline {
             z-index: 1;
             font-size: 16px;
-            color: rgba(255,255,255,0.5);
+            color: rgba(255, 255, 255, 0.5);
             text-align: center;
             letter-spacing: 0.03em;
         }
@@ -146,7 +165,9 @@
             margin-bottom: 16px;
         }
 
-        .field { margin-bottom: 16px; }
+        .field {
+            margin-bottom: 16px;
+        }
 
         .field-label {
             display: block;
@@ -168,10 +189,17 @@
             transition: border-color 0.15s;
         }
 
-        .field-input:focus { border-color: #19374b; }
-        .field-input::placeholder { color: #948577; }
+        .field-input:focus {
+            border-color: #19374b;
+        }
 
-        .field-input.error { border-color: #e57373; }
+        .field-input::placeholder {
+            color: #948577;
+        }
+
+        .field-input.error {
+            border-color: #e57373;
+        }
 
         .field-error {
             font-size: 14px;
@@ -180,9 +208,13 @@
         }
 
         /* Password wrapper */
-        .pw-wrap { position: relative; }
+        .pw-wrap {
+            position: relative;
+        }
 
-        .pw-wrap .field-input { padding-right: 38px; }
+        .pw-wrap .field-input {
+            padding-right: 38px;
+        }
 
         .pw-toggle {
             position: absolute;
@@ -197,8 +229,15 @@
             align-items: center;
         }
 
-        .pw-toggle img { width: 18px; height: 18px; opacity: 0.5; }
-        .pw-toggle:hover img { opacity: 0.8; }
+        .pw-toggle img {
+            width: 18px;
+            height: 18px;
+            opacity: 0.5;
+        }
+
+        .pw-toggle:hover img {
+            opacity: 0.8;
+        }
 
         /* Login button */
         .login-btn {
@@ -219,9 +258,14 @@
             transition: background 0.15s;
         }
 
-        .login-btn:hover { background: #7f2f19; }
+        .login-btn:hover {
+            background: #7f2f19;
+        }
 
-        .login-btn img { width: 16px; height: 16px; }
+        .login-btn img {
+            width: 16px;
+            height: 16px;
+        }
 
         /* Footer */
         .footer {
@@ -232,116 +276,116 @@
         }
     </style>
 </head>
+
 <body>
 
-<div class="login-wrapper">
+    <div class="login-wrapper">
 
-    {{-- Left Panel --}}
-    <div class="left-panel">
-        {{-- Top-left stripes --}}
-        <div class="stripe stripe-tl-1"></div>
-        <div class="stripe stripe-tl-2"></div>
-        {{-- Bottom-right stripes --}}
-        <div class="stripe stripe-br-1"></div>
-        <div class="stripe stripe-br-2"></div>
+        {{-- Left Panel --}}
+        <div class="left-panel">
+            {{-- Top-left stripes --}}
+            <div class="stripe stripe-tl-1"></div>
+            <div class="stripe stripe-tl-2"></div>
+            {{-- Bottom-right stripes --}}
+            <div class="stripe stripe-br-1"></div>
+            <div class="stripe stripe-br-2"></div>
 
-        <div class="logo-wrap">
-            <img src="{{ asset('icons/partner_Company_Logo 2.png') }}" alt="Junior's Laundry Cafe Logo">
+            <div class="logo-wrap">
+                <img src="{{ asset('icons/partner_Company_Logo 2.png') }}" alt="Junior's Laundry Cafe Logo">
+            </div>
+
+            <div class="brand-name">Juniors<br>Laundry Cafe</div>
+            <div class="accent-line"></div>
+            <div class="brand-tagline">Point of Sale &amp; Inventory System</div>
         </div>
 
-        <div class="brand-name">Juniors<br>Laundry Cafe</div>
-        <div class="accent-line"></div>
-        <div class="brand-tagline">Point of Sale &amp; Inventory System</div>
-    </div>
+        {{-- Right Panel --}}
+        <div class="right-panel">
+            <div class="login-card">
+                <div class="login-title">Welcome back!</div>
+                <div class="login-subtitle">Log in to continue to the system</div>
 
-    {{-- Right Panel --}}
-    <div class="right-panel">
-        <div class="login-card">
-            <div class="login-title">Welcome back!</div>
-            <div class="login-subtitle">Log in to continue to the system</div>
-
-            {{-- Session Status --}}
-            @if (session('status'))
+                {{-- Session Status --}}
+                @if (session('status'))
                 <div class="error-alert">{{ session('status') }}</div>
-            @endif
+                @endif
 
-            {{-- Validation Errors --}}
-            @if ($errors->any())
+                {{-- Validation Errors --}}
+                @if ($errors->any())
                 <div class="error-alert">
                     {{ $errors->first() }}
                 </div>
-            @endif
+                @endif
 
-            <form method="POST" action="{{ route('login') }}">
-                @csrf
+                <form method="POST" action="{{ route('login') }}">
+                    @csrf
 
-                {{-- Username / Email --}}
-                <div class="field">
-                    <label class="field-label" for="email">Username</label>
-                    <input
-                        id="email"
-                        class="field-input {{ $errors->has('email') ? 'error' : '' }}"
-                        type="email"
-                        name="email"
-                        value="{{ old('email') }}"
-                        placeholder="Enter your username"
-                        required
-                        autofocus
-                        autocomplete="username"
-                    >
-                    @error('email')
-                        <div class="field-error">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                {{-- Password --}}
-                <div class="field">
-                    <label class="field-label" for="password">Password</label>
-                    <div class="pw-wrap">
+                    {{-- Username / Email --}}
+                    <div class="field">
+                        <label class="field-label" for="email">Email</label>
                         <input
-                            id="password"
-                            class="field-input {{ $errors->has('password') ? 'error' : '' }}"
-                            type="password"
-                            name="password"
-                            placeholder="Enter your password"
+                            id="email"
+                            class="field-input {{ $errors->has('email') ? 'error' : '' }}"
+                            type="email"
+                            name="email"
+                            value="{{ old('email') }}"
+                            placeholder="Enter your username"
                             required
-                            autocomplete="current-password"
-                        >
-                        <button type="button" class="pw-toggle" onclick="togglePassword()">
-                            <img id="eye-icon" src="{{ asset('icons/icons_eye.png') }}" alt="Show password">
-                        </button>
-                    </div>
-                    @error('password')
+                            autofocus
+                            autocomplete="username">
+                        @error('email')
                         <div class="field-error">{{ $message }}</div>
-                    @enderror
-                </div>
+                        @enderror
+                    </div>
 
-                {{-- Submit --}}
-                <button type="submit" class="login-btn">
-                    <img src="{{ asset('icons/icons_log-in.png') }}" alt="">
-                    Log In
-                </button>
-            </form>
+                    {{-- Password --}}
+                    <div class="field">
+                        <label class="field-label" for="password">Password</label>
+                        <div class="pw-wrap">
+                            <input
+                                id="password"
+                                class="field-input {{ $errors->has('password') ? 'error' : '' }}"
+                                type="password"
+                                name="password"
+                                placeholder="Enter your password"
+                                required
+                                autocomplete="current-password">
+                            <button type="button" class="pw-toggle" onclick="togglePassword()">
+                                <img id="eye-icon" src="{{ asset('icons/icons_eye.png') }}" alt="Show password">
+                            </button>
+                        </div>
+                        @error('password')
+                        <div class="field-error">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    {{-- Submit --}}
+                    <button type="submit" class="login-btn">
+                        <img src="{{ asset('icons/icons_log-in.png') }}" alt="">
+                        Log In
+                    </button>
+                </form>
+            </div>
+
+            <div class="footer">Junior's Laundry Cafe &copy; {{ date('Y') }}</div>
         </div>
 
-        <div class="footer">Junior's Laundry Cafe &copy; {{ date('Y') }}</div>
     </div>
 
-</div>
-
-<script>
-    function togglePassword() {
-        const input = document.getElementById('password');
-        const icon  = document.getElementById('eye-icon');
-        if (input.type === 'password') {
-            input.type = 'text';
-            icon.style.opacity = '1';
-        } else {
-            input.type = 'password';
-            icon.style.opacity = '0.5';
+    <script>
+        function togglePassword() {
+            const input = document.getElementById('password');
+            const icon = document.getElementById('eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.style.opacity = '1';
+            } else {
+                input.type = 'password';
+                icon.style.opacity = '0.5';
+            }
         }
-    }
-</script>
+    </script>
 
 </body>
+
 </html>

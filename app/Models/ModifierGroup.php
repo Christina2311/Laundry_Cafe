@@ -3,8 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ModifierGroup extends Model
 {
@@ -18,25 +16,24 @@ class ModifierGroup extends Model
         'is_required',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'is_required' => 'boolean',
-        ];
-    }
+    protected $casts = [
+        'is_required' => 'boolean',
+    ];
 
-    public function sellableItem(): BelongsTo
+    public function sellableItem()
     {
         return $this->belongsTo(
             SellableItem::class,
+            'item_id',
             'item_id'
         );
     }
 
-    public function options(): HasMany
+    public function options()
     {
         return $this->hasMany(
             ModifierOption::class,
+            'modifier_group_id',
             'modifier_group_id'
         );
     }
