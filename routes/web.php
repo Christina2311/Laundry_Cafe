@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -25,9 +27,18 @@ Route::middleware([
 ])->group(function () {
 
     // Dashboard
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->name('dashboard');
+
+    // Point of Sale
+    Route::middleware('role:Owner,Cashier')->prefix('pos')->name('pos.')->group(function () {
+
+        Route::get('/', [PosController::class, 'index'])
+            ->name('index');
+
+        Route::post('/orders', [PosController::class, 'store'])
+            ->name('store');
+    });
 
     // Profile Management
     Route::get('/profile', [ProfileController::class, 'edit'])
