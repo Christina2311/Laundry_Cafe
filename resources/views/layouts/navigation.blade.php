@@ -2,7 +2,6 @@
     $user = auth()->user();
 
     // [label, icon file, route name, active pattern, owner only]
-    // A menu whose route does not exist yet shows a "not available" alert.
     $menu = [
         ['Dashboard', 'icons_dashboard.png', 'dashboard', 'dashboard', false],
         ['Point Of Sale', 'icons_point-of-sale.png', 'pos.index', 'pos.*', false],
@@ -56,7 +55,7 @@
     <div class="jlc-user" x-data="{ open: false }" x-on:click.outside="open = false"
         x-on:keydown.escape.window="open = false">
         <div class="jlc-user-menu" x-show="open" x-cloak>
-            <a href="{{ route('profile.edit') }}">My Profile</a>
+            {{-- Only Logout in the popover --}}
             <button type="button"
                 x-on:click="open = false; $dispatch('open-modal', 'confirm-logout')">
                 Log Out
