@@ -1,35 +1,19 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            Create User
-        </h2>
+        <h1>Create User</h1>
+        <p>Create an account and assign its system role.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="mx-auto max-w-2xl sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface jlc-surface-narrow">
+            <form method="POST" action="{{ route('users.store') }}">
 
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
+                @csrf
 
-                <h3 class="mb-2 text-lg font-semibold">
-                    New User Account
-                </h3>
+                @include('users._form')
 
-                <p class="mb-6 text-sm text-gray-500">
-                    Create an account and assign its system role.
-                </p>
-
-                <form method="POST" action="{{ route('users.store') }}">
-
-                    @csrf
-
-                    @include('users._form')
-
-                </form>
-
-            </div>
-
+            </form>
         </div>
     </div>
-
 </x-app-layout>

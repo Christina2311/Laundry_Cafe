@@ -1,37 +1,20 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            Create Unit Conversion
-        </h2>
+        <h1>Create Unit Conversion</h1>
+        <p>Define how a measurement unit converts into an inventory item's base unit.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="mx-auto max-w-2xl sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface jlc-surface-narrow">
+            <form method="POST"
+                action="{{ route('inventory.conversions.store') }}">
 
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
+                @csrf
 
-                <h3 class="mb-2 text-lg font-semibold">
-                    New Unit Conversion
-                </h3>
+                @include('inventory.conversions._form')
 
-                <p class="mb-6 text-sm text-gray-500">
-                    Define how a measurement unit converts
-                    into an inventory item's base unit.
-                </p>
-
-                <form method="POST"
-                    action="{{ route('inventory.conversions.store') }}">
-
-                    @csrf
-
-                    @include('inventory.conversions._form')
-
-                </form>
-
-            </div>
-
+            </form>
         </div>
     </div>
-
 </x-app-layout>

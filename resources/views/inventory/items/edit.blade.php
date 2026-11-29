@@ -1,37 +1,21 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            Edit Inventory Item
-        </h2>
+        <h1>Edit Inventory Item</h1>
+        <p>Update inventory item information and reorder level.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="mx-auto max-w-2xl sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface jlc-surface-narrow">
+            <form method="POST"
+                action="{{ route('inventory.items.update', $item) }}">
 
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
+                @csrf
+                @method('PATCH')
 
-                <h3 class="mb-2 text-lg font-semibold">
-                    Edit Inventory Item
-                </h3>
+                @include('inventory.items._form')
 
-                <p class="mb-6 text-sm text-gray-500">
-                    Update inventory item information and reorder level.
-                </p>
-
-                <form method="POST"
-                    action="{{ route('inventory.items.update', $item) }}">
-
-                    @csrf
-                    @method('PATCH')
-
-                    @include('inventory.items._form')
-
-                </form>
-
-            </div>
-
+            </form>
         </div>
     </div>
-
 </x-app-layout>

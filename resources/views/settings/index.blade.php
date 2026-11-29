@@ -11,14 +11,16 @@
             margin-bottom: 20px;
         }
         .settings-title {
-            font-size: 22px;
-            font-weight: 600;
+            font-size: 20px;
+            font-weight: 700;
+            text-transform: uppercase;
             color: #142630;
-            margin-bottom: 2px;
+            margin-bottom: 4px;
         }
         .settings-sub {
-            font-size: 13px;
-            color: #948577;
+            font-size: 14px;
+            font-weight: 600;
+            color: #142630;
         }
 
         /* Tabs */

@@ -1,14 +1,12 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800">
-            Modifier Options
-        </h2>
+        <h1>Modifier Options</h1>
+        <p>Manage the choices and prices for this modifier group.</p>
     </x-slot>
 
-    <div class="py-8">
-        <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-
+    <div class="jlc-page">
+        <div class="jlc-surface">
             @include('inventory._navigation')
 
             <div class="mt-6">
@@ -35,7 +33,7 @@
             </div>
             @endif
 
-            <div class="mt-6 rounded-lg bg-white p-6 shadow-sm">
+            <div class="jlc-section mt-6">
 
                 <h3 class="text-lg font-semibold">
                     {{ $group->group_name }}
@@ -62,7 +60,7 @@
 
                 {{-- Create Option --}}
 
-                <div class="rounded-lg bg-white p-6 shadow-sm">
+                <div class="jlc-section">
 
                     <h3 class="mb-5 text-lg font-semibold">
                         Add Modifier Option
@@ -80,7 +78,7 @@
 
                 {{-- Options List --}}
 
-                <div class="rounded-lg bg-white p-6 shadow-sm lg:col-span-2">
+                <div class="jlc-section lg:col-span-2">
 
                     <h3 class="mb-5 text-lg font-semibold">
                         Configured Options
@@ -186,8 +184,6 @@
                 </div>
 
             </div>
-
         </div>
     </div>
-
 </x-app-layout>

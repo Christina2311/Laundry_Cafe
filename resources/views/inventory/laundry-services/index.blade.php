@@ -1,14 +1,12 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Laundry Services
-        </h2>
+        <h1>Laundry Services</h1>
+        <p>Manage laundry services, prices, and classifications.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-
+    <div class="jlc-page">
+        <div class="jlc-surface">
             @include('inventory._navigation')
 
             @if(session('success'))
@@ -23,38 +21,16 @@
             </div>
             @endif
 
-            <div class="mt-6 bg-white shadow-sm sm:rounded-lg p-6">
-
-                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-
-                    <div>
-                        <h3 class="text-lg font-semibold">
-                            Laundry Service Management
-                        </h3>
-
-                        <p class="text-sm text-gray-500">
-                            Manage laundry services, prices, and classifications.
-                        </p>
-                    </div>
-
-                    <a
-                        href="{{ route('inventory.laundry-services.create') }}"
-                        class="rounded-md bg-gray-800 px-4 py-2 text-sm text-white hover:bg-gray-700">
-                        Add Laundry Service
-                    </a>
-
-                </div>
-
                 <form
                     method="GET"
-                    class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    class="mb-6 flex flex-wrap items-center gap-3">
 
                     <input
                         type="text"
                         name="search"
                         value="{{ request('search') }}"
                         placeholder="Search services..."
-                        class="rounded-md border-gray-300 text-sm">
+                        class="min-w-[180px] flex-1 rounded-md border-gray-300 text-sm">
 
                     <select
                         name="service_type"
@@ -93,17 +69,20 @@
                         </option>
                     </select>
 
-                    <div class="flex items-center gap-3">
-                        <x-primary-button>
-                            Filter
-                        </x-primary-button>
+                    <x-primary-button>
+                        Filter
+                    </x-primary-button>
 
-                        <a
-                            href="{{ route('inventory.laundry-services.index') }}"
-                            class="text-sm text-gray-600 hover:underline">
-                            Reset
-                        </a>
-                    </div>
+                    <a
+                        href="{{ route('inventory.laundry-services.index') }}"
+                        class="text-sm text-gray-600 hover:underline">
+                        Reset
+                    </a>
+
+                    <a href="{{ route('inventory.laundry-services.create') }}"
+                        class="jlc-add">
+                        + Add Laundry Service
+                    </a>
 
                 </form>
 
@@ -228,10 +207,6 @@
                 <div class="mt-6">
                     {{ $services->links() }}
                 </div>
-
-            </div>
-
         </div>
     </div>
-
 </x-app-layout>
