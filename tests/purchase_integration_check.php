@@ -64,8 +64,10 @@ function section(string $name): void
     echo "----------------------------------------\n";
 }
 
-function decimalEquals($actual, $expected): bool
-{
+function decimalEquals(
+    string|int $actual,
+    string|int $expected
+): bool {
     return BigDecimal::of((string) $actual)
         ->isEqualTo((string) $expected);
 }
