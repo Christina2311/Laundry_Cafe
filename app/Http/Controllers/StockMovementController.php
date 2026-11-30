@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DashboardService;
 use App\Models\StockMovement;
 use App\Models\InventoryCategory;
 use Illuminate\Http\Request;
@@ -115,6 +116,43 @@ class StockMovementController extends Controller
                 '<=',
                 $filters['date_to']
             );
+        }
+
+        // Download PDF: every matching row, using the same filters.
+        if ($request->routeIs('inventory.movements.print')) {
+            return view('inventory.print', [
+                'title' => 'Stock Movement History',
+                'applied' => [
+                    'Search' => $filters['search'] ?? null,
+                    'Category' => InventoryCategory::find($filters['category_id'] ?? null)?->category_name,
+                    'Movement type' => ['in' => 'Stock In', 'out' => 'Stock Out'][$filters['movement_type'] ?? ''] ?? null,
+                    'Reason' => $reasons[$filters['movement_reason'] ?? ''] ?? null,
+                    'From' => $filters['date_from'] ?? null,
+                    'To' => $filters['date_to'] ?? null,
+                ],
+                'columns' => ['Date & Time', 'Inventory Item', 'Type', 'Reason', 'Quantity', 'Reference', 'Recorded By', 'Remarks'],
+                'rows' => $query
+                    ->orderByDesc('movement_date')
+                    ->orderByDesc('movement_id')
+                    ->get()
+                    ->map(fn ($movement) => [
+                        $movement->movement_date->format('M d, Y h:i A'),
+                        $movement->inventoryItem?->item_name ?? 'Unknown Item',
+                        $movement->movement_type === 'in' ? 'Stock In' : 'Stock Out',
+                        $reasons[$movement->movement_reason] ?? $movement->movement_reason,
+                        ($movement->movement_type === 'in' ? '+' : '')
+                            . DashboardService::quantity($movement->quantity_change) . ' '
+                            . $movement->inventoryItem?->baseUnit?->abbreviation,
+                        match (true) {
+                            (bool) $movement->purchase_detail_id => 'Purchase #' . ($movement->purchaseDetail?->purchase_id ?? '—'),
+                            (bool) $movement->order_detail_id => 'Order #' . ($movement->orderDetail?->order_id ?? '—'),
+                            (bool) $movement->laundry_order_id => 'Laundry #' . $movement->laundry_order_id,
+                            default => '—',
+                        },
+                        $movement->recordedBy?->name ?? 'Unknown User',
+                        $movement->remarks ?? '—',
+                    ]),
+            ]);
         }
 
         $movements = $query

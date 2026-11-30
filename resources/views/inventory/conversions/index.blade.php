@@ -1,13 +1,20 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            Unit Conversions
-        </h2>
+        <h1>Unit Conversions</h1>
+        <p>Configure item-specific measurement conversions.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.conversions.create') }}"
+                    class="jlc-add">
+                    + Add Conversion
+                </a>
+            </div>
+
+            @include('inventory._navigation')
 
             @if (session('success'))
             <div class="mb-4 rounded bg-green-100 p-4 text-green-700">
@@ -21,44 +28,15 @@
             </div>
             @endif
 
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-
-                <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-
-                    <div>
-                        <h3 class="text-lg font-semibold">
-                            Unit Conversions
-                        </h3>
-
-                        <p class="text-sm text-gray-500">
-                            Configure item-specific measurement conversions.
-                        </p>
-                    </div>
-
-                    <a href="{{ route('inventory.conversions.create') }}"
-                        class="rounded bg-gray-800 px-4 py-2 text-white">
-                        + Add Conversion
-                    </a>
-
-                </div>
-
-                @include('inventory._navigation')
-
                 {{-- Search and Filters --}}
                 <form method="GET"
                     action="{{ route('inventory.conversions.index') }}"
                     class="mb-6 flex flex-wrap items-center gap-3">
 
-                    <input
-                        type="text"
-                        name="search"
-                        value="{{ request('search') }}"
-                        placeholder="Search inventory item..."
-                        class="rounded-md border-gray-300">
+                    <x-search-input placeholder="Search inventory item..." />
 
-                    <select name="inventory_item_id"
+                    <select name="inventory_item_id" aria-label="Inventory Items"
                         class="rounded-md border-gray-300">
-
                         <option value="">All Inventory Items</option>
 
                         @foreach ($items as $item)
@@ -71,18 +49,14 @@
                         </option>
 
                         @endforeach
-
                     </select>
 
-                    <x-primary-button>
-                        Filter
-                    </x-primary-button>
+                    <x-primary-button>Filter</x-primary-button>
 
                     <a href="{{ route('inventory.conversions.index') }}"
                         class="text-sm text-gray-600 hover:underline">
                         Reset
                     </a>
-
                 </form>
 
                 {{-- Conversions Table --}}
@@ -168,10 +142,6 @@
                 <div class="mt-6">
                     {{ $conversions->links() }}
                 </div>
-
-            </div>
-
         </div>
     </div>
-
 </x-app-layout>

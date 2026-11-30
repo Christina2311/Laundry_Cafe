@@ -1,17 +1,12 @@
 <x-app-layout>
 
     <x-slot name="header">
-
-        <h2 class="text-xl font-semibold text-gray-800">
-            Modifier Ingredients
-        </h2>
-
+        <h1>Modifier Ingredients</h1>
+        <p>Configure the inventory used by this modifier option.</p>
     </x-slot>
 
-    <div class="py-8">
-
-        <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-
+    <div class="jlc-page">
+        <div class="jlc-surface">
             @include('inventory._navigation')
 
             <div class="mt-6">
@@ -48,7 +43,7 @@
 
             {{-- Modifier Information --}}
 
-            <div class="mt-6 rounded-lg bg-white p-6 shadow-sm">
+            <div class="jlc-section mt-6">
 
                 <h3 class="text-lg font-semibold">
                     {{ $option->option_name }}
@@ -75,7 +70,7 @@
 
                 {{-- Add Ingredient --}}
 
-                <div class="rounded-lg bg-white p-6 shadow-sm">
+                <div class="jlc-section">
 
                     <h3 class="mb-5 text-lg font-semibold">
                         Add Ingredient
@@ -95,7 +90,7 @@
 
                 {{-- Ingredient List --}}
 
-                <div class="rounded-lg bg-white p-6 shadow-sm lg:col-span-2">
+                <div class="jlc-section lg:col-span-2">
 
                     <h3 class="mb-5 text-lg font-semibold">
                         Configured Ingredients
@@ -208,9 +203,6 @@
                 </div>
 
             </div>
-
         </div>
-
     </div>
-
 </x-app-layout>

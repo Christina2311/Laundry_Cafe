@@ -1,41 +1,23 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Edit Café Product
-        </h2>
+        <h1>Edit Café Product</h1>
+        <p>Update the product name and selling price for {{ $item->item_name }}.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface jlc-surface-narrow">
+            <form method="POST"
+                action="{{ route('inventory.sellable-items.update', $item) }}">
 
-            <div class="bg-white shadow-sm sm:rounded-lg">
-                <div class="p-6">
+                @csrf
+                @method('PUT')
 
-                    <h3 class="mb-2 text-lg font-semibold">
-                        Edit {{ $item->item_name }}
-                    </h3>
+                @include('inventory.sellable-items._form', [
+                'buttonText' => 'Update Product',
+                ])
 
-                    <p class="mb-6 text-sm text-gray-500">
-                        Update the product name and selling price.
-                    </p>
-
-                    <form method="POST"
-                        action="{{ route('inventory.sellable-items.update', $item) }}">
-
-                        @csrf
-                        @method('PUT')
-
-                        @include('inventory.sellable-items._form', [
-                        'buttonText' => 'Update Product',
-                        ])
-
-                    </form>
-
-                </div>
-            </div>
-
+            </form>
         </div>
     </div>
-
 </x-app-layout>

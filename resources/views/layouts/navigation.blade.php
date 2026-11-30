@@ -7,7 +7,7 @@ $menu = [
 ['Dashboard', 'icons_dashboard.png', 'dashboard', 'dashboard', false],
 ['Point Of Sale', 'icons_point-of-sale.png', 'pos.index', 'pos.*', false],
 ['Inventory Management', 'icons_inventory.png', 'inventory.items.index', 'inventory.*', true],
-['Purchase Management', 'icons_purchase-tag.png', 'purchases.suppliers.index', 'purchases.*', true],
+['Purchase Management', 'icons_purchase-tag.png', 'purchases.index', 'purchases.*', true],
 ['Finance Report', 'icons_finance.png', 'finance.index', 'finance.*', true],
 ['User Management', 'icons_user_man.png', 'users.index', 'users.*', true],
 ];
@@ -58,7 +58,7 @@ $initials = collect(preg_split('/\s+/', trim($user->name)))
     <div class="jlc-user" x-data="{ open: false }" x-on:click.outside="open = false"
         x-on:keydown.escape.window="open = false">
         <div class="jlc-user-menu" x-show="open" x-cloak>
-            <a href="{{ route('profile.edit') }}">My Profile</a>
+            {{-- Only Logout in the popover --}}
             <button type="button"
                 x-on:click="open = false; $dispatch('open-modal', 'confirm-logout')">
                 Log Out

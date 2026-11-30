@@ -179,6 +179,7 @@ class PosService
             Payment::create([
                 'order_id' => $order->order_id,
                 'payment_method' => $data['payment_method'],
+                'reference_number' => $isCash ? null : $data['gcash_reference'],
                 'amount_paid' => $this->money($total),
                 'payment_status' => 'verified',
                 'verified_by' => $user->id,

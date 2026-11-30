@@ -1,4 +1,4 @@
-<div class="mb-6 flex flex-wrap gap-5 border-b pb-3">
+<div class="mb-6 flex flex-wrap gap-5">
 
     <a href="{{ route('inventory.items.index') }}"
         @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.items.*'),

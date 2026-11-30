@@ -1,13 +1,24 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            Inventory Management
-        </h2>
+        <h1>Inventory Management</h1>
+        <p>Manage cafe ingredients and laundry supplies.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.items.print', request()->query()) }}" target="_blank" rel="noopener" class="jlc-add">
+                    Download PDF
+                </a>
+
+                <a href="{{ route('inventory.items.create') }}"
+                    class="jlc-add">
+                    + Add Inventory Item
+                </a>
+            </div>
+
+            @include('inventory._navigation')
 
             @if (session('success'))
             <div class="mb-4 rounded bg-green-100 p-4 text-green-700">
@@ -21,45 +32,15 @@
             </div>
             @endif
 
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-
-                <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-
-                    <div>
-                        <h3 class="text-lg font-semibold">
-                            Inventory Items
-                        </h3>
-
-                        <p class="text-sm text-gray-500">
-                            Manage cafe ingredients and laundry supplies.
-                        </p>
-                    </div>
-
-                    <a href="{{ route('inventory.items.create') }}"
-                        class="rounded bg-gray-800 px-4 py-2 text-white">
-                        + Add Inventory Item
-                    </a>
-
-                </div>
-
-                @include('inventory._navigation')
-
                 {{-- Search and Filters --}}
                 <form method="GET"
                     action="{{ route('inventory.items.index') }}"
                     class="mb-6 flex flex-wrap items-center gap-3">
 
-                    <input
-                        type="text"
-                        name="search"
-                        value="{{ request('search') }}"
-                        placeholder="Search inventory..."
-                        class="rounded-md border-gray-300">
+                    <x-search-input placeholder="Search inventory..." />
 
-                    {{-- Category Filter --}}
-                    <select name="category_id"
+                    <select name="category_id" aria-label="Categories"
                         class="rounded-md border-gray-300">
-
                         <option value="">All Categories</option>
 
                         @foreach ($categories as $category)
@@ -72,13 +53,10 @@
                         </option>
 
                         @endforeach
-
                     </select>
 
-                    {{-- Status Filter --}}
-                    <select name="status"
+                    <select name="status" aria-label="Statuses"
                         class="rounded-md border-gray-300">
-
                         <option value="">All Statuses</option>
 
                         <option value="1"
@@ -90,13 +68,10 @@
                             @selected(request('status')==='0' )>
                             Inactive
                         </option>
-
                     </select>
 
-                    {{-- Stock Filter --}}
-                    <select name="stock"
+                    <select name="stock" aria-label="Stock Levels"
                         class="rounded-md border-gray-300">
-
                         <option value="">All Stock Levels</option>
 
                         <option value="low"
@@ -108,18 +83,14 @@
                             @selected(request('stock')==='available' )>
                             Above Reorder Level
                         </option>
-
                     </select>
 
-                    <x-primary-button>
-                        Filter
-                    </x-primary-button>
+                    <x-primary-button>Filter</x-primary-button>
 
                     <a href="{{ route('inventory.items.index') }}"
                         class="text-sm text-gray-600 hover:underline">
                         Reset
                     </a>
-
                 </form>
 
                 {{-- Inventory Table --}}
@@ -217,31 +188,12 @@
                                             Edit
                                         </a>
 
-                                        @if (!$item->is_active || $item->current_stock == 0)
-
-                                        <form method="POST"
-                                            action="{{ route('inventory.items.update-status', $item) }}">
-
-                                            @csrf
-                                            @method('PATCH')
-
-                                            <input type="hidden"
-                                                name="is_active"
-                                                value="{{ $item->is_active ? 0 : 1 }}">
-
-                                            <button type="submit"
-                                                onclick="return confirm('Are you sure you want to change this item status?')"
-                                                @class([ 'hover:underline' , 'text-red-600'=> $item->is_active,
-                                                'text-green-600' => !$item->is_active,
-                                                ])>
-
-                                                {{ $item->is_active ? 'Deactivate' : 'Activate' }}
-
-                                            </button>
-
-                                        </form>
-
-                                        @endif
+                                        <x-archive-button
+                                            :action="route('inventory.items.update-status', $item)"
+                                            :active="(bool) $item->is_active"
+                                            :name="$item->item_name"
+                                            :blocked="$item->is_active && $item->current_stock != 0
+                                                ? 'Use up the remaining stock before archiving.' : null" />
 
                                     </div>
 
@@ -269,10 +221,6 @@
                 <div class="mt-6">
                     {{ $items->links() }}
                 </div>
-
-            </div>
-
         </div>
     </div>
-
 </x-app-layout>

@@ -1,185 +1,173 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800 leading-tight">
-            User Management
-        </h2>
+        <h1>User Management</h1>
+        <p>Select a user to view their details, update their position, or archive their account.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-
-            @if (session('success'))
-            <div class="mb-4 rounded bg-green-100 p-4 text-green-700">
-                {{ session('success') }}
+    <div class="jlc-page">
+        <div class="jlc-surface jlc-users">
+            <div class="jlc-top-actions">
+                <a href="{{ route('users.create') }}"
+                    class="jlc-add">
+                    + Add New User
+                </a>
             </div>
-            @endif
 
-            @if ($errors->any())
-            <div class="mb-4 rounded bg-red-100 p-4 text-red-700">
-                {{ $errors->first() }}
+            {{-- Active accounts per position --}}
+            <div class="jlc-role-cards">
+                @foreach ($roles as $role)
+                <article class="jlc-role-card">
+                    <h2>{{ $role->role_name }}</h2>
+                    <strong>{{ $roleCounts->get($role->role_id, 0) }}</strong>
+                </article>
+                @endforeach
             </div>
-            @endif
 
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
+            {{-- Search and Filters --}}
+            <form method="GET"
+                action="{{ route('users.index') }}"
+                class="mb-6 flex flex-wrap items-center gap-3">
 
-                <div class="mb-6 flex items-center justify-between">
-                    <h3 class="text-lg font-semibold">User Accounts</h3>
-
-                    <a href="{{ route('users.create') }}"
-                        class="rounded bg-gray-800 px-4 py-2 text-white">
-                        + Add User
-                    </a>
-                </div>
-
-                {{-- Search and Filters --}}
-                <form method="GET"
-                    action="{{ route('users.index') }}"
-                    class="mb-6 flex flex-wrap items-center gap-3">
-
-                    <input type="text"
+                <label class="jlc-user-search">
+                    <input type="search"
                         name="search"
                         value="{{ request('search') }}"
                         placeholder="Search name or email"
-                        class="rounded-md border-gray-300">
+                        aria-label="Search name or email">
+                    <svg class="jlc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
+                </label>
 
-                    <select name="role_id"
-                        class="rounded-md border-gray-300">
+                <select name="role_id" aria-label="Position"
+                    class="rounded-md border-gray-300">
 
-                        <option value="">All Roles</option>
+                    <option value="">All Positions</option>
 
-                        @foreach ($roles as $role)
-                        <option value="{{ $role->role_id }}"
-                            @selected(request('role_id')==$role->role_id)>
-                            {{ $role->role_name }}
-                        </option>
-                        @endforeach
-                    </select>
+                    @foreach ($roles as $role)
+                    <option value="{{ $role->role_id }}"
+                        @selected(request('role_id')==$role->role_id)>
+                        {{ $role->role_name }}
+                    </option>
+                    @endforeach
+                </select>
 
-                    <select name="status"
-                        class="rounded-md border-gray-300">
+                <select name="status" aria-label="Status"
+                    class="rounded-md border-gray-300">
 
-                        <option value="">All Statuses</option>
+                    <option value="">All Status</option>
 
-                        <option value="1"
-                            @selected(request('status')==='1' )>
-                            Active
-                        </option>
+                    <option value="1"
+                        @selected(request('status')==='1' )>
+                        Active
+                    </option>
 
-                        <option value="0"
-                            @selected(request('status')==='0' )>
-                            Inactive
-                        </option>
-                    </select>
+                    <option value="0"
+                        @selected(request('status')==='0' )>
+                        Inactive
+                    </option>
+                </select>
 
-                    <x-primary-button>
-                        Filter
-                    </x-primary-button>
+                <x-primary-button>
+                    Filter
+                </x-primary-button>
 
-                    <a href="{{ route('users.index') }}"
-                        class="text-sm text-gray-600">
-                        Reset
-                    </a>
-                </form>
+                <a href="{{ route('users.index') }}"
+                    class="text-sm text-gray-600 hover:underline">
+                    Reset
+                </a>
+            </form>
 
-                {{-- User Table --}}
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+            {{-- User Table --}}
+            <section class="jlc-table-card">
+                <header>
+                    <h2>User Management</h2>
+                    <p>Manage system users, positions, and account status.</p>
+                </header>
 
-                        <thead class="bg-gray-100">
+                <div class="jlc-table-scroll">
+                    <table>
+                        <thead>
                             <tr>
-                                <th class="p-3">Name</th>
-                                <th class="p-3">Email</th>
-                                <th class="p-3">Role</th>
-                                <th class="p-3">Status</th>
-                                <th class="p-3">Actions</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Position</th>
+                                <th>Status</th>
+                                <th class="jlc-actions-cell">Action</th>
                             </tr>
                         </thead>
 
                         <tbody>
                             @forelse ($users as $user)
-                            <tr class="border-b">
-
-                                <td class="p-3">
-                                    {{ $user->name }}
+                            <tr>
+                                <td>
+                                    <a href="{{ route('users.edit', $user) }}" class="jlc-user-link">{{ $user->name }}</a>
 
                                     @if (auth()->id() === $user->id)
-                                    <span class="text-xs text-gray-500">
-                                        (You)
-                                    </span>
+                                    <span class="text-xs text-gray-500">(You)</span>
                                     @endif
                                 </td>
 
-                                <td class="p-3">
-                                    {{ $user->email }}
-                                </td>
+                                <td>{{ $user->email }}</td>
 
-                                <td class="p-3">
-                                    {{ $user->role?->role_name ?? 'Unassigned' }}
-                                </td>
+                                <td>{{ $user->role?->role_name ?? 'Unassigned' }}</td>
 
-                                <td class="p-3">
-                                    @if ($user->is_active)
-                                    <span class="rounded-full bg-green-100 px-3 py-1 text-green-700">
-                                        Active
+                                <td>
+                                    <span @class(['jlc-status', 'is-active' => $user->is_active])>
+                                        {{ $user->is_active ? 'Active' : 'Inactive' }}
                                     </span>
-                                    @else
-                                    <span class="rounded-full bg-red-100 px-3 py-1 text-red-700">
-                                        Inactive
-                                    </span>
-                                    @endif
                                 </td>
 
-                                <td class="p-3">
-                                    <div class="flex items-center gap-3">
-
-                                        <a href="{{ route('users.edit', $user) }}"
-                                            class="text-blue-600 hover:underline">
-                                            Edit
+                                <td class="jlc-actions-cell">
+                                    <div class="jlc-actions">
+                                        <a href="{{ route('users.edit', $user) }}" class="jlc-icon-button"
+                                            title="Edit" aria-label="Edit {{ $user->name }}">
+                                            <svg class="jlc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5H5v14h14v-6M17 3l4 4-9 9H8v-4z" /></svg>
                                         </a>
 
-                                        @if (auth()->id() !== $user->id)
-                                        <form method="POST"
-                                            action="{{ route('users.update-status', $user) }}"
-                                            onsubmit="return confirm('Are you sure you want to change this account status?')">
-
-                                            @csrf
-                                            @method('PATCH')
-
-                                            <input type="hidden"
-                                                name="is_active"
-                                                value="{{ $user->is_active ? 0 : 1 }}">
-
-                                            <button type="submit"
-                                                class="{{ $user->is_active ? 'text-red-600' : 'text-green-600' }} hover:underline">
-
-                                                {{ $user->is_active ? 'Deactivate' : 'Activate' }}
-
-                                            </button>
-                                        </form>
-                                        @endif
-
+                                        <x-archive-button
+                                            :action="route('users.update-status', $user)"
+                                            :active="(bool) $user->is_active"
+                                            :name="$user->name"
+                                            :note="$user->is_active ? 'This account can no longer use the system.' : 'This account can use the system again.'"
+                                            :blocked="auth()->id() === $user->id ? 'You cannot archive your own account.' : null" />
                                     </div>
                                 </td>
-
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="5"
-                                    class="p-6 text-center text-gray-500">
-                                    No users found.
-                                </td>
+                                <td colspan="5" class="jlc-table-empty">No users found.</td>
                             </tr>
                             @endforelse
-                        </tbody>
 
+                            {{-- Blank rows keep the table the same height --}}
+                            @for ($i = max($users->count(), 1); $i < $users->perPage(); $i++)
+                            <tr><td colspan="5"></td></tr>
+                            @endfor
+                        </tbody>
                     </table>
                 </div>
 
-                <div class="mt-6">
-                    {{ $users->links() }}
-                </div>
-
-            </div>
+                <x-dashboard.pager :paginator="$users">
+                    <span class="jlc-pages">
+                        @foreach ($users->onEachSide(1)->linkCollection()->slice(1, -1) as $link)
+                            @if ($link['url'])
+                                <a href="{{ $link['url'] }}" @class(['is-current' => $link['active']])>{{ $link['label'] }}</a>
+                            @else
+                                <span>&hellip;</span>
+                            @endif
+                        @endforeach
+                    </span>
+                </x-dashboard.pager>
+            </section>
         </div>
     </div>
+
+    @push('alerts')
+        @if (session('success'))
+            <x-alert type="success" title="Success" :message="session('success')" />
+        @endif
+
+        @if ($errors->any())
+            <x-alert type="error" title="Action not completed" :message="$errors->first()" :timeout="0" />
+        @endif
+    @endpush
 </x-app-layout>
