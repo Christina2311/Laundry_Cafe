@@ -7,6 +7,13 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.recipes.create', [ 'item_id' => request('item_id'), ]) }}"
+                    class="jlc-add">
+                    + Add Recipe
+                </a>
+            </div>
+
             @include('inventory._navigation')
 
             {{-- Actions --}}
@@ -36,106 +43,52 @@
             {{-- Filters --}}
             <form method="GET"
                 action="{{ route('inventory.recipes.index') }}"
-                class="mb-6">
+                class="mb-6 flex flex-wrap items-center gap-3">
 
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <x-search-input placeholder="Search recipe or product..." />
 
-                    <div>
+                <select name="item_id" aria-label="Products"
+                    class="rounded-md border-gray-300">
+                    <option value="">
+                        All Products
+                    </option>
 
-                        <x-input-label
-                            for="search"
-                            value="Search" />
+                    @foreach ($products as $product)
 
-                        <x-text-input
-                            id="search"
-                            name="search"
-                            type="text"
-                            class="mt-1 block w-full"
-                            :value="request('search')"
-                            placeholder="Search recipe or product..." />
+                    <option
+                        value="{{ $product->item_id }}"
+                        @selected(request('item_id')==$product->item_id)>
 
-                    </div>
+                        {{ $product->item_name }}
 
-                    <div>
+                    </option>
 
-                        <x-input-label
-                            for="item_id"
-                            value="Café Product" />
+                    @endforeach
+                </select>
 
-                        <select
-                            id="item_id"
-                            name="item_id"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                <select name="status" aria-label="Statuses"
+                    class="rounded-md border-gray-300">
+                    <option value="">
+                        All Statuses
+                    </option>
 
-                            <option value="">
-                                All Products
-                            </option>
+                    <option value="active"
+                        @selected(request('status')==='active' )>
+                        Active
+                    </option>
 
-                            @foreach ($products as $product)
+                    <option value="inactive"
+                        @selected(request('status')==='inactive' )>
+                        Inactive
+                    </option>
+                </select>
 
-                            <option
-                                value="{{ $product->item_id }}"
-                                @selected(request('item_id')==$product->item_id)>
+                <x-primary-button>Filter</x-primary-button>
 
-                                {{ $product->item_name }}
-
-                            </option>
-
-                            @endforeach
-
-                        </select>
-
-                    </div>
-
-                    <div>
-
-                        <x-input-label
-                            for="status"
-                            value="Recipe Status" />
-
-                        <select
-                            id="status"
-                            name="status"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-
-                            <option value="">
-                                All Statuses
-                            </option>
-
-                            <option value="active"
-                                @selected(request('status')==='active' )>
-                                Active
-                            </option>
-
-                            <option value="inactive"
-                                @selected(request('status')==='inactive' )>
-                                Inactive
-                            </option>
-
-                        </select>
-
-                    </div>
-
-                </div>
-
-                <div class="mt-4 flex items-center gap-3">
-
-                    <x-primary-button>
-                        Apply Filters
-                    </x-primary-button>
-
-                    <a href="{{ route('inventory.recipes.index') }}"
-                        class="text-sm text-gray-600 hover:underline">
-                        Reset Filters
-                    </a>
-
-                    <a href="{{ route('inventory.recipes.create', [ 'item_id' => request('item_id'), ]) }}"
-                        class="jlc-add">
-                        + Add Recipe
-                    </a>
-
-                </div>
-
+                <a href="{{ route('inventory.recipes.index') }}"
+                    class="text-sm text-gray-600 hover:underline">
+                    Reset
+                </a>
             </form>
 
             <p class="mb-3 text-sm text-gray-500">
@@ -247,28 +200,11 @@
 
                                     </a>
 
-                                    <form method="POST"
-                                        action="{{ route('inventory.recipes.update-status', $recipe) }}"
-                                        onsubmit="return confirm('Change recipe status? Activating this recipe will deactivate any other active recipe for this product.')">
-
-                                        @csrf
-                                        @method('PATCH')
-
-                                        <input
-                                            type="hidden"
-                                            name="is_active"
-                                            value="{{ $recipe->is_active ? 0 : 1 }}">
-
-                                        <button type="submit"
-                                            @class([ 'text-sm font-medium hover:underline' , 'text-red-600'=> $recipe->is_active,
-                                            'text-green-600' => !$recipe->is_active,
-                                            ])>
-
-                                            {{ $recipe->is_active ? 'Deactivate' : 'Activate' }}
-
-                                        </button>
-
-                                    </form>
+                                    <x-archive-button
+                                        :action="route('inventory.recipes.update-status', $recipe)"
+                                        :active="(bool) $recipe->is_active"
+                                        :name="$recipe->recipe_name"
+                                        :note="$recipe->is_active ? null : 'Restoring a recipe also sets any other active recipe for this product to Inactive.'" />
 
                                 </div>
 

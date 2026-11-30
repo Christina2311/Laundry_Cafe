@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Expense;
+use App\Models\Order;
+use App\Models\Purchase;
+use App\Models\Refund;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Figures for the Finance Report.
+ *
+ * A "sale" is counted the same way as on the dashboard: an order that is
+ * not cancelled and has a verified payment.
+ *
+ * Expenses are the recorded expenses plus received inventory purchases.
+ */
+class FinanceService
+{
+    public const ROWS = 5;
+
+    public const STATUSES = [
+        'completed' => 'Completed',
+        'pending' => 'Pending',
+        'refunded' => 'Refunded',
+        'rejected' => 'Rejected',
+        'cancelled' => 'Cancelled',
+    ];
+
+    /** A sale is dated by its payment, or by the order if still unpaid. */
+    private const SALE_DATE = 'COALESCE(payments.payment_date, orders.order_datetime)';
+
+    /** Totals for the summary cards. The status filter does not apply here. */
+    public function summary(array $filters): array
+    {
+        $sales = Order::query()
+            ->join('payments', 'payments.order_id', '=', 'orders.order_id')
+            ->where('orders.order_status', '!=', 'cancelled')
+            ->where('payments.payment_status', 'verified');
+
+        $row = $this->period($sales, 'payments.payment_date', $filters)
+            ->selectRaw("
+                COALESCE(SUM(orders.total_amount), 0) AS revenue,
+                COALESCE(SUM(CASE WHEN payments.payment_method = 'cash' THEN orders.total_amount ELSE 0 END), 0) AS cash,
+                COALESCE(SUM(CASE WHEN payments.payment_method = 'gcash' THEN orders.total_amount ELSE 0 END), 0) AS gcash,
+                COALESCE(SUM(orders.discount_amount), 0) AS discounts
+            ")
+            ->first();
+
+        // Refunds are deducted in the period they were given.
+        $refundQuery = Refund::query()
+            ->join('payments', 'payments.payment_id', '=', 'refunds.payment_id')
+            ->join('orders', 'orders.order_id', '=', 'payments.order_id')
+            ->where('orders.order_status', '!=', 'cancelled')
+            ->where('payments.payment_status', 'verified');
+
+        $refunds = $this->period($refundQuery, 'refunds.refund_date', $filters)
+            ->groupBy('payments.payment_method')
+            ->selectRaw('payments.payment_method, SUM(refunds.refund_amount) AS refunded')
+            ->pluck('refunded', 'payment_method');
+
+        return [
+            'revenue' => (float) $row->revenue - (float) $refunds->sum(),
+            'cash' => (float) $row->cash - (float) $refunds->get('cash', 0),
+            'gcash' => (float) $row->gcash - (float) $refunds->get('gcash', 0),
+            'discounts' => (float) $row->discounts,
+        ];
+    }
+
+    /** Recorded expenses and received purchases as one list. */
+    public function expenses(array $filters): QueryBuilder
+    {
+        $expenses = Expense::query()
+            ->join('expense_categories', 'expense_categories.expense_category_id', '=', 'expenses.expense_category_id')
+            ->selectRaw("
+                expenses.expense_date AS entry_date,
+                expenses.expense_description AS description,
+                NULL AS purchase_id,
+                expense_categories.category_name AS category,
+                NULL AS source,
+                expenses.amount AS amount
+            ");
+
+        $purchases = Purchase::query()
+            ->leftJoin('suppliers', 'suppliers.supplier_id', '=', 'purchases.supplier_id')
+            ->where('purchases.purchase_status', 'received')
+            ->selectRaw("
+                purchases.purchase_date AS entry_date,
+                NULL AS description,
+                purchases.purchase_id AS purchase_id,
+                'Inventory Purchase' AS category,
+                COALESCE(suppliers.supplier_name, purchases.source_name) AS source,
+                purchases.total_amount AS amount
+            ");
+
+        $this->period($expenses, 'expenses.expense_date', $filters);
+        $this->period($purchases, 'purchases.purchase_date', $filters);
+
+        return DB::query()
+            ->fromSub($expenses->toBase()->unionAll($purchases->toBase()), 'entries')
+            ->orderByDesc('entry_date');
+    }
+
+    public function sales(array $filters): EloquentBuilder
+    {
+        $query = Order::query()
+            ->select('orders.*')
+            ->leftJoin('payments', 'payments.order_id', '=', 'orders.order_id')
+            ->with(['payment.refunds', 'discount', 'orderDetails.sellableItem']);
+
+        $this->period($query, DB::raw(self::SALE_DATE), $filters);
+
+        $hasRefund = fn ($refund) => $refund->selectRaw('1')
+            ->from('refunds')
+            ->whereColumn('refunds.payment_id', 'payments.payment_id');
+
+        match ($filters['status'] ?? null) {
+            'completed' => $query->where('orders.order_status', '!=', 'cancelled')
+                ->where('payments.payment_status', 'verified')
+                ->whereNotExists($hasRefund),
+            'refunded' => $query->where('orders.order_status', '!=', 'cancelled')
+                ->whereExists($hasRefund),
+            'pending' => $query->where('orders.order_status', '!=', 'cancelled')
+                ->where(fn ($q) => $q->whereNull('payments.payment_status')
+                    ->orWhere('payments.payment_status', 'pending')),
+            'rejected' => $query->where('orders.order_status', '!=', 'cancelled')
+                ->where('payments.payment_status', 'rejected'),
+            'cancelled' => $query->where('orders.order_status', 'cancelled'),
+            default => null,
+        };
+
+        return $query
+            ->orderByRaw(self::SALE_DATE . ' DESC')
+            ->orderByDesc('orders.order_id');
+    }
+
+    /** The label shown in the Status column. */
+    public static function status(Order $order): string
+    {
+        if ($order->order_status === 'cancelled') {
+            return 'Cancelled';
+        }
+
+        $payment = $order->payment;
+
+        if (! $payment || $payment->payment_status === 'pending') {
+            return 'Pending';
+        }
+
+        if ($payment->payment_status === 'rejected') {
+            return 'Rejected';
+        }
+
+        $refunded = (float) $payment->refunds->sum('refund_amount');
+
+        if ($refunded <= 0) {
+            return 'Completed';
+        }
+
+        return $refunded >= (float) $order->total_amount ? 'Refunded' : 'Partly Refunded';
+    }
+
+    /** Years that have records, newest first. */
+    public function years(): array
+    {
+        $first = collect([
+            Order::min('order_datetime'),
+            Expense::min('expense_date'),
+            Purchase::min('purchase_date'),
+        ])->filter()->map(fn ($date) => Carbon::parse($date)->year)->min();
+
+        return range(now()->year, min($first ?? now()->year, now()->year));
+    }
+
+    /** Applies the year, month and date range filters. */
+    private function period(EloquentBuilder $query, mixed $column, array $filters): EloquentBuilder
+    {
+        return $query
+            ->when($filters['year'] ?? null, fn ($q, $year) => $q->whereYear($column, $year))
+            ->when($filters['month'] ?? null, fn ($q, $month) => $q->whereMonth($column, $month))
+            ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate($column, '>=', $from))
+            ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate($column, '<=', $to));
+    }
+}

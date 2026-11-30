@@ -6,6 +6,12 @@
 
     <div class="jlc-page">
         <div class="jlc-surface jlc-users">
+            <div class="jlc-top-actions">
+                <a href="{{ route('users.create') }}"
+                    class="jlc-add">
+                    + Add New User
+                </a>
+            </div>
 
             {{-- Active accounts per position --}}
             <div class="jlc-role-cards">
@@ -67,11 +73,6 @@
                 <a href="{{ route('users.index') }}"
                     class="text-sm text-gray-600 hover:underline">
                     Reset
-                </a>
-
-                <a href="{{ route('users.create') }}"
-                    class="jlc-add">
-                    + Add New User
                 </a>
             </form>
 

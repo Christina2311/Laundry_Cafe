@@ -7,6 +7,13 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.categories.create') }}"
+                    class="jlc-add">
+                    + Add Category
+                </a>
+            </div>
+
             @include('inventory._navigation')
 
             @if (session('success'))
@@ -26,27 +33,14 @@
                     action="{{ route('inventory.categories.index') }}"
                     class="mb-6 flex flex-wrap items-center gap-3">
 
-                    <input
-                        type="text"
-                        name="search"
-                        value="{{ request('search') }}"
-                        placeholder="Search categories..."
-                        class="rounded-md border-gray-300">
+                    <x-search-input placeholder="Search categories..." />
 
-                    <x-primary-button>
-                        Search
-                    </x-primary-button>
+                    <x-primary-button>Filter</x-primary-button>
 
                     <a href="{{ route('inventory.categories.index') }}"
                         class="text-sm text-gray-600 hover:underline">
                         Reset
                     </a>
-
-                    <a href="{{ route('inventory.categories.create') }}"
-                        class="jlc-add">
-                        + Add Category
-                    </a>
-
                 </form>
 
                 {{-- Category Table --}}

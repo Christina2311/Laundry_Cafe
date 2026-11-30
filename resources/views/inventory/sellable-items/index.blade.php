@@ -7,6 +7,13 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.sellable-items.create') }}"
+                    class="jlc-add">
+                    + Add Product
+                </a>
+            </div>
+
             @include('inventory._navigation')
 
             {{-- Actions --}}
@@ -30,100 +37,52 @@
             {{-- Filters --}}
             <form method="GET"
                 action="{{ route('inventory.sellable-items.index') }}"
-                class="mb-6">
+                class="mb-6 flex flex-wrap items-center gap-3">
 
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <x-search-input placeholder="Search products..." />
 
-                    <div>
-                        <x-input-label
-                            for="search"
-                            value="Product Name" />
+                <select name="menu_item_id" aria-label="Menu Items"
+                    class="rounded-md border-gray-300">
+                    <option value="">
+                        All Menu Items
+                    </option>
 
-                        <x-text-input
-                            id="search"
-                            name="search"
-                            type="text"
-                            class="mt-1 block w-full"
-                            :value="request('search')"
-                            placeholder="Search products..." />
-                    </div>
+                    @foreach ($menuItems as $menuItem)
 
-                    <div>
-                        <x-input-label
-                            for="menu_item_id"
-                            value="Menu Item" />
+                    <option
+                        value="{{ $menuItem->menu_item_id }}"
+                        @selected(request('menu_item_id')==$menuItem->menu_item_id)>
 
-                        <select
-                            id="menu_item_id"
-                            name="menu_item_id"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                        {{ $menuItem->menu_item_name }}
 
-                            <option value="">
-                                All Menu Items
-                            </option>
+                    </option>
 
-                            @foreach ($menuItems as $menuItem)
+                    @endforeach
+                </select>
 
-                            <option
-                                value="{{ $menuItem->menu_item_id }}"
-                                @selected(request('menu_item_id')==$menuItem->menu_item_id)>
+                <select name="status" aria-label="Statuses"
+                    class="rounded-md border-gray-300">
+                    <option value="">
+                        All Statuses
+                    </option>
 
-                                {{ $menuItem->menu_item_name }}
+                    <option value="active"
+                        @selected(request('status')==='active' )>
+                        Active
+                    </option>
 
-                            </option>
+                    <option value="inactive"
+                        @selected(request('status')==='inactive' )>
+                        Inactive
+                    </option>
+                </select>
 
-                            @endforeach
+                <x-primary-button>Filter</x-primary-button>
 
-                        </select>
-                    </div>
-
-                    <div>
-                        <x-input-label
-                            for="status"
-                            value="Product Status" />
-
-                        <select
-                            id="status"
-                            name="status"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-
-                            <option value="">
-                                All Statuses
-                            </option>
-
-                            <option value="active"
-                                @selected(request('status')==='active' )>
-                                Active
-                            </option>
-
-                            <option value="inactive"
-                                @selected(request('status')==='inactive' )>
-                                Inactive
-                            </option>
-
-                        </select>
-                    </div>
-
-                </div>
-
-                <div class="mt-4 flex items-center gap-3">
-
-                    <x-primary-button>
-                        Apply Filters
-                    </x-primary-button>
-
-                    <a href="{{ route('inventory.sellable-items.index') }}"
-                        class="text-sm text-gray-600 hover:underline">
-                        Reset Filters
-                    </a>
-
-                    <a href="{{ route('inventory.sellable-items.create') }}"
-                        class="jlc-add">
-                        + Add Product
-                    </a>
-
-                </div>
-
+                <a href="{{ route('inventory.sellable-items.index') }}"
+                    class="text-sm text-gray-600 hover:underline">
+                    Reset
+                </a>
             </form>
 
             <p class="mb-3 text-sm text-gray-500">
@@ -259,28 +218,10 @@
 
                                     </a>
 
-                                    <form method="POST"
-                                        action="{{ route('inventory.sellable-items.update-status', $item) }}"
-                                        onsubmit="return confirm('Change this product status?')">
-
-                                        @csrf
-                                        @method('PATCH')
-
-                                        <input
-                                            type="hidden"
-                                            name="is_active"
-                                            value="{{ $item->is_active ? 0 : 1 }}">
-
-                                        <button type="submit"
-                                            @class([ 'text-sm font-medium hover:underline' , 'text-red-600'=> $item->is_active,
-                                            'text-green-600' => !$item->is_active,
-                                            ])>
-
-                                            {{ $item->is_active ? 'Deactivate' : 'Activate' }}
-
-                                        </button>
-
-                                    </form>
+                                    <x-archive-button
+                                        :action="route('inventory.sellable-items.update-status', $item)"
+                                        :active="(bool) $item->is_active"
+                                        :name="$item->item_name" />
 
                                 </div>
 

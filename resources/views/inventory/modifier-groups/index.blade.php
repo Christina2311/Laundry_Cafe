@@ -6,6 +6,13 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.modifier-groups.create') }}"
+                    class="jlc-add">
+                    + Add Modifier Group
+                </a>
+            </div>
+
             @include('inventory._navigation')
 
             @if (session('success'))
@@ -22,17 +29,13 @@
             </div>
             @endif
 
-            <form
-                method="GET"
+            <form method="GET"
+                action="{{ route('inventory.modifier-groups.index') }}"
                 class="mb-6 flex flex-wrap items-center gap-3">
-                <x-text-input
-                    name="search"
-                    class="min-w-[180px] flex-1"
-                    placeholder="Search groups..."
-                    :value="request('search')" />
 
-                <select
-                    name="item_id"
+                <x-search-input placeholder="Search groups..." />
+
+                <select name="item_id" aria-label="Products"
                     class="rounded-md border-gray-300">
                     <option value="">All Products</option>
 
@@ -48,8 +51,7 @@
                     @endforeach
                 </select>
 
-                <select
-                    name="required"
+                <select name="required" aria-label="Requirements"
                     class="rounded-md border-gray-300">
                     <option value="">All Requirements</option>
 
@@ -66,19 +68,11 @@
                     </option>
                 </select>
 
-                <x-primary-button>
-                    Filter
-                </x-primary-button>
+                <x-primary-button>Filter</x-primary-button>
 
-                <a
-                    href="{{ route('inventory.modifier-groups.index') }}"
-                    class="text-sm text-gray-600">
+                <a href="{{ route('inventory.modifier-groups.index') }}"
+                    class="text-sm text-gray-600 hover:underline">
                     Reset
-                </a>
-
-                <a href="{{ route('inventory.modifier-groups.create') }}"
-                    class="jlc-add">
-                    + Add Modifier Group
                 </a>
             </form>
 

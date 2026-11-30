@@ -7,6 +7,13 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.conversions.create') }}"
+                    class="jlc-add">
+                    + Add Conversion
+                </a>
+            </div>
+
             @include('inventory._navigation')
 
             @if (session('success'))
@@ -26,16 +33,10 @@
                     action="{{ route('inventory.conversions.index') }}"
                     class="mb-6 flex flex-wrap items-center gap-3">
 
-                    <input
-                        type="text"
-                        name="search"
-                        value="{{ request('search') }}"
-                        placeholder="Search inventory item..."
-                        class="rounded-md border-gray-300">
+                    <x-search-input placeholder="Search inventory item..." />
 
-                    <select name="inventory_item_id"
+                    <select name="inventory_item_id" aria-label="Inventory Items"
                         class="rounded-md border-gray-300">
-
                         <option value="">All Inventory Items</option>
 
                         @foreach ($items as $item)
@@ -48,23 +49,14 @@
                         </option>
 
                         @endforeach
-
                     </select>
 
-                    <x-primary-button>
-                        Filter
-                    </x-primary-button>
+                    <x-primary-button>Filter</x-primary-button>
 
                     <a href="{{ route('inventory.conversions.index') }}"
                         class="text-sm text-gray-600 hover:underline">
                         Reset
                     </a>
-
-                    <a href="{{ route('inventory.conversions.create') }}"
-                        class="jlc-add">
-                        + Add Conversion
-                    </a>
-
                 </form>
 
                 {{-- Conversions Table --}}
