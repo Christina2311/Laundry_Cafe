@@ -14,6 +14,15 @@ class DatabaseSeeder extends Seeder
             MeasurementUnitSeeder::class,
             InventoryCategorySeeder::class,
             ExpenseCategorySeeder::class,
+            SupplierSeeder::class,
+            InventoryItemSeeder::class,
+            MenuItemSeeder::class,
+            SellableItemSeeder::class,
+            RecipeSeeder::class,
+            RecipeIngredientSeeder::class,
+            ServiceConsumableSeeder::class,
+            DiscountSeeder::class,
+            OpeningStockSeeder::class,
         ]);
     }
 }
