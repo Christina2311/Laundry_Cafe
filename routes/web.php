@@ -20,6 +20,8 @@ use App\Http\Controllers\ModifierOptionController;
 use App\Http\Controllers\ModifierIngredientController;
 use App\Http\Controllers\LaundryServiceController;
 use App\Http\Controllers\ServiceConsumableController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\PurchaseController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -277,6 +279,60 @@ Route::middleware([
                     'destroy',
                 ]);
         });
+        /*
+        |--------------------------------------------------------------------------
+        | Purchase Management
+        |--------------------------------------------------------------------------
+        */
+
+        Route::prefix('purchases')
+            ->name('purchases.')
+            ->group(function () {
+
+                // Supplier Management
+                Route::resource('suppliers', SupplierController::class)
+                    ->only([
+                        'index',
+                        'create',
+                        'store',
+                        'edit',
+                        'update',
+                    ]);
+
+                // Purchase Management
+                Route::get('/', [PurchaseController::class, 'index'])
+                    ->name('index');
+
+                Route::get('/create', [PurchaseController::class, 'create'])
+                    ->name('create');
+
+                Route::post('/', [PurchaseController::class, 'store'])
+                    ->name('store');
+
+                Route::get('/{purchase}', [PurchaseController::class, 'show'])
+                    ->whereNumber('purchase')
+                    ->name('show');
+
+                Route::get('/{purchase}/edit', [PurchaseController::class, 'edit'])
+                    ->whereNumber('purchase')
+                    ->name('edit');
+
+                Route::put('/{purchase}', [PurchaseController::class, 'update'])
+                    ->whereNumber('purchase')
+                    ->name('update');
+                Route::patch(
+                    '/{purchase}/receive',
+                    [PurchaseController::class, 'receive']
+                )
+                    ->whereNumber('purchase')
+                    ->name('receive');
+                Route::patch(
+                    '/{purchase}/cancel',
+                    [PurchaseController::class, 'cancel']
+                )
+                    ->whereNumber('purchase')
+                    ->name('cancel');
+            });
     });
 });
 
