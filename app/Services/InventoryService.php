@@ -135,8 +135,9 @@ class InventoryService
                 $source
             );
 
-            // Ensure stock-in matches the recorded purchase quantity.
-            if ($reason === 'purchase') {
+            // Validate purchase and reversal quantities.
+            if (in_array($reason, ['purchase', 'purchase_reversal'], true)) {
+
                 $purchaseDetail = PurchaseDetail::findOrFail(
                     $source['purchase_detail_id']
                 );
@@ -148,7 +149,7 @@ class InventoryService
                 if (!$amount->isEqualTo($expectedQuantity)) {
                     throw ValidationException::withMessages([
                         'quantity' =>
-                        'Stock-in quantity must match the recorded purchase quantity.',
+                        'Movement quantity must match the recorded purchase quantity.',
                     ]);
                 }
             }
@@ -169,7 +170,8 @@ class InventoryService
                     $source['order_detail_id']
                 )
                 ->whereNull('laundry_order_id')
-                ->exists();
+                ->lockForUpdate()
+                ->first() !== null;
 
             if ($duplicate) {
                 throw ValidationException::withMessages([
@@ -300,6 +302,11 @@ class InventoryService
                 'source' => 'purchase_detail_id',
             ],
 
+            'purchase_reversal' => [
+                'type' => 'out',
+                'source' => 'purchase_detail_id',
+            ],
+
             'sale' => [
                 'type' => 'out',
                 'source' => 'order_detail_id',
@@ -348,6 +355,7 @@ class InventoryService
         }
 
         if ($sourceKey === 'purchase_detail_id') {
+
             $detail = PurchaseDetail::findOrFail($sourceId);
 
             if (
@@ -364,14 +372,55 @@ class InventoryService
                 ->where('purchase_id', $detail->purchase_id)
                 ->first();
 
-            if (!$purchase || $purchase->purchase_status !== 'received') {
+            if (!$purchase) {
+                throw ValidationException::withMessages([
+                    'source' => 'Purchase does not exist.',
+                ]);
+            }
+
+            if (
+                $reason === 'purchase' &&
+                $purchase->purchase_status !== 'received'
+            ) {
                 throw ValidationException::withMessages([
                     'source' =>
                     'Only received purchases can increase stock.',
                 ]);
             }
-        }
 
+            if ($reason === 'purchase_reversal') {
+
+                if ($purchase->purchase_status !== 'cancelled') {
+                    throw ValidationException::withMessages([
+                        'source' =>
+                        'Purchase must be cancelled before reversing stock.',
+                    ]);
+                }
+
+                // Verify that the original stock-in actually exists.
+                $originalMovements = StockMovement::where(
+                    'purchase_detail_id',
+                    $detail->purchase_detail_id
+                )
+                    ->where('inventory_item_id', $item->inventory_item_id)
+                    ->where('movement_reason', 'purchase')
+                    ->where('movement_type', 'in')
+                    ->lockForUpdate()
+                    ->get();
+
+                if (
+                    $originalMovements->count() !== 1 ||
+                    !BigDecimal::of(
+                        $originalMovements->first()->quantity_change
+                    )->isEqualTo($detail->base_quantity)
+                ) {
+                    throw ValidationException::withMessages([
+                        'source' =>
+                        'A matching original purchase stock movement is required.',
+                    ]);
+                }
+            }
+        }
         if ($sourceKey === 'order_detail_id') {
             $detail = OrderDetail::findOrFail($sourceId);
 

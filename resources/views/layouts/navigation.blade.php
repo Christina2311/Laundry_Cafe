@@ -1,20 +1,21 @@
 @php
-    $user = auth()->user();
+$user = auth()->user();
 
-    // [label, icon file, route name, active pattern, owner only]
-    $menu = [
-        ['Dashboard', 'icons_dashboard.png', 'dashboard', 'dashboard', false],
-        ['Point Of Sale', 'icons_point-of-sale.png', 'pos.index', 'pos.*', false],
-        ['Inventory Management', 'icons_inventory.png', 'inventory.items.index', 'inventory.*', true],
-        ['Purchase Management', 'icons_purchase-tag.png', 'purchases.index', 'purchases.*', true],
-        ['Finance Report', 'icons_finance.png', 'finance.index', 'finance.*', true],
-        ['User Management', 'icons_user_man.png', 'users.index', 'users.*', true],
-    ];
+// [label, icon file, route name, active pattern, owner only]
+// A menu whose route does not exist yet shows a "not available" alert.
+$menu = [
+['Dashboard', 'icons_dashboard.png', 'dashboard', 'dashboard', false],
+['Point Of Sale', 'icons_point-of-sale.png', 'pos.index', 'pos.*', false],
+['Inventory Management', 'icons_inventory.png', 'inventory.items.index', 'inventory.*', true],
+['Purchase Management', 'icons_purchase-tag.png', 'purchases.index', 'purchases.*', true],
+['Finance Report', 'icons_finance.png', 'finance.index', 'finance.*', true],
+['User Management', 'icons_user_man.png', 'users.index', 'users.*', true],
+];
 
-    $initials = collect(preg_split('/\s+/', trim($user->name)))
-        ->take(2)
-        ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
-        ->implode('');
+$initials = collect(preg_split('/\s+/', trim($user->name)))
+->take(2)
+->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+->implode('');
 @endphp
 
 <aside class="jlc-sidebar">
@@ -23,29 +24,31 @@
             alt="Junior's Laundry Cafe logo">
         <span class="jlc-label">Junior&rsquo;s<br>Laundry Cafe</span>
         <button type="button" aria-label="Toggle sidebar" x-on:click="toggle()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
         </button>
     </div>
 
     <nav class="jlc-menu">
         @foreach ($menu as [$label, $icon, $route, $pattern, $ownerOnly])
-            @continue($ownerOnly && ! $user->isOwner())
-            @continue($route === 'pos.index' && $user->isStaff())
+        @continue($ownerOnly && ! $user->isOwner())
+        @continue($route === 'pos.index' && $user->isStaff())
 
-            <a href="{{ Route::has($route) ? route($route) : '#' }}"
-                title="{{ $label }}"
-                @class(['is-active' => request()->routeIs($pattern), 'is-pos' => $route === 'pos.index'])
-                @if (! Route::has($route)) x-on:click.prevent="$dispatch('unavailable', @js($label))" @endif>
-                <img src="{{ asset('icons/' . $icon) }}" alt="">
-                <span class="jlc-label">{{ $label }}</span>
-            </a>
+        <a href="{{ Route::has($route) ? route($route) : '#' }}"
+            title="{{ $label }}"
+            @class(['is-active'=> request()->routeIs($pattern), 'is-pos' => $route === 'pos.index'])
+            @if (! Route::has($route)) x-on:click.prevent="$dispatch('unavailable', @js($label))" @endif>
+            <img src="{{ asset('icons/' . $icon) }}" alt="">
+            <span class="jlc-label">{{ $label }}</span>
+        </a>
         @endforeach
 
         <hr>
 
         <a href="{{ Route::has('settings.index') ? route('settings.index') : '#' }}"
             title="Settings"
-            @class(['is-active' => request()->routeIs('settings.*')])
+            @class(['is-active'=> request()->routeIs('settings.*')])
             @if (! Route::has('settings.index')) x-on:click.prevent="$dispatch('unavailable', 'Settings')" @endif>
             <img src="{{ asset('icons/icons_settings.png') }}" alt="">
             <span class="jlc-label">Settings</span>

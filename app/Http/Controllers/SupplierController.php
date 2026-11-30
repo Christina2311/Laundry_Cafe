@@ -3,63 +3,81 @@
 namespace App\Http\Controllers;
 
 use App\Models\Supplier;
+use App\Http\Requests\StoreSupplierRequest;
+use App\Http\Requests\UpdateSupplierRequest;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class SupplierController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request): View
     {
-        //
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:150'],
+        ]);
+
+        $search = trim($filters['search'] ?? '');
+
+        $suppliers = Supplier::query()
+            ->withCount('purchases')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where(
+                        'supplier_name',
+                        'like',
+                        "%{$search}%"
+                    )->orWhere(
+                        'contact_number',
+                        'like',
+                        "%{$search}%"
+                    )->orWhere(
+                        'address',
+                        'like',
+                        "%{$search}%"
+                    );
+                });
+            })
+            ->orderBy('supplier_name')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('purchases.suppliers.index', [
+            'suppliers' => $suppliers,
+            'search' => $search,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function create(): View
     {
-        //
+        return view('purchases.suppliers.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
+    public function store(
+        StoreSupplierRequest $request
+    ): RedirectResponse {
+        Supplier::create($request->validated());
+
+        return redirect()
+            ->route('purchases.suppliers.index')
+            ->with('success', 'Supplier created successfully.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Supplier $supplier)
+    public function edit(Supplier $supplier): View
     {
-        //
+        return view('purchases.suppliers.edit', [
+            'supplier' => $supplier,
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Supplier $supplier)
-    {
-        //
-    }
+    public function update(
+        UpdateSupplierRequest $request,
+        Supplier $supplier
+    ): RedirectResponse {
+        $supplier->update($request->validated());
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Supplier $supplier)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Supplier $supplier)
-    {
-        //
+        return redirect()
+            ->route('purchases.suppliers.index')
+            ->with('success', 'Supplier updated successfully.');
     }
 }
