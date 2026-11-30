@@ -7,6 +7,12 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.low-stock.print', request()->query()) }}" target="_blank" rel="noopener" class="jlc-add">
+                    Download PDF
+                </a>
+            </div>
+
             @include('inventory._navigation')
 
             {{-- Validation Errors --}}
@@ -74,98 +80,55 @@
             {{-- Filters --}}
             <form method="GET"
                 action="{{ route('inventory.low-stock.index') }}"
-                class="mb-6">
+                class="mb-6 flex flex-wrap items-center gap-3">
 
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <x-search-input placeholder="Search inventory item..." />
 
-                    <div>
-                        <x-input-label
-                            for="search"
-                            value="Inventory Item" />
+                <select name="category_id" aria-label="Categories"
+                    class="rounded-md border-gray-300">
+                    <option value="">
+                        All Categories
+                    </option>
 
-                        <x-text-input
-                            id="search"
-                            name="search"
-                            type="text"
-                            class="mt-1 block w-full"
-                            placeholder="Search inventory item..."
-                            :value="request('search')" />
-                    </div>
+                    @foreach ($categories as $category)
+                    <option
+                        value="{{ $category->category_id }}"
+                        @selected(request('category_id')==$category->category_id)>
 
-                    <div>
-                        <x-input-label
-                            for="category_id"
-                            value="Category" />
+                        {{ $category->category_name }}
 
-                        <select
-                            id="category_id"
-                            name="category_id"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    </option>
+                    @endforeach
+                </select>
 
-                            <option value="">
-                                All Categories
-                            </option>
+                <select name="stock_status" aria-label="Stock Statuses"
+                    class="rounded-md border-gray-300">
+                    <option value="">
+                        All Stock Statuses
+                    </option>
 
-                            @foreach ($categories as $category)
-                            <option
-                                value="{{ $category->category_id }}"
-                                @selected(request('category_id')==$category->category_id)>
+                    <option value="out"
+                        @selected(request('stock_status')==='out' )>
+                        Out of Stock
+                    </option>
 
-                                {{ $category->category_name }}
+                    <option value="low"
+                        @selected(request('stock_status')==='low' )>
+                        Low Stock
+                    </option>
 
-                            </option>
-                            @endforeach
+                    <option value="sufficient"
+                        @selected(request('stock_status')==='sufficient' )>
+                        Sufficient Stock
+                    </option>
+                </select>
 
-                        </select>
-                    </div>
+                <x-primary-button>Filter</x-primary-button>
 
-                    <div>
-                        <x-input-label
-                            for="stock_status"
-                            value="Stock Status" />
-
-                        <select
-                            id="stock_status"
-                            name="stock_status"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-
-                            <option value="">
-                                All Stock Statuses
-                            </option>
-
-                            <option value="out"
-                                @selected(request('stock_status')==='out' )>
-                                Out of Stock
-                            </option>
-
-                            <option value="low"
-                                @selected(request('stock_status')==='low' )>
-                                Low Stock
-                            </option>
-
-                            <option value="sufficient"
-                                @selected(request('stock_status')==='sufficient' )>
-                                Sufficient Stock
-                            </option>
-
-                        </select>
-                    </div>
-
-                </div>
-
-                <div class="mt-4 flex items-center gap-3">
-
-                    <x-primary-button>
-                        Apply Filters
-                    </x-primary-button>
-
-                    <a href="{{ route('inventory.low-stock.index') }}"
-                        class="text-sm text-gray-600 hover:underline">
-                        Reset Filters
-                    </a>
-
-                </div>
-
+                <a href="{{ route('inventory.low-stock.index') }}"
+                    class="text-sm text-gray-600 hover:underline">
+                    Reset
+                </a>
             </form>
 
             <p class="mb-3 text-sm text-gray-500">

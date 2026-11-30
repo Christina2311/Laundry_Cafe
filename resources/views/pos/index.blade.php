@@ -210,7 +210,7 @@
 
                 <div class="jlc-segment">
                     <button type="button" :class="{ 'is-active': paymentMethod === 'cash' }"
-                        x-on:click="paymentMethod = 'cash'; gcashConfirmed = false">Cash</button>
+                        x-on:click="paymentMethod = 'cash'; gcashReference = ''; gcashConfirmed = false">Cash</button>
                     <button type="button" :class="{ 'is-active': paymentMethod === 'gcash' }"
                         x-on:click="paymentMethod = 'gcash'; amountReceived = ''">GCash</button>
                 </div>
@@ -221,6 +221,15 @@
                             x-model="amountReceived" x-on:keydown.enter="placeOrder()">
                     </label>
                     <div class="jlc-change"><strong>Change</strong><span x-text="peso(changeCents)"></span></div>
+                </div>
+
+                <div class="jlc-fields" x-show="paymentMethod === 'gcash'">
+                    <label>GCash Reference Number (4 digits)
+                        <input type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"
+                            x-model="gcashReference"
+                            x-on:input="gcashReference = $event.target.value.replace(/\D/g, '').slice(0, 4)"
+                            x-on:keydown.enter="placeOrder()">
+                    </label>
                 </div>
 
                 <label class="jlc-confirm" x-show="paymentMethod === 'gcash'">

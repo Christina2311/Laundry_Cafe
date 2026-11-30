@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DashboardService;
 use App\Http\Requests\StoreInventoryItemRequest;
 use App\Http\Requests\UpdateInventoryItemRequest;
 use App\Models\InventoryCategory;
@@ -69,6 +70,30 @@ class InventoryItemController extends Controller
                 '>',
                 'reorder_level'
             );
+        }
+
+        // Download PDF: every matching row, using the same filters.
+        if ($request->routeIs('inventory.items.print')) {
+            $quantity = fn ($value, $item) => DashboardService::quantity($value) . ' ' . $item->baseUnit->abbreviation;
+
+            return view('inventory.print', [
+                'title' => 'Inventory Items',
+                'applied' => [
+                    'Search' => $request->input('search'),
+                    'Category' => InventoryCategory::find($request->input('category_id'))?->category_name,
+                    'Status' => ['1' => 'Active', '0' => 'Inactive'][$request->input('status')] ?? null,
+                    'Stock level' => ['low' => 'Low Stock', 'available' => 'Above Reorder Level'][$request->input('stock')] ?? null,
+                ],
+                'columns' => ['Item Name', 'Category', 'Current Stock', 'Reorder Level', 'Stock Level', 'Status'],
+                'rows' => $query->orderBy('item_name')->get()->map(fn ($item) => [
+                    $item->item_name,
+                    $item->category->category_name,
+                    $quantity($item->current_stock, $item),
+                    $quantity($item->reorder_level, $item),
+                    $item->current_stock == 0 ? 'Out of Stock' : ($item->isLowStock() ? 'Low Stock' : 'Sufficient'),
+                    $item->is_active ? 'Active' : 'Inactive',
+                ]),
+            ]);
         }
 
         $items = $query

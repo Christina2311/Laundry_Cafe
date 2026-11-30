@@ -31,6 +31,11 @@ class StorePosOrderRequest extends FormRequest
                 'min:0',
                 'max:9999999999.99',
             ],
+            'gcash_reference' => [
+                'exclude_unless:payment_method,gcash',
+                'required',
+                'digits:4',
+            ],
             'gcash_confirmed' => ['accepted_if:payment_method,gcash'],
             'expected_total' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
 
@@ -54,6 +59,8 @@ class StorePosOrderRequest extends FormRequest
         return [
             'items.required' => 'The cart is empty.',
             'amount_received.required_if' => 'Enter the amount received.',
+            'gcash_reference.required' => 'Enter the GCash 4-digit reference number.',
+            'gcash_reference.digits' => 'The GCash reference number must be exactly 4 digits.',
             'gcash_confirmed.accepted_if' => 'Confirm that the GCash payment was received.',
             'pickup_datetime.after' => 'The pickup date and time must be in the future.',
         ];

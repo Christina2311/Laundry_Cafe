@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProfileController;
@@ -60,6 +61,13 @@ Route::middleware([
     // Owner-only modules
     Route::middleware('role:Owner')->group(function () {
 
+        // Finance Report
+        Route::get('/finance', [FinanceController::class, 'index'])
+            ->name('finance.index');
+
+        Route::get('/finance/print', [FinanceController::class, 'print'])
+            ->name('finance.print');
+
         // User Management
         Route::resource('users', UserController::class)
             ->only(['index', 'create', 'store', 'edit', 'update']);
@@ -111,6 +119,9 @@ Route::middleware([
                 'update',
             ]);
 
+            Route::get('/items/print', [InventoryItemController::class, 'index'])
+                ->name('items.print');
+
             Route::patch('/items/{inventory_item}/status', [
                 InventoryItemController::class,
                 'updateStatus',
@@ -132,11 +143,17 @@ Route::middleware([
                 '/movements',
                 [StockMovementController::class, 'index']
             )->name('movements.index');
+            Route::get('/movements/print', [StockMovementController::class, 'index'])
+                ->name('movements.print');
+
             // Low Stock Monitoring
             Route::get(
                 '/low-stock',
                 [LowStockController::class, 'index']
             )->name('low-stock.index');
+            Route::get('/low-stock/print', [LowStockController::class, 'index'])
+                ->name('low-stock.print');
+
             // Menu Item Management
             Route::resource('menu-items', MenuItemController::class)
                 ->parameters([

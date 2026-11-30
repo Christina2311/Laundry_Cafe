@@ -7,6 +7,12 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.movements.print', request()->query()) }}" target="_blank" rel="noopener" class="jlc-add">
+                    Download PDF
+                </a>
+            </div>
+
             @include('inventory._navigation')
 
             {{-- Validation Errors --}}
@@ -23,34 +29,14 @@
                 action="{{ route('inventory.movements.index') }}"
                 class="mb-6">
 
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div class="mb-3">
+                    <x-search-input placeholder="Search inventory item..." />
+                </div>
 
-                    {{-- Search --}}
-                    <div>
-                        <x-input-label
-                            for="search"
-                            value="Inventory Item" />
-
-                        <x-text-input
-                            id="search"
-                            name="search"
-                            type="text"
-                            class="mt-1 block w-full"
-                            placeholder="Search inventory item..."
-                            :value="request('search')" />
-                    </div>
-
-                    {{-- Category --}}
-                    <div>
-                        <x-input-label
-                            for="category_id"
-                            value="Category" />
-
-                        <select
-                            id="category_id"
-                            name="category_id"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div class="flex flex-col gap-3">
+                        <select name="category_id" aria-label="Categories"
+                            class="rounded-md border-gray-300">
                             <option value="">
                                 All Categories
                             </option>
@@ -64,21 +50,10 @@
 
                             </option>
                             @endforeach
-
                         </select>
-                    </div>
 
-                    {{-- Movement Type --}}
-                    <div>
-                        <x-input-label
-                            for="movement_type"
-                            value="Movement Type" />
-
-                        <select
-                            id="movement_type"
-                            name="movement_type"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-
+                        <select name="movement_type" aria-label="Movement Types"
+                            class="rounded-md border-gray-300">
                             <option value="">
                                 All Movement Types
                             </option>
@@ -92,21 +67,10 @@
                                 @selected(request('movement_type')==='out' )>
                                 Stock Out
                             </option>
-
                         </select>
-                    </div>
 
-                    {{-- Movement Reason --}}
-                    <div>
-                        <x-input-label
-                            for="movement_reason"
-                            value="Movement Reason" />
-
-                        <select
-                            id="movement_reason"
-                            name="movement_reason"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-
+                        <select name="movement_reason" aria-label="Reasons"
+                            class="rounded-md border-gray-300">
                             <option value="">
                                 All Reasons
                             </option>
@@ -120,53 +84,32 @@
 
                             </option>
                             @endforeach
-
                         </select>
                     </div>
 
-                    {{-- Starting Date --}}
-                    <div>
-                        <x-input-label
-                            for="date_from"
-                            value="From Date" />
+                    <div class="flex flex-col gap-3">
+                        <label class="jlc-date">
+                            <span>From:</span>
+                            <input type="date" name="date_from" value="{{ request('date_from') }}"
+                                class="rounded-md border-gray-300">
+                        </label>
 
-                        <x-text-input
-                            id="date_from"
-                            name="date_from"
-                            type="date"
-                            class="mt-1 block w-full"
-                            :value="request('date_from')" />
+                        <label class="jlc-date">
+                            <span>To:</span>
+                            <input type="date" name="date_to" value="{{ request('date_to') }}"
+                                class="rounded-md border-gray-300">
+                        </label>
                     </div>
-
-                    {{-- Ending Date --}}
-                    <div>
-                        <x-input-label
-                            for="date_to"
-                            value="To Date" />
-
-                        <x-text-input
-                            id="date_to"
-                            name="date_to"
-                            type="date"
-                            class="mt-1 block w-full"
-                            :value="request('date_to')" />
-                    </div>
-
                 </div>
 
-                <div class="mt-4 flex items-center gap-3">
-
-                    <x-primary-button>
-                        Apply Filters
-                    </x-primary-button>
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <x-primary-button>Filter</x-primary-button>
 
                     <a href="{{ route('inventory.movements.index') }}"
                         class="text-sm text-gray-600 hover:underline">
-                        Reset Filters
+                        Reset
                     </a>
-
                 </div>
-
             </form>
 
             {{-- Record Count --}}

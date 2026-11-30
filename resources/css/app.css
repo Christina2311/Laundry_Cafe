@@ -264,7 +264,7 @@
    The Add button sits at the right end. */
 .jlc-surface form[method="GET"] button[type="submit"],
 .jlc-add { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; }
-.jlc-add { margin-left: auto; padding: 0 16px; border-radius: 6px; background: #1f2937; color: var(--jlc-white); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.jlc-add { padding: 0 16px; border-radius: 6px; background: #1f2937; color: var(--jlc-white); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .jlc-add:hover { background: #374151; }
 
 /* User Management */
@@ -274,7 +274,7 @@
 .jlc-role-card h2 { font-size: 16px; font-weight: 700; }
 .jlc-role-card strong { margin-top: auto; font-size: 20px; text-align: right; }
 .jlc-user-search { position: relative; display: block; flex: 1 1 240px; }
-.jlc-users .jlc-user-search input { width: 100%; height: 42px; padding: 0 44px 0 16px; border: 1px solid #d1d5db; border-radius: 999px; font-size: 14px; }
+.jlc-surface .jlc-user-search input { width: 100%; height: 42px; padding: 0 44px 0 16px; border: 1px solid #d1d5db; border-radius: 999px; font-size: 14px; }
 .jlc-user-search .jlc-icon { position: absolute; top: 50%; right: 16px; width: 16px; height: 16px; transform: translateY(-50%); pointer-events: none; }
 .jlc-table-card { overflow: hidden; border: 1px solid #d4cfc9; border-radius: 8px; color: var(--jlc-text); }
 .jlc-table-card > header { padding: 10px 12px; background: var(--jlc-row-even); }
@@ -296,3 +296,15 @@
 .jlc-icon-button, .jlc-icon-space { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; }
 .jlc-icon-button:hover { background: var(--jlc-rust); color: var(--jlc-white); }
 .jlc-icon-button:active { background: var(--jlc-navy); color: var(--jlc-white); }
+
+/* Finance Report */
+.jlc-finance .jlc-table-card > header.jlc-split { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.jlc-table-card > header strong { font-size: 13px; }
+.jlc-table-card .jlc-money { text-align: right; white-space: nowrap; }
+.jlc-date { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--jlc-text); }
+.jlc-date span { width: 48px; flex: none; }
+.jlc-date input { flex: 1; min-width: 0; }
+.jlc-status.is-waiting { background: #fef3c7; color: #92600a; }
+
+/* Page actions, upper right corner of the white card */
+.jlc-top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-bottom: 20px; }

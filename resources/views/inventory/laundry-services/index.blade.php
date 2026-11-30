@@ -7,6 +7,13 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.laundry-services.create') }}"
+                    class="jlc-add">
+                    + Add Laundry Service
+                </a>
+            </div>
+
             @include('inventory._navigation')
 
             @if(session('success'))
@@ -21,20 +28,14 @@
             </div>
             @endif
 
-                <form
-                    method="GET"
+                <form method="GET"
+                    action="{{ route('inventory.laundry-services.index') }}"
                     class="mb-6 flex flex-wrap items-center gap-3">
 
-                    <input
-                        type="text"
-                        name="search"
-                        value="{{ request('search') }}"
-                        placeholder="Search services..."
-                        class="min-w-[180px] flex-1 rounded-md border-gray-300 text-sm">
+                    <x-search-input placeholder="Search services..." />
 
-                    <select
-                        name="service_type"
-                        class="rounded-md border-gray-300 text-sm">
+                    <select name="service_type" aria-label="Types"
+                        class="rounded-md border-gray-300">
                         <option value="">All Types</option>
 
                         <option value="load"
@@ -53,9 +54,8 @@
                         </option>
                     </select>
 
-                    <select
-                        name="status"
-                        class="rounded-md border-gray-300 text-sm">
+                    <select name="status" aria-label="Statuses"
+                        class="rounded-md border-gray-300">
                         <option value="">All Statuses</option>
 
                         <option value="active"
@@ -69,21 +69,12 @@
                         </option>
                     </select>
 
-                    <x-primary-button>
-                        Filter
-                    </x-primary-button>
+                    <x-primary-button>Filter</x-primary-button>
 
-                    <a
-                        href="{{ route('inventory.laundry-services.index') }}"
+                    <a href="{{ route('inventory.laundry-services.index') }}"
                         class="text-sm text-gray-600 hover:underline">
                         Reset
                     </a>
-
-                    <a href="{{ route('inventory.laundry-services.create') }}"
-                        class="jlc-add">
-                        + Add Laundry Service
-                    </a>
-
                 </form>
 
                 <div class="overflow-x-auto">
@@ -163,23 +154,10 @@
                                             Edit
                                         </a>
 
-                                        <form
-                                            method="POST"
-                                            action="{{ route('inventory.laundry-services.update-status', $service) }}">
-                                            @csrf
-                                            @method('PATCH')
-
-                                            <input
-                                                type="hidden"
-                                                name="is_active"
-                                                value="{{ $service->is_active ? 0 : 1 }}">
-
-                                            <button
-                                                type="submit"
-                                                class="{{ $service->is_active ? 'text-red-600' : 'text-green-600' }} hover:underline">
-                                                {{ $service->is_active ? 'Deactivate' : 'Activate' }}
-                                            </button>
-                                        </form>
+                                        <x-archive-button
+                                            :action="route('inventory.laundry-services.update-status', $service)"
+                                            :active="(bool) $service->is_active"
+                                            :name="$service->item_name" />
 
                                     </div>
                                 </td>

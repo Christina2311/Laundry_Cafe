@@ -7,6 +7,17 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('inventory.items.print', request()->query()) }}" target="_blank" rel="noopener" class="jlc-add">
+                    Download PDF
+                </a>
+
+                <a href="{{ route('inventory.items.create') }}"
+                    class="jlc-add">
+                    + Add Inventory Item
+                </a>
+            </div>
+
             @include('inventory._navigation')
 
             @if (session('success'))
@@ -26,17 +37,10 @@
                     action="{{ route('inventory.items.index') }}"
                     class="mb-6 flex flex-wrap items-center gap-3">
 
-                    <input
-                        type="text"
-                        name="search"
-                        value="{{ request('search') }}"
-                        placeholder="Search inventory..."
-                        class="rounded-md border-gray-300">
+                    <x-search-input placeholder="Search inventory..." />
 
-                    {{-- Category Filter --}}
-                    <select name="category_id"
+                    <select name="category_id" aria-label="Categories"
                         class="rounded-md border-gray-300">
-
                         <option value="">All Categories</option>
 
                         @foreach ($categories as $category)
@@ -49,13 +53,10 @@
                         </option>
 
                         @endforeach
-
                     </select>
 
-                    {{-- Status Filter --}}
-                    <select name="status"
+                    <select name="status" aria-label="Statuses"
                         class="rounded-md border-gray-300">
-
                         <option value="">All Statuses</option>
 
                         <option value="1"
@@ -67,13 +68,10 @@
                             @selected(request('status')==='0' )>
                             Inactive
                         </option>
-
                     </select>
 
-                    {{-- Stock Filter --}}
-                    <select name="stock"
+                    <select name="stock" aria-label="Stock Levels"
                         class="rounded-md border-gray-300">
-
                         <option value="">All Stock Levels</option>
 
                         <option value="low"
@@ -85,23 +83,14 @@
                             @selected(request('stock')==='available' )>
                             Above Reorder Level
                         </option>
-
                     </select>
 
-                    <x-primary-button>
-                        Filter
-                    </x-primary-button>
+                    <x-primary-button>Filter</x-primary-button>
 
                     <a href="{{ route('inventory.items.index') }}"
                         class="text-sm text-gray-600 hover:underline">
                         Reset
                     </a>
-
-                    <a href="{{ route('inventory.items.create') }}"
-                        class="jlc-add">
-                        + Add Inventory Item
-                    </a>
-
                 </form>
 
                 {{-- Inventory Table --}}
