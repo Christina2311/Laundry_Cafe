@@ -15,6 +15,9 @@ class LaundryOrder extends Model
     protected $fillable = [
         'order_id',
         'customer_name',
+        'service_mode',
+        'basket_tag',
+        'load_weight',
         'total_loads',
         'total_pieces',
         'requested_pickup_datetime',
@@ -25,6 +28,7 @@ class LaundryOrder extends Model
     protected function casts(): array
     {
         return [
+            'load_weight' => 'decimal:2',
             'total_loads' => 'integer',
             'total_pieces' => 'integer',
             'requested_pickup_datetime' => 'datetime',
