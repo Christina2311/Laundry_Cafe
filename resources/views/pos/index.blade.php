@@ -3,6 +3,7 @@
         $config = [
             'products' => $products,
             'discounts' => $discounts,
+            'usedTags' => $usedTags,
             'storeUrl' => route('pos.store'),
             'icons' => asset('icons'),
         ];
@@ -11,12 +12,17 @@
     <div class="jlc-pos" x-data="posPage(@js($config))"
         x-on:keydown.escape.window="picking ? picking = null : cartOpen = false">
 
-        <header class="jlc-pos-header">
+        <header class="jlc-pos-header" x-show="!isLaundry">
             <h1>POINT OF SALE</h1>
             <p>Create and process customer orders</p>
         </header>
 
-        <div class="jlc-surface jlc-pos-card">
+        <header class="jlc-pos-header jlc-laundry-header" x-show="isLaundry" x-cloak>
+            <h1>New Laundry</h1>
+            <p>Record laundry service and add-ons before service begins.</p>
+        </header>
+
+        <div class="jlc-surface jlc-pos-card" x-show="!isLaundry">
 
         {{-- Search and cart button --}}
         <div class="jlc-pos-toolbar">
@@ -37,9 +43,9 @@
         <div class="jlc-categories">
             <template x-for="name in categories" :key="name">
                 <button type="button" class="jlc-chip" :class="{ 'is-active': category === name }"
-                    x-on:click="category = name; page = 1">
+                    x-on:click="selectCategory(name)">
                     <img :src="icon(name)" alt="">
-                    <span x-text="name"></span>
+                    <span x-text="categoryLabel(name)"></span>
                 </button>
             </template>
         </div>
@@ -86,6 +92,8 @@
 
         </div>
 
+        @include('pos._laundry')
+
         {{-- Choice popup --}}
         <div class="jlc-overlay jlc-overlay-center" x-show="picking" x-cloak x-on:click.self="picking = null">
             <div class="jlc-popup" role="dialog" aria-modal="true" aria-label="Product choices">
@@ -109,9 +117,9 @@
                             </fieldset>
                         </template>
 
-                        <template x-for="group in (variant ? variant.groups : [])" :key="group.id">
+                        <template x-for="group in requiredGroups" :key="group.id">
                             <fieldset>
-                                <legend x-text="group.name + (group.required ? ' (Required)' : ' (Optional)')"></legend>
+                                <legend x-text="group.name"></legend>
                                 <div class="jlc-choices">
                                     <template x-for="option in group.options" :key="option.id">
                                         <button type="button" class="jlc-option"
@@ -169,7 +177,7 @@
                                     x-on:click="changeQuantity(line, -1)">&minus;</button>
                                 <span x-text="line.quantity"></span>
                                 <button type="button" aria-label="Increase quantity"
-                                    x-on:click="changeQuantity(line, 1)">+</button>
+                                    :disabled="line.main === true" x-on:click="changeQuantity(line, 1)">+</button>
                             </div>
                             <b x-text="peso(line.unitCents * line.quantity)"></b>
                         </div>
@@ -178,19 +186,6 @@
 
                 <button type="button" class="jlc-link-button jlc-clear" x-show="cart.length"
                     :disabled="saving" x-on:click="resetCart()">Clear cart</button>
-
-                {{-- Laundry details --}}
-                <div class="jlc-fields" x-show="hasLaundry">
-                    <label>Customer Name
-                        <input type="text" maxlength="150" x-model="customerName">
-                    </label>
-                    <label>Pickup Date &amp; Time (Optional)
-                        <input type="datetime-local" x-model="pickup">
-                    </label>
-                    <label>Laundry Instructions (Optional)
-                        <textarea rows="2" maxlength="2000" x-model="instructions"></textarea>
-                    </label>
-                </div>
 
                 <div class="jlc-totals">
                     <div><span>Subtotal</span><span x-text="peso(subtotalCents)"></span></div>

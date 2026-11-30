@@ -16,6 +16,7 @@ class PosController extends Controller
         return view('pos.index', [
             'products' => $pos->products(),
             'discounts' => $pos->discounts(),
+            'usedTags' => $pos->usedBasketTags(),
         ]);
     }
 

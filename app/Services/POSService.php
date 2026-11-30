@@ -23,6 +23,19 @@ class PosService
 {
     private const MAX_AMOUNT = '9999999999.99';
 
+    private const SELF_SERVICE_MAX_KG = '8';
+
+    /**
+     * Laundry services are grouped by the start of their name.
+     * A name without one of these is offered under Drop Off.
+     */
+    private const LAUNDRY_PREFIXES = [
+        'Self Add On - ' => 'self_extra',
+        'Self Service - ' => 'self_service',
+        'Add On - ' => 'add_on',
+        'Full Service - ' => 'drop_off',
+    ];
+
     public function __construct(
         private InventoryService $inventory,
         private UnitConversionService $conversion
@@ -62,6 +75,7 @@ class PosService
                         : 'Laundry service',
                     'category' => $isCafe ? $first->menuItem->category : 'Laundry',
                     'laundry' => !$isCafe,
+                    ...($isCafe ? [] : $this->laundryGroup($first->item_name)),
                     'variants' => $group->map(fn (SellableItem $item) => [
                         'id' => $item->item_id,
                         'label' => $this->variantLabel($item->item_name, $name),
@@ -83,6 +97,14 @@ class PosService
             })
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
+    }
+
+    /** Basket tags of laundry that has not been claimed yet. */
+    public function usedBasketTags(): Collection
+    {
+        return LaundryOrder::whereNotNull('basket_tag')
+            ->whereNotIn('laundry_status', ['claimed', 'cancelled'])
+            ->pluck('basket_tag');
     }
 
     public function discounts(): Collection
@@ -116,9 +138,9 @@ class PosService
                 $this->fail('order_type', 'Choose Dine In or Take Out.');
             }
 
-            if ($laundryLines->isNotEmpty() && $customer === '') {
-                $this->fail('customer_name', 'Enter the customer name for the laundry order.');
-            }
+            $load = $laundryLines->isEmpty()
+                ? null
+                : $this->checkLoad($laundryLines, $data['laundry'] ?? []);
 
             // ---- Amounts ----
             $subtotal = $lines->reduce(
@@ -230,7 +252,10 @@ class PosService
             if ($laundryLines->isNotEmpty()) {
                 $laundry = LaundryOrder::create([
                     'order_id' => $order->order_id,
-                    'customer_name' => $customer,
+                    'customer_name' => $customer === '' ? 'Walk-in' : $customer,
+                    'service_mode' => $load['service_mode'],
+                    'basket_tag' => $load['basket_tag'],
+                    'load_weight' => $load['load_weight'],
                     'total_loads' => $laundryLines
                         ->filter(fn ($line) => $line['item']->counts_as_load)
                         ->sum('quantity'),
@@ -274,6 +299,71 @@ class PosService
                 'untracked' => array_values(array_unique($untracked)),
             ];
         }, 3);
+    }
+
+    private function laundryGroup(string $name): array
+    {
+        foreach (self::LAUNDRY_PREFIXES as $prefix => $group) {
+            if (str_starts_with($name, $prefix)) {
+                return ['group' => $group, 'label' => substr($name, strlen($prefix))];
+            }
+        }
+
+        return ['group' => 'drop_off', 'label' => $name];
+    }
+
+    /**
+     * One order holds one laundry load: its main service must match
+     * Drop Off or Self Service, and the load details must be valid.
+     */
+    private function checkLoad(Collection $lines, array $details): array
+    {
+        $mode = $details['service_mode'] ?? null;
+        $weight = $details['load_weight'] ?? null;
+
+        if (!$mode || !$weight) {
+            $this->fail('laundry', 'Complete the New Laundry form before placing the order.');
+        }
+
+        $grouped = $lines->groupBy(
+            fn ($line) => $this->laundryGroup($line['item']->item_name)['group']
+        );
+
+        $other = $mode === 'drop_off' ? 'self_service' : 'drop_off';
+
+        if ($grouped->has($other) || ($mode === 'drop_off' && $grouped->has('self_extra'))) {
+            $this->fail('laundry', 'A laundry service does not match the chosen Drop Off or Self Service.');
+        }
+
+        $main = $grouped->get($mode, collect());
+        $names = $main->map(fn ($line) => $line['item']->item_name)->values();
+
+        // Self service may pair a wash with its matching dry.
+        $isPair = $mode === 'self_service'
+            && $names->count() === 2
+            && $names[0] !== $names[1]
+            && str_replace('Wash', 'Dry', $names[0]) === str_replace('Wash', 'Dry', $names[1]);
+
+        if (($names->count() !== 1 && !$isPair) || $main->contains(fn ($line) => $line['quantity'] !== 1)) {
+            $this->fail('laundry', 'Choose one service type for the laundry load.');
+        }
+
+        if ($mode === 'self_service' && BigDecimal::of((string) $weight)->isGreaterThan(self::SELF_SERVICE_MAX_KG)) {
+            $this->fail('laundry.load_weight', 'Self service is limited to ' . self::SELF_SERVICE_MAX_KG . ' kg per load.');
+        }
+
+        $tag = null;
+        $number = (int) ltrim((string) ($details['basket_tag'] ?? ''), '#');
+
+        if ($number > 0) {
+            $tag = '#' . str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+
+            if ($this->usedBasketTags()->contains($tag)) {
+                $this->fail('laundry.basket_tag', "Basket tag {$tag} is still in use. Assign another one.");
+            }
+        }
+
+        return ['service_mode' => $mode, 'basket_tag' => $tag, 'load_weight' => (string) $weight];
     }
 
     /** Checks every cart line against the database and prices it. */

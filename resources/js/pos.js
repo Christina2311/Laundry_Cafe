@@ -5,10 +5,37 @@ const toCents = (value) => Math.round(Number(value || 0) * 100);
 
 const newToken = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
-export default function posPage({ products, discounts, storeUrl, icons }) {
+// The category buttons are fixed, as in the Figma design:
+// [button, label, saved product categories it covers]
+const CATEGORIES = [
+    ['Coffee', 'Coffee', /^coffee$/i],
+    ['Iced Matcha', 'Ice Matcha', /^ice[d]? matcha$/i],
+    ['Milk Latte', 'Milk Latte', /^milk latte$/i],
+    ['Frappe', 'Freppe', /^fr[ae]ppe?$/i],
+    ['Soda Pop', 'Soda Pop', /^soda ?pop$/i],
+    ['Food B1T1', 'Food B1B', /^food( b1[tb]1?)?$/i],
+    ['Milktea', 'Milktea', /^milk ?tea$/i],
+    ['Add Ons', 'Add Ons', /^add[ -]?ons?$/i],
+];
+
+// Which button a saved category belongs to. Others are listed under All only.
+const chipFor = (category) => CATEGORIES.find(([, , pattern]) => pattern.test(category.trim()))?.[0] ?? null;
+
+const blankLoad = () => ({
+    mode: 'drop_off',
+    customer: '',
+    tag: '',
+    weight: '',
+    service: '', // item id, or two ids such as "4,5" for wash and dry
+    extras: {}, // item id => quantity
+    notes: '',
+});
+
+export default function posPage({ products, discounts, usedTags, storeUrl, icons }) {
     return {
         products,
         discounts,
+        usedTags: [...usedTags],
 
         // Catalog
         search: '',
@@ -30,9 +57,12 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
         amountReceived: '',
         gcashReference: '',
         gcashConfirmed: false,
-        customerName: '',
-        pickup: '',
-        instructions: '',
+
+        // New Laundry
+        load: blankLoad(),
+        savedLoad: null,
+        lastCategory: 'All',
+
         token: newToken(),
         saving: false,
 
@@ -51,14 +81,11 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
 
         // ---------- Catalog ----------
         get categories() {
-            const rank = (name) => {
-                if (/laundry/i.test(name)) return 2;
-                return /add[\s-]*ons?/i.test(name) ? 1 : 0;
-            };
-            const names = [...new Set(this.products.map((p) => p.category))]
-                .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+            return ['All', ...CATEGORIES.map(([name]) => name), 'Laundry'];
+        },
 
-            return ['All', ...names];
+        categoryLabel(name) {
+            return CATEGORIES.find(([chip]) => chip === name)?.[1] ?? name;
         },
 
         icon(category) {
@@ -83,7 +110,8 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
             const term = this.search.trim().toLowerCase();
 
             return this.products.filter((product) =>
-                (this.category === 'All' || product.category === this.category)
+                !product.laundry
+                && (this.category === 'All' || chipFor(product.category) === this.category)
                 && (!term || [product.name, product.description, ...product.variants.map((v) => v.label)]
                     .join(' ').toLowerCase().includes(term)));
         },
@@ -122,7 +150,8 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
         select(product) {
             const [only] = product.variants;
 
-            if (product.variants.length === 1 && only.groups.length === 0) {
+            // The popup only appears when there is something to choose.
+            if (product.variants.length === 1 && !only.groups.some((group) => group.required)) {
                 this.addToCart(product, only, [], '');
                 return;
             }
@@ -135,6 +164,10 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
 
         get variant() {
             return this.picking?.variants.find((v) => v.id === this.variantId) ?? null;
+        },
+
+        get requiredGroups() {
+            return this.variant?.groups.filter((group) => group.required) ?? [];
         },
 
         chooseVariant(id) {
@@ -193,7 +226,7 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
                     itemId: variant.id,
                     name: product.name,
                     detail: choices.join(', '),
-                    laundry: product.laundry,
+                    laundry: false,
                     modifiers: ids,
                     note,
                     unitCents: options.reduce((sum, o) => sum + toCents(o.price), toCents(variant.price)),
@@ -207,11 +240,192 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
         changeQuantity(line, step) {
             if (this.saving) return;
 
+            // A load has exactly one service, so removing it removes the load.
+            if (line.main) {
+                if (step < 0) {
+                    this.removeLoad();
+                    this.notify('info', 'Laundry removed', 'The laundry load and its add-ons were removed.');
+                }
+                return;
+            }
+
             line.quantity = Math.min(999, line.quantity + step);
 
             if (line.quantity < 1) {
                 this.cart = this.cart.filter((other) => other.key !== line.key);
             }
+        },
+
+        // ---------- New Laundry ----------
+        get isLaundry() {
+            return this.category === 'Laundry';
+        },
+
+        selectCategory(name) {
+            if (name === 'Laundry') {
+                this.openLaundry();
+                return;
+            }
+
+            this.category = name;
+            this.page = 1;
+        },
+
+        openLaundry() {
+            // A load already in the cart is opened again for changes.
+            if (this.savedLoad) {
+                this.load = { ...this.savedLoad, extras: {} };
+                this.cart.filter((line) => line.laundry && !line.main)
+                    .forEach((line) => { this.load.extras[line.itemId] = line.quantity; });
+            }
+
+            this.lastCategory = this.isLaundry ? this.lastCategory : this.category;
+            this.category = 'Laundry';
+        },
+
+        leaveLaundry() {
+            this.category = this.lastCategory;
+        },
+
+        setMode(mode) {
+            if (this.load.mode === mode) return;
+
+            this.load.mode = mode;
+            this.load.service = '';
+        },
+
+        laundryItems(group) {
+            return this.products
+                .filter((product) => product.laundry && product.group === group)
+                .map((product) => ({
+                    id: product.variants[0].id,
+                    name: product.name,
+                    label: product.label,
+                    group,
+                    cents: toCents(product.variants[0].price),
+                }));
+        },
+
+        get serviceOptions() {
+            const services = this.laundryItems(this.load.mode);
+            const options = services.map((s) => ({ value: String(s.id), label: s.label, cents: s.cents }));
+
+            if (this.load.mode === 'self_service') {
+                services.filter((wash) => wash.label.includes('Wash')).forEach((wash) => {
+                    const dry = services.find((s) => s.label === wash.label.replace('Wash', 'Dry'));
+
+                    if (dry) {
+                        options.push({
+                            value: `${wash.id},${dry.id}`,
+                            label: `${wash.label} + Dry`,
+                            cents: wash.cents + dry.cents,
+                        });
+                    }
+                });
+            }
+
+            return options;
+        },
+
+        get extraSections() {
+            const sections = [{ title: 'Add Ons', items: this.laundryItems('add_on') }];
+
+            if (this.load.mode === 'self_service') {
+                sections.push({ title: 'Self Service', items: this.laundryItems('self_extra') });
+            }
+
+            return sections;
+        },
+
+        step(id, amount) {
+            const quantity = (this.load.extras[id] || 0) + amount;
+
+            this.load.extras[id] = Math.min(999, Math.max(0, quantity));
+        },
+
+        assignTag() {
+            const used = new Set(this.usedTags);
+            let number = 1;
+            let tag = '#0001';
+
+            while (used.has(tag)) {
+                number += 1;
+                tag = '#' + String(number).padStart(4, '0');
+            }
+
+            this.load.tag = tag;
+        },
+
+        /** "#0001" from "1" or "#1"; empty when no tag; null when invalid. */
+        formatTag(value) {
+            const text = String(value).trim();
+
+            if (!text) return '';
+            if (!/^#?\d{1,6}$/.test(text) || !Number(text.replace('#', ''))) return null;
+
+            return '#' + String(Number(text.replace('#', ''))).padStart(4, '0');
+        },
+
+        get loadProblem() {
+            const tag = this.formatTag(this.load.tag);
+            const weight = Number(this.load.weight);
+
+            if (tag === null) return 'The basket tag must be a number, such as #0001.';
+            if (tag && this.usedTags.includes(tag)) return `Basket tag ${tag} is still in use. Press Assign for a free one.`;
+            if (!(weight > 0) || weight > 999.99) return 'Enter the load weight in kg.';
+            if (!/^\d+(\.\d{1,2})?$/.test(String(this.load.weight))) return 'Use up to 2 decimal places for the weight.';
+            if (this.load.mode === 'self_service' && weight > 8) return 'Self service is limited to 8 kg per load.';
+            if (!this.serviceOptions.some((o) => o.value === this.load.service)) return 'Select a service type.';
+
+            return null;
+        },
+
+        saveLoad() {
+            if (this.saving) return;
+
+            if (this.loadProblem) {
+                this.notify('warning', 'Check the laundry details', this.loadProblem);
+                return;
+            }
+
+            const isUpdate = !!this.savedLoad;
+            const services = this.laundryItems(this.load.mode);
+            const mainLines = this.load.service.split(',')
+                .map((id) => this.laundryLine(services.find((s) => s.id === Number(id)), 1, true));
+            const extraLines = this.extraSections
+                .flatMap((section) => section.items)
+                .filter((item) => this.load.extras[item.id] > 0)
+                .map((item) => this.laundryLine(item, this.load.extras[item.id], false));
+
+            this.cart = [...this.cart.filter((line) => !line.laundry), ...mainLines, ...extraLines];
+            this.load.tag = this.formatTag(this.load.tag);
+            this.savedLoad = { ...this.load, extras: {} };
+            this.leaveLaundry();
+            this.cartOpen = true;
+            this.notify('success', isUpdate ? 'Laundry updated' : 'Laundry added', 'Take the payment to save the order.', 3000);
+        },
+
+        laundryLine(item, quantity, main) {
+            const groups = { drop_off: 'Drop Off', self_service: 'Self Service', self_extra: 'Self Service', add_on: 'Add On' };
+
+            return {
+                key: `laundry-${item.id}`,
+                itemId: item.id,
+                name: item.label,
+                detail: groups[item.group],
+                laundry: true,
+                main,
+                modifiers: [],
+                note: '',
+                unitCents: item.cents,
+                quantity,
+            };
+        },
+
+        removeLoad() {
+            this.cart = this.cart.filter((line) => !line.laundry);
+            this.savedLoad = null;
+            this.load = blankLoad();
         },
 
         get itemCount() {
@@ -259,7 +473,6 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
         /** First thing that still needs to be filled in, or null. */
         get problem() {
             if (!this.cart.length) return 'The cart is empty.';
-            if (this.hasLaundry && !this.customerName.trim()) return 'Enter the customer name for the laundry order.';
             if (this.paymentMethod === 'cash') {
                 if (this.amountReceived === '' || this.amountReceived === null) return 'Enter the amount received.';
                 if (toCents(this.amountReceived) < this.totalCents) return 'The amount received is less than the total.';
@@ -280,9 +493,8 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
             this.amountReceived = '';
             this.gcashReference = '';
             this.gcashConfirmed = false;
-            this.customerName = '';
-            this.pickup = '';
-            this.instructions = '';
+            this.load = blankLoad();
+            this.savedLoad = null;
             this.token = newToken();
         },
 
@@ -296,6 +508,7 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
 
             this.saving = true;
             const isCash = this.paymentMethod === 'cash';
+            const laundry = this.hasLaundry ? this.savedLoad : null;
 
             try {
                 const { data } = await window.axios.post(storeUrl, {
@@ -307,9 +520,13 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
                     gcash_reference: isCash ? null : this.gcashReference,
                     gcash_confirmed: !isCash && this.gcashConfirmed,
                     expected_total: (this.totalCents / 100).toFixed(2),
-                    customer_name: this.hasLaundry ? this.customerName.trim() : null,
-                    pickup_datetime: this.hasLaundry && this.pickup ? this.pickup : null,
-                    laundry_instructions: this.hasLaundry ? this.instructions.trim() || null : null,
+                    customer_name: laundry?.customer.trim() || null,
+                    laundry_instructions: laundry?.notes.trim() || null,
+                    laundry: laundry ? {
+                        service_mode: laundry.mode,
+                        basket_tag: laundry.tag || null,
+                        load_weight: String(laundry.weight),
+                    } : null,
                     items: this.cart.map((line) => ({
                         item_id: line.itemId,
                         quantity: line.quantity,
@@ -317,6 +534,8 @@ export default function posPage({ products, discounts, storeUrl, icons }) {
                         note: line.note || null,
                     })),
                 });
+
+                if (laundry?.tag) this.usedTags.push(laundry.tag);
 
                 this.resetCart();
                 this.cartOpen = false;
