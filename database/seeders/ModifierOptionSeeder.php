@@ -2,16 +2,16 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * The modifier_options table is filled by MenuSeeder.
+ * The add-ons and their prices belong to the printed menu.
+ */
 class ModifierOptionSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        //
+        // Nothing to add here. See MenuSeeder.
     }
 }

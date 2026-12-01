@@ -1,0 +1,73 @@
+/* All "Download PDF" reports: A4 portrait, for "Save as PDF". */
+
+/*
+ * The page itself has no margin, so the spacing stays the same even when the
+ * print window is set to "None". .sheet-gap and .sheet-body give the margins.
+ */
+@page { size: A4 portrait; margin: 0; }
+
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+body { margin: 0; font-family: Inter, Arial, sans-serif; font-size: 10.5px; line-height: 1.35; color: #142630; background: #f1f0f0; }
+
+/* ---------- Page ---------- */
+.actions { width: 210mm; margin: 0 auto; padding: 16px 0; display: flex; gap: 8px; }
+.actions button { padding: 10px 16px; border: 0; border-radius: 6px; font: 600 13px Inter, Arial, sans-serif; cursor: pointer; }
+.actions .btn-back { background: #3d3d3d; color: #fff; }
+.actions .btn-save { background: #9b3a20; color: #fff; }
+
+.sheet { width: 210mm; margin: 0 auto 16px; border-collapse: collapse; table-layout: fixed; background: #fff; }
+.sheet > thead > tr > td,
+.sheet > tfoot > tr > td,
+.sheet > tbody > tr > td { padding: 0; }
+/* Repeated at the top and bottom of every printed page. */
+.sheet-gap { height: 12mm; }
+.sheet > tbody > tr > td.sheet-body { padding: 0 12mm; }
+
+/* ---------- Heading ---------- */
+.report-head { padding-bottom: 8px; border-bottom: 2px solid #19374b; }
+h1 { margin: 0 0 4px; font-size: 17px; text-transform: uppercase; color: #19374b; }
+p { margin: 2px 0; }
+
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.cards div { padding: 8px 10px; border: 1px solid #948577; border-radius: 6px; }
+.cards strong { display: block; margin-top: 8px; font-size: 14px; text-align: right; white-space: nowrap; }
+
+h2 { display: flex; justify-content: space-between; margin: 18px 0 6px; font-size: 13px; break-after: avoid; }
+
+/* ---------- Tables ---------- */
+.report { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.report th,
+.report td { padding: 5px 6px; border-bottom: 1px solid #948577; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.report th { background: #19374b; color: #fff; font-size: 9.5px; text-transform: uppercase; }
+.report thead { display: table-header-group; }
+.report tr { break-inside: avoid; }
+.report tbody tr:nth-child(even) { background: #f8f6f3; }
+.report .money { text-align: right; white-space: nowrap; }
+.report .nowrap { white-space: nowrap; }
+
+/* Reports with different columns size them to fit their text. */
+.report.listing { table-layout: auto; margin-top: 14px; }
+.report.listing th,
+.report.listing td { overflow-wrap: normal; }
+
+/* Finance column widths */
+.expenses .col-date { width: 15%; }
+.expenses .col-description { width: 29%; }
+.expenses .col-category { width: 21%; }
+.expenses .col-source { width: 21%; }
+.expenses .col-amount { width: 14%; }
+
+.sales .col-order { width: 8%; }
+.sales .col-date { width: 13%; }
+.sales .col-items { width: 30%; }
+.sales .col-payment { width: 10%; }
+.sales .col-discount { width: 15%; }
+.sales .col-status { width: 12%; }
+.sales .col-total { width: 12%; }
+
+@media print {
+    body { background: #fff; }
+    .actions { display: none; }
+    .sheet { margin: 0; }
+}
