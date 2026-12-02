@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Discount;
+use App\Models\InventoryItem;
 use App\Models\LaundryOrder;
 use App\Models\LaundryStatusHistory;
 use App\Models\Order;
@@ -138,6 +139,13 @@ class PosService
                 $this->fail('order_type', 'Choose Dine In or Take Out.');
             }
 
+            // Pay Later (pay after the service) is only for laundry. Café items are paid now.
+            $payLater = $data['payment_method'] === 'pay_later';
+
+            if ($payLater && ($hasCafe || $laundryLines->isEmpty())) {
+                $this->fail('payment_method', 'Pay Later is only available for laundry orders.');
+            }
+
             $load = $laundryLines->isEmpty()
                 ? null
                 : $this->checkLoad($laundryLines, $data['laundry'] ?? []);
@@ -190,24 +198,29 @@ class PosService
                 'discount_id' => $discount?->discount_id,
                 'order_type' => $hasCafe ? $data['order_type'] : null,
                 'order_datetime' => $now,
-                'order_status' => 'completed',
+                // An unpaid laundry order stays pending until payment is collected.
+                'order_status' => $payLater ? 'pending' : 'completed',
                 'subtotal' => $this->money($subtotal),
                 'discount_amount' => $this->money($discountAmount),
                 'total_amount' => $this->money($total),
                 'notes' => $this->orderNotes($lines),
             ]);
 
-            // Payment is saved first: stock can only leave for a paid order.
-            Payment::create([
-                'order_id' => $order->order_id,
-                'payment_method' => $data['payment_method'],
-                'reference_number' => $isCash ? null : $data['gcash_reference'],
-                'amount_paid' => $this->money($total),
-                'payment_status' => 'verified',
-                'verified_by' => $user->id,
-                'payment_date' => $now,
-                'verification_date' => $now,
-            ]);
+            // Payment is saved first: stock can only leave for a paid order. A Pay Later
+            // laundry order has no payment yet: it is collected on the Laundry page,
+            // and reports only count the sale once that payment exists.
+            if (!$payLater) {
+                Payment::create([
+                    'order_id' => $order->order_id,
+                    'payment_method' => $data['payment_method'],
+                    'reference_number' => $isCash ? null : $data['gcash_reference'],
+                    'amount_paid' => $this->money($total),
+                    'payment_status' => 'verified',
+                    'verified_by' => $user->id,
+                    'payment_date' => $now,
+                    'verification_date' => $now,
+                ]);
+            }
 
             $deductions = [];
             $untracked = [];
@@ -277,28 +290,111 @@ class PosService
                 ]);
             }
 
-            // ---- Stock (same lock order every time to avoid deadlocks) ----
-            usort($deductions, fn ($a, $b) => [$a['inventory_item_id'], $a['detail_id']]
-                <=> [$b['inventory_item_id'], $b['detail_id']]);
-
-            foreach ($deductions as $deduction) {
-                $this->inventory->stockOut(
-                    $deduction['inventory_item_id'],
-                    $deduction['quantity'],
-                    $user->id,
-                    $deduction['reason'],
-                    ['order_detail_id' => $deduction['detail_id']],
-                    'POS order #' . $order->order_id
-                );
+            // ---- Stock ----
+            // Inventory only allows deductions for a completed, paid order. A Pay Later
+            // order is neither yet, so its stock is taken out when payment is collected
+            // (deductLaundryStock). Until then, make sure the stock is there, so a
+            // shortage still stops the order before the laundry is accepted.
+            if ($payLater) {
+                $this->ensureStockAvailable($deductions);
+                $deductions = [];
             }
+
+            $this->deduct($deductions, $user, $order);
 
             return [
                 'order_number' => str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT),
                 'total' => $this->money($total),
                 'change' => $this->money($change),
+                'paid' => !$payLater,
                 'untracked' => array_values(array_unique($untracked)),
             ];
         }, 3);
+    }
+
+    /**
+     * Takes stock out for a laundry order that was saved with Pay Later. Call it
+     * inside a transaction, after the payment is saved and the order is completed.
+     *
+     * @return string[] Services that have no consumables set up.
+     */
+    public function deductLaundryStock(User $user, Order $order): array
+    {
+        $details = OrderDetail::where('order_id', $order->order_id)->get();
+        $items = SellableItem::whereIn('item_id', $details->pluck('item_id'))->get()->keyBy('item_id');
+
+        $deductions = [];
+        $untracked = [];
+
+        foreach ($details as $detail) {
+            $item = $items->get($detail->item_id);
+
+            if (!$item) {
+                continue;
+            }
+
+            ['configured' => $configured, 'needs' => $needs] = $this->stockNeeds([
+                'item' => $item,
+                'quantity' => (int) $detail->quantity,
+                'options' => collect(),
+            ]);
+
+            if (!$configured) {
+                $untracked[] = $item->item_name;
+            }
+
+            foreach ($needs as $inventoryItemId => $quantity) {
+                $deductions[] = [
+                    'inventory_item_id' => $inventoryItemId,
+                    'quantity' => (string) $quantity,
+                    'detail_id' => $detail->order_detail_id,
+                    'reason' => $item->item_type === 'laundry' ? 'laundry_consumption' : 'sale',
+                ];
+            }
+        }
+
+        $this->deduct($deductions, $user, $order);
+
+        return array_values(array_unique($untracked));
+    }
+
+    /** Stock deductions, in the same lock order every time to avoid deadlocks. */
+    private function deduct(array $deductions, User $user, Order $order): void
+    {
+        usort($deductions, fn ($a, $b) => [$a['inventory_item_id'], $a['detail_id']]
+            <=> [$b['inventory_item_id'], $b['detail_id']]);
+
+        foreach ($deductions as $deduction) {
+            $this->inventory->stockOut(
+                $deduction['inventory_item_id'],
+                $deduction['quantity'],
+                $user->id,
+                $deduction['reason'],
+                ['order_detail_id' => $deduction['detail_id']],
+                'POS order #' . $order->order_id
+            );
+        }
+    }
+
+    /** Early check for Pay Later: the stock needed by the whole order must be on hand. */
+    private function ensureStockAvailable(array $deductions): void
+    {
+        $required = [];
+
+        foreach ($deductions as $deduction) {
+            $id = $deduction['inventory_item_id'];
+            $required[$id] = BigDecimal::of($deduction['quantity'])->plus($required[$id] ?? '0');
+        }
+
+        ksort($required);
+
+        foreach ($required as $id => $quantity) {
+            if (!$this->inventory->hasSufficientStock($id, (string) $quantity)) {
+                $name = InventoryItem::find($id)?->item_name ?? 'a supply';
+
+                $this->fail('items', "Not enough {$name} in stock for this laundry. Add stock first.");
+            }
+        }
     }
 
     private function laundryGroup(string $name): array

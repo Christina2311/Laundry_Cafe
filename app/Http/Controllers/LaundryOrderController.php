@@ -2,64 +2,58 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CollectLaundryPaymentRequest;
+use App\Http\Requests\UpdateLaundryStatusRequest;
 use App\Models\LaundryOrder;
+use App\Models\Order;
+use App\Services\LaundryOrderService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class LaundryOrderController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request, LaundryOrderService $laundry): View
     {
-        //
+        $search = $request->query('search');
+        $view = $request->query('view');
+
+        $filters = [
+            'search' => is_string($search) ? $search : '',
+            'view' => is_string($view) && array_key_exists($view, LaundryOrderService::VIEWS) ? $view : 'active',
+        ];
+
+        return view('laundry.index', [
+            'orders' => $laundry->listing($filters),
+            'summary' => $laundry->summary(),
+            'views' => LaundryOrderService::VIEWS,
+            'filters' => $filters,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function pay(CollectLaundryPaymentRequest $request, Order $order, LaundryOrderService $laundry): RedirectResponse
     {
-        //
+        $result = $laundry->collectPayment($request->user(), $order, $request->validated());
+
+        $peso = fn (string $amount) => '₱ ' . number_format((float) $amount, 2);
+
+        $message = $result['method'] === 'cash'
+            ? "Order #{$result['order_number']} paid {$peso($result['total'])}. Change {$peso($result['change'])}."
+            : "Order #{$result['order_number']} paid {$peso($result['total'])} via GCash.";
+
+        if ($result['untracked']) {
+            $message .= ' Stock not deducted: no consumables set for ' . implode(', ', $result['untracked']) . '.';
+        }
+
+        return back()->with('success', $message);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function updateStatus(UpdateLaundryStatusRequest $request, LaundryOrder $laundryOrder, LaundryOrderService $laundry): RedirectResponse
     {
-        //
-    }
+        $status = $laundry->advance($request->user(), $laundryOrder, $request->validated('from'));
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(LaundryOrder $laundryOrder)
-    {
-        //
-    }
+        $number = str_pad((string) $laundryOrder->order_id, 4, '0', STR_PAD_LEFT);
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(LaundryOrder $laundryOrder)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, LaundryOrder $laundryOrder)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(LaundryOrder $laundryOrder)
-    {
-        //
+        return back()->with('success', "Order #{$number} is now " . LaundryOrderService::label($status) . '.');
     }
 }

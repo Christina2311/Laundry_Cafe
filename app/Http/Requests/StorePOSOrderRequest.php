@@ -13,7 +13,7 @@ class StorePosOrderRequest extends FormRequest
 
         return $user
             && $user->isActive()
-            && ($user->isOwner() || $user->isCashier());
+            && ($user->isOwner() || $user->isCashier() || $user->isStaff());
     }
 
     public function rules(): array
@@ -22,7 +22,8 @@ class StorePosOrderRequest extends FormRequest
             'token' => ['required', 'string', 'max:64'],
             'order_type' => ['nullable', Rule::in(['dine_in', 'take_out'])],
             'discount_id' => ['nullable', 'integer'],
-            'payment_method' => ['required', Rule::in(['cash', 'gcash'])],
+            // pay_later saves a laundry-only order as unpaid (checked by the service).
+            'payment_method' => ['required', Rule::in(['cash', 'gcash', 'pay_later'])],
             'amount_received' => [
                 'nullable',
                 'required_if:payment_method,cash',
@@ -62,6 +63,7 @@ class StorePosOrderRequest extends FormRequest
     {
         return [
             'items.required' => 'The cart is empty.',
+            'payment_method.in' => 'Choose Cash, GCash or Pay Later.',
             'amount_received.required_if' => 'Enter the amount received.',
             'gcash_reference.required' => 'Enter the GCash 4-digit reference number.',
             'gcash_reference.digits' => 'The GCash reference number must be exactly 4 digits.',

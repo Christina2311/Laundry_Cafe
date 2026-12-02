@@ -173,8 +173,12 @@
                                 <small x-show="line.note" x-text="'Note: ' + line.note"></small>
                             </div>
                             <div class="jlc-quantity">
-                                <button type="button" aria-label="Decrease quantity"
-                                    x-on:click="changeQuantity(line, -1)">&minus;</button>
+                                {{-- A laundry load has one service, so its button removes the whole load --}}
+                                <button type="button" :class="{ 'is-remove': line.main === true }"
+                                    :aria-label="line.main === true ? 'Remove laundry load' : 'Decrease quantity'"
+                                    :title="line.main === true ? 'Remove laundry load' : null"
+                                    x-on:click="changeQuantity(line, -1)"
+                                    x-text="line.main === true ? '×' : '−'">&minus;</button>
                                 <span x-text="line.quantity"></span>
                                 <button type="button" aria-label="Increase quantity"
                                     :disabled="line.main === true" x-on:click="changeQuantity(line, 1)">+</button>
@@ -208,7 +212,15 @@
                         x-on:click="paymentMethod = 'cash'; gcashReference = ''; gcashConfirmed = false">Cash</button>
                     <button type="button" :class="{ 'is-active': paymentMethod === 'gcash' }"
                         x-on:click="paymentMethod = 'gcash'; amountReceived = ''">GCash</button>
+                    {{-- Laundry only: the customer pays after the service --}}
+                    <button type="button" x-show="canPayLater" x-cloak
+                        :class="{ 'is-active': paymentMethod === 'pay_later' }"
+                        x-on:click="choosePayLater()">Pay Later</button>
                 </div>
+
+                <p class="jlc-pay-note" x-show="paymentMethod === 'pay_later'" x-cloak>
+                    The order is saved as unpaid. Collect payment on the Laundry page.
+                </p>
 
                 <div class="jlc-fields" x-show="paymentMethod === 'cash'">
                     <label>Amount Received
@@ -233,7 +245,8 @@
                 </label>
 
                 <button type="button" class="jlc-button jlc-place" :disabled="saving || !cart.length"
-                    x-on:click="placeOrder()" x-text="saving ? 'Placing Order…' : 'Place Order'"></button>
+                    x-on:click="placeOrder()"
+                    x-text="saving ? 'Placing Order…' : (paymentMethod === 'pay_later' ? 'Save Unpaid Order' : 'Place Order')"></button>
             </aside>
         </div>
 

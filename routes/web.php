@@ -20,6 +20,7 @@ use App\Http\Controllers\RecipeIngredientController;
 use App\Http\Controllers\ModifierGroupController;
 use App\Http\Controllers\ModifierOptionController;
 use App\Http\Controllers\ModifierIngredientController;
+use App\Http\Controllers\LaundryOrderController;
 use App\Http\Controllers\LaundryServiceController;
 use App\Http\Controllers\ServiceConsumableController;
 use App\Http\Controllers\SupplierController;
@@ -39,18 +40,34 @@ Route::middleware([
     Route::get('/settings', [SettingsController::class, 'index'])
         ->name('settings.index');
 
-    // Dashboard
-    Route::get('/dashboard', [DashboardController::class, 'index'])
-        ->name('dashboard');
+    // After login: the owner starts at the Dashboard, staff at Point of Sale.
+    Route::get('/home', function () {
+        return redirect()->route(auth()->user()->isOwner() ? 'dashboard' : 'pos.index');
+    })->name('home');
 
-    // Point of Sale
-    Route::middleware('role:Owner,Cashier')->prefix('pos')->name('pos.')->group(function () {
+    // Point of Sale (Owner and Staff)
+    Route::middleware('role:Owner,Cashier,Staff')->prefix('pos')->name('pos.')->group(function () {
 
         Route::get('/', [PosController::class, 'index'])
             ->name('index');
 
         Route::post('/orders', [PosController::class, 'store'])
             ->name('store');
+    });
+
+    // Laundry orders: collect Pay Later payments and update the status (Owner and Staff)
+    Route::middleware('role:Owner,Cashier,Staff')->prefix('laundry')->name('laundry.')->group(function () {
+
+        Route::get('/', [LaundryOrderController::class, 'index'])
+            ->name('index');
+
+        Route::post('/orders/{order}/payment', [LaundryOrderController::class, 'pay'])
+            ->whereNumber('order')
+            ->name('pay');
+
+        Route::patch('/{laundry_order}/status', [LaundryOrderController::class, 'updateStatus'])
+            ->whereNumber('laundry_order')
+            ->name('status');
     });
 
     // Profile Management
@@ -62,6 +79,10 @@ Route::middleware([
 
     // Owner-only modules
     Route::middleware('role:Owner')->group(function () {
+
+        // Dashboard
+        Route::get('/dashboard', [DashboardController::class, 'index'])
+            ->name('dashboard');
 
         // Finance Report
         Route::get('/finance', [FinanceController::class, 'index'])

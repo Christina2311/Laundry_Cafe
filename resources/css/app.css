@@ -208,6 +208,7 @@
 .jlc-quantity button { width: 30px; height: 30px; border-radius: 6px; background: var(--jlc-white); font-weight: 700; }
 .jlc-quantity button:hover { background: var(--jlc-rust); color: var(--jlc-white); }
 .jlc-quantity span { min-width: 20px; text-align: center; font-weight: 700; }
+.jlc-quantity button.is-remove:not(:hover) { color: var(--jlc-rust); }
 .jlc-clear { align-self: flex-end; color: var(--jlc-rust); }
 .jlc-fields { display: flex; flex-direction: column; gap: 8px; font-size: 12px; font-weight: 700; }
 .jlc-totals { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-block: 1px solid var(--jlc-line); font-size: 13px; }
@@ -470,6 +471,9 @@
 
 .jlc-pw-wrap { position: relative; }
 .jlc-pw-wrap .jlc-login-input { padding-right: 38px; }
+/* Hide Edge's built-in reveal/clear icons so only the system's eye toggle shows */
+.jlc-pw-wrap .jlc-login-input::-ms-reveal,
+.jlc-pw-wrap .jlc-login-input::-ms-clear { display: none; }
 .jlc-pw-toggle {
     position: absolute;
     right: 10px;
@@ -782,3 +786,25 @@
     .jlc-load-row, .jlc-load-tag { grid-template-columns: minmax(0, 1fr); }
     .jlc-load-head .jlc-segment button { min-width: 0; }
 }
+
+/* =========================================================
+   Pay Later and the Laundry page
+   ========================================================= */
+/* icons_laundry.png is black, the other sidebar icons are white */
+.jlc-menu img.is-dark { filter: brightness(0) invert(1); object-fit: contain; }
+.jlc-pay-note { color: var(--jlc-line); font-size: 12px; font-weight: 600; }
+
+/* Statuses are colored text only, so this one sets just the color */
+.jlc-status.is-progress { color: var(--jlc-cash); }
+.jlc-laundry .jlc-actions-cell { width: auto; white-space: nowrap; }
+.jlc-laundry .jlc-actions { flex-wrap: wrap; justify-content: flex-end; }
+.jlc-laundry .jlc-table-card th.jlc-actions-cell { text-align: right; }
+.jlc-laundry .jlc-table-card td.jlc-actions-cell { text-align: right; }
+
+/* Row buttons: navy, rust on hover. Collect Payment is the main action. */
+.jlc-row-action { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 12px; border-radius: 6px; background: var(--jlc-navy); color: var(--jlc-white); font-size: 12px; font-weight: 600; white-space: nowrap; transition: background-color .15s; }
+.jlc-row-action:hover { background: var(--jlc-rust); }
+.jlc-row-action:active { background: var(--jlc-navy-dark); }
+.jlc-row-action.is-primary { background: var(--jlc-rust); }
+.jlc-row-action.is-primary:hover { background: var(--jlc-rust-dark); }
+.jlc-row-action:disabled { background: var(--jlc-navy); cursor: not-allowed; opacity: .5; }

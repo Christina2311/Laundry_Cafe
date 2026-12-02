@@ -61,6 +61,7 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
         // New Laundry
         load: blankLoad(),
         savedLoad: null,
+        autoTag: '', // the tag filled in by the system, so it can be removed for self service
         lastCategory: 'All',
 
         token: newToken(),
@@ -234,6 +235,7 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
                 });
             }
 
+            this.fixPayment();
             this.notify('success', 'Added to cart', product.name, 2000);
         },
 
@@ -254,6 +256,27 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
             if (line.quantity < 1) {
                 this.cart = this.cart.filter((other) => other.key !== line.key);
             }
+
+            this.fixPayment();
+        },
+
+        // Pay Later is only for a cart with laundry and nothing else.
+        get canPayLater() {
+            return this.hasLaundry && !this.hasCafe;
+        },
+
+        /** Goes back to Cash when the cart no longer allows Pay Later. */
+        fixPayment() {
+            if (this.paymentMethod === 'pay_later' && !this.canPayLater) {
+                this.paymentMethod = 'cash';
+            }
+        },
+
+        choosePayLater() {
+            this.paymentMethod = 'pay_later';
+            this.amountReceived = '';
+            this.gcashReference = '';
+            this.gcashConfirmed = false;
         },
 
         // ---------- New Laundry ----------
@@ -277,6 +300,10 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
                 this.load = { ...this.savedLoad, extras: {} };
                 this.cart.filter((line) => line.laundry && !line.main)
                     .forEach((line) => { this.load.extras[line.itemId] = line.quantity; });
+            } else if (!this.load.tag && this.load.mode === 'drop_off') {
+                // A new drop off load starts with the next free basket tag. Staff can still type another.
+                this.load.tag = this.nextFreeTag();
+                this.autoTag = this.load.tag;
             }
 
             this.lastCategory = this.isLaundry ? this.lastCategory : this.category;
@@ -292,6 +319,16 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
 
             this.load.mode = mode;
             this.load.service = '';
+
+            // Self service customers stay with their laundry, so no basket tag is needed.
+            // Drop off gets the next free tag unless one was typed.
+            if (mode === 'self_service') {
+                if (this.load.tag === this.autoTag) this.load.tag = '';
+            } else if (!this.load.tag) {
+                this.load.tag = this.nextFreeTag();
+            }
+
+            this.autoTag = mode === 'drop_off' ? this.load.tag : '';
         },
 
         laundryItems(group) {
@@ -343,7 +380,34 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
             this.load.extras[id] = Math.min(999, Math.max(0, quantity));
         },
 
+        /**
+         * Assign keeps the number the cashier typed (formatted as #0005) when it
+         * is free. It only picks the lowest free tag when the field is empty.
+         */
         assignTag() {
+            const used = new Set(this.usedTags);
+            const typed = this.formatTag(this.load.tag);
+
+            if (typed === null) {
+                this.notify('warning', 'Check the basket tag', 'The basket tag must be a number, such as #0001.');
+                return;
+            }
+
+            if (typed) {
+                if (used.has(typed)) {
+                    this.notify('warning', 'Basket tag in use', `Basket tag ${typed} is still in use. Choose another number, or clear the field and press Assign for a free one.`);
+                    return;
+                }
+
+                this.load.tag = typed;
+                return;
+            }
+
+            this.load.tag = this.nextFreeTag();
+        },
+
+        /** The lowest basket tag that is not in use, such as "#0003". */
+        nextFreeTag() {
             const used = new Set(this.usedTags);
             let number = 1;
             let tag = '#0001';
@@ -353,7 +417,7 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
                 tag = '#' + String(number).padStart(4, '0');
             }
 
-            this.load.tag = tag;
+            return tag;
         },
 
         /** "#0001" from "1" or "#1"; empty when no tag; null when invalid. */
@@ -371,7 +435,7 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
             const weight = Number(this.load.weight);
 
             if (tag === null) return 'The basket tag must be a number, such as #0001.';
-            if (tag && this.usedTags.includes(tag)) return `Basket tag ${tag} is still in use. Press Assign for a free one.`;
+            if (tag && this.usedTags.includes(tag)) return `Basket tag ${tag} is still in use. Choose another number, or clear the field and press Assign for a free one.`;
             if (!(weight > 0) || weight > 999.99) return 'Enter the load weight in kg.';
             if (!/^\d+(\.\d{1,2})?$/.test(String(this.load.weight))) return 'Use up to 2 decimal places for the weight.';
             if (this.load.mode === 'self_service' && weight > 8) return 'Self service is limited to 8 kg per load.';
@@ -426,6 +490,7 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
             this.cart = this.cart.filter((line) => !line.laundry);
             this.savedLoad = null;
             this.load = blankLoad();
+            this.fixPayment();
         },
 
         get itemCount() {
@@ -473,7 +538,9 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
         /** First thing that still needs to be filled in, or null. */
         get problem() {
             if (!this.cart.length) return 'The cart is empty.';
-            if (this.paymentMethod === 'cash') {
+            if (this.paymentMethod === 'pay_later') {
+                if (!this.canPayLater) return 'Pay Later is only available for laundry orders.';
+            } else if (this.paymentMethod === 'cash') {
                 if (this.amountReceived === '' || this.amountReceived === null) return 'Enter the amount received.';
                 if (toCents(this.amountReceived) < this.totalCents) return 'The amount received is less than the total.';
             } else if (!/^\d{4}$/.test(this.gcashReference)) {
@@ -508,6 +575,8 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
 
             this.saving = true;
             const isCash = this.paymentMethod === 'cash';
+            const isGcash = this.paymentMethod === 'gcash';
+            const payLater = this.paymentMethod === 'pay_later';
             const laundry = this.hasLaundry ? this.savedLoad : null;
 
             try {
@@ -517,8 +586,8 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
                     discount_id: this.discountId,
                     payment_method: this.paymentMethod,
                     amount_received: isCash ? (toCents(this.amountReceived) / 100).toFixed(2) : null,
-                    gcash_reference: isCash ? null : this.gcashReference,
-                    gcash_confirmed: !isCash && this.gcashConfirmed,
+                    gcash_reference: isGcash ? this.gcashReference : null,
+                    gcash_confirmed: isGcash && this.gcashConfirmed,
                     expected_total: (this.totalCents / 100).toFixed(2),
                     customer_name: laundry?.customer.trim() || null,
                     laundry_instructions: laundry?.notes.trim() || null,
@@ -539,13 +608,22 @@ export default function posPage({ products, discounts, usedTags, storeUrl, icons
 
                 this.resetCart();
                 this.cartOpen = false;
-                this.notify(
-                    'success',
-                    `Order #${data.order_number} placed`,
-                    `Total ${this.peso(toCents(data.total))}`
-                        + (isCash ? ` · Change ${this.peso(toCents(data.change))}` : ' · Paid via GCash'),
-                    0,
-                );
+                if (payLater) {
+                    this.notify(
+                        'success',
+                        `Order #${data.order_number} saved`,
+                        `Unpaid · Collect ${this.peso(toCents(data.total))} on the Laundry page.`,
+                        0,
+                    );
+                } else {
+                    this.notify(
+                        'success',
+                        `Order #${data.order_number} placed`,
+                        `Total ${this.peso(toCents(data.total))}`
+                            + (isCash ? ` · Change ${this.peso(toCents(data.change))}` : ' · Paid via GCash'),
+                        0,
+                    );
+                }
 
                 if (data.untracked.length) {
                     this.notify(

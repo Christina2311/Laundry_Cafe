@@ -35,7 +35,9 @@
                     <div class="jlc-login-error">{{ session('status') }}</div>
                 @endif
 
-                @if ($errors->any())
+                {{-- Field errors (email/password) show inline under their field.
+                     The banner is only for other errors, so nothing appears twice. --}}
+                @if ($errors->any() && ! $errors->has('email') && ! $errors->has('password'))
                     <div class="jlc-login-error">{{ $errors->first() }}</div>
                 @endif
 
