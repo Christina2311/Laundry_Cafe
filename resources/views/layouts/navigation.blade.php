@@ -4,8 +4,9 @@ $user = auth()->user();
 // [label, icon file, route name, active pattern, owner only]
 // A menu whose route does not exist yet shows a "not available" alert.
 $menu = [
-['Dashboard', 'icons_dashboard.png', 'dashboard', 'dashboard', false],
+['Dashboard', 'icons_dashboard.png', 'dashboard', 'dashboard', true],
 ['Point Of Sale', 'icons_point-of-sale.png', 'pos.index', 'pos.*', false],
+['Laundry', 'icons_laundry.png', 'laundry.index', 'laundry.*', false],
 ['Inventory Management', 'icons_inventory.png', 'inventory.items.index', 'inventory.*', true],
 ['Purchase Management', 'icons_purchase-tag.png', 'purchases.index', 'purchases.*', true],
 ['Finance Report', 'icons_finance.png', 'finance.index', 'finance.*', true],
@@ -33,13 +34,13 @@ $initials = collect(preg_split('/\s+/', trim($user->name)))
     <nav class="jlc-menu">
         @foreach ($menu as [$label, $icon, $route, $pattern, $ownerOnly])
         @continue($ownerOnly && ! $user->isOwner())
-        @continue($route === 'pos.index' && $user->isStaff())
 
         <a href="{{ Route::has($route) ? route($route) : '#' }}"
             title="{{ $label }}"
             @class(['is-active'=> request()->routeIs($pattern), 'is-pos' => $route === 'pos.index'])
             @if (! Route::has($route)) x-on:click.prevent="$dispatch('unavailable', @js($label))" @endif>
-            <img src="{{ asset('icons/' . $icon) }}" alt="">
+            {{-- icons_laundry.png is black; the others are white --}}
+            <img src="{{ asset('icons/' . $icon) }}" alt="" @class(['is-dark' => $icon === 'icons_laundry.png'])>
             <span class="jlc-label">{{ $label }}</span>
         </a>
         @endforeach

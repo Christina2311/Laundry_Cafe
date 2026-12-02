@@ -19,8 +19,9 @@
 
         <div class="jlc-load-tag">
             <label class="jlc-load-field">
-                <span>Basket Tag (Optional):</span>
-                <input type="text" inputmode="numeric" maxlength="7" placeholder="#0001" x-model="load.tag">
+                <span x-text="load.mode === 'self_service' ? 'Basket Tag (Optional):' : 'Basket Tag:'"></span>
+                <input type="text" inputmode="numeric" maxlength="7" placeholder="#0001" x-model="load.tag"
+                    x-on:blur="load.tag = formatTag(load.tag) ?? load.tag">
             </label>
             <button type="button" class="jlc-assign" x-on:click="assignTag()">Assign</button>
         </div>
