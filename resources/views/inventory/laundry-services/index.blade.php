@@ -8,13 +8,14 @@
     <div class="jlc-page">
         <div class="jlc-surface">
             <div class="jlc-top-actions">
+                @include('inventory._navigation')
                 <a href="{{ route('inventory.laundry-services.create') }}"
                     class="jlc-add">
                     + Add Laundry Service
                 </a>
             </div>
 
-            @include('inventory._navigation')
+
 
             @if(session('success'))
             <div class="mt-6 rounded bg-green-100 p-4 text-green-800">
@@ -28,163 +29,163 @@
             </div>
             @endif
 
-                <form method="GET"
-                    action="{{ route('inventory.laundry-services.index') }}"
-                    class="mb-6 flex flex-wrap items-center gap-3">
+            <form method="GET"
+                action="{{ route('inventory.laundry-services.index') }}"
+                class="mb-6 flex flex-wrap items-center gap-3">
 
-                    <x-search-input placeholder="Search services..." />
+                <x-search-input placeholder="Search services..." />
 
-                    <select name="service_type" aria-label="Types"
-                        class="rounded-md border-gray-300">
-                        <option value="">All Types</option>
+                <select name="service_type" aria-label="Types"
+                    class="rounded-md border-gray-300">
+                    <option value="">All Types</option>
 
-                        <option value="load"
-                            @selected(request('service_type')==='load' )>
-                            Per Load
-                        </option>
+                    <option value="load"
+                        @selected(request('service_type')==='load' )>
+                        Per Load
+                    </option>
 
-                        <option value="piece"
-                            @selected(request('service_type')==='piece' )>
-                            Per Piece
-                        </option>
+                    <option value="piece"
+                        @selected(request('service_type')==='piece' )>
+                        Per Piece
+                    </option>
 
-                        <option value="other"
-                            @selected(request('service_type')==='other' )>
-                            Additional Service
-                        </option>
-                    </select>
+                    <option value="other"
+                        @selected(request('service_type')==='other' )>
+                        Additional Service
+                    </option>
+                </select>
 
-                    <select name="status" aria-label="Statuses"
-                        class="rounded-md border-gray-300">
-                        <option value="">All Statuses</option>
+                <select name="status" aria-label="Statuses"
+                    class="rounded-md border-gray-300">
+                    <option value="">All Statuses</option>
 
-                        <option value="active"
-                            @selected(request('status')==='active' )>
-                            Active
-                        </option>
+                    <option value="active"
+                        @selected(request('status')==='active' )>
+                        Active
+                    </option>
 
-                        <option value="inactive"
-                            @selected(request('status')==='inactive' )>
-                            Inactive
-                        </option>
-                    </select>
+                    <option value="inactive"
+                        @selected(request('status')==='inactive' )>
+                        Inactive
+                    </option>
+                </select>
 
-                    <x-primary-button>Filter</x-primary-button>
+                <x-primary-button>Filter</x-primary-button>
 
-                    <a href="{{ route('inventory.laundry-services.index') }}"
-                        class="text-sm text-gray-600 hover:underline">
-                        Reset
-                    </a>
-                </form>
+                <a href="{{ route('inventory.laundry-services.index') }}"
+                    class="text-sm text-gray-600 hover:underline">
+                    Reset
+                </a>
+            </form>
 
-                <div class="overflow-x-auto">
+            <div class="overflow-x-auto">
 
-                    <table class="min-w-full divide-y divide-gray-200">
+                <table class="min-w-full divide-y divide-gray-200">
 
-                        <thead class="bg-gray-50">
-                            <tr class="text-left text-xs font-semibold uppercase text-gray-600">
-                                <th class="px-4 py-3">Service Name</th>
-                                <th class="px-4 py-3">Price</th>
-                                <th class="px-4 py-3">Type</th>
-                                <th class="px-4 py-3">Consumables</th>
-                                <th class="px-4 py-3">Status</th>
-                                <th class="px-4 py-3">Actions</th>
-                            </tr>
-                        </thead>
+                    <thead class="bg-gray-50">
+                        <tr class="text-left text-xs font-semibold uppercase text-gray-600">
+                            <th class="px-4 py-3">Service Name</th>
+                            <th class="px-4 py-3">Price</th>
+                            <th class="px-4 py-3">Type</th>
+                            <th class="px-4 py-3">Consumables</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3">Actions</th>
+                        </tr>
+                    </thead>
 
-                        <tbody class="divide-y divide-gray-200">
+                    <tbody class="divide-y divide-gray-200">
 
-                            @forelse($services as $service)
+                        @forelse($services as $service)
 
-                            <tr class="text-sm text-gray-700">
+                        <tr class="text-sm text-gray-700">
 
-                                <td class="px-4 py-4 font-medium">
-                                    {{ $service->item_name }}
-                                </td>
+                            <td class="px-4 py-4 font-medium">
+                                {{ $service->item_name }}
+                            </td>
 
-                                <td class="px-4 py-4">
-                                    ₱{{ number_format($service->current_price, 2) }}
-                                </td>
+                            <td class="px-4 py-4">
+                                ₱{{ number_format($service->current_price, 2) }}
+                            </td>
 
-                                <td class="px-4 py-4">
-                                    @if($service->counts_as_load)
-                                    Per Load
-                                    @elseif($service->counts_as_piece)
-                                    Per Piece
-                                    @else
-                                    Additional Service
-                                    @endif
-                                </td>
+                            <td class="px-4 py-4">
+                                @if($service->counts_as_load)
+                                Per Load
+                                @elseif($service->counts_as_piece)
+                                Per Piece
+                                @else
+                                Additional Service
+                                @endif
+                            </td>
 
-                                <td class="px-4 py-4">
-                                    @if($service->service_consumables_count > 0)
-                                    <span class="text-green-700">
-                                        {{ $service->service_consumables_count }}
-                                        configured
-                                    </span>
-                                    @else
-                                    <span class="text-yellow-700">
-                                        Not configured
-                                    </span>
-                                    @endif
-                                </td>
+                            <td class="px-4 py-4">
+                                @if($service->service_consumables_count > 0)
+                                <span class="text-green-700">
+                                    {{ $service->service_consumables_count }}
+                                    configured
+                                </span>
+                                @else
+                                <span class="text-yellow-700">
+                                    Not configured
+                                </span>
+                                @endif
+                            </td>
 
-                                <td class="px-4 py-4">
-                                    @if($service->is_active)
-                                    <span class="rounded-full bg-green-100 px-2 py-1 text-xs text-green-800">
-                                        Active
-                                    </span>
-                                    @else
-                                    <span class="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-700">
-                                        Inactive
-                                    </span>
-                                    @endif
-                                </td>
+                            <td class="px-4 py-4">
+                                @if($service->is_active)
+                                <span class="rounded-full bg-green-100 px-2 py-1 text-xs text-green-800">
+                                    Active
+                                </span>
+                                @else
+                                <span class="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-700">
+                                    Inactive
+                                </span>
+                                @endif
+                            </td>
 
-                                <td class="px-4 py-4">
-                                    <div class="flex items-center gap-3">
-                                        <a
-                                            href="{{ route('inventory.laundry-services.consumables.index', $service) }}"
-                                            class="text-blue-600 hover:underline">
-                                            Consumables
-                                        </a>
-                                        <a
-                                            href="{{ route('inventory.laundry-services.edit', $service) }}"
-                                            class="text-blue-600 hover:underline">
-                                            Edit
-                                        </a>
+                            <td class="px-4 py-4">
+                                <div class="flex items-center gap-3">
+                                    <a
+                                        href="{{ route('inventory.laundry-services.consumables.index', $service) }}"
+                                        class="text-blue-600 hover:underline">
+                                        Consumables
+                                    </a>
+                                    <a
+                                        href="{{ route('inventory.laundry-services.edit', $service) }}"
+                                        class="text-blue-600 hover:underline">
+                                        Edit
+                                    </a>
 
-                                        <x-archive-button
-                                            :action="route('inventory.laundry-services.update-status', $service)"
-                                            :active="(bool) $service->is_active"
-                                            :name="$service->item_name" />
+                                    <x-archive-button
+                                        :action="route('inventory.laundry-services.update-status', $service)"
+                                        :active="(bool) $service->is_active"
+                                        :name="$service->item_name" />
 
-                                    </div>
-                                </td>
+                                </div>
+                            </td>
 
-                            </tr>
+                        </tr>
 
-                            @empty
+                        @empty
 
-                            <tr>
-                                <td
-                                    colspan="6"
-                                    class="px-4 py-8 text-center text-sm text-gray-500">
-                                    No laundry services found.
-                                </td>
-                            </tr>
+                        <tr>
+                            <td
+                                colspan="6"
+                                class="px-4 py-8 text-center text-sm text-gray-500">
+                                No laundry services found.
+                            </td>
+                        </tr>
 
-                            @endforelse
+                        @endforelse
 
-                        </tbody>
+                    </tbody>
 
-                    </table>
+                </table>
 
-                </div>
+            </div>
 
-                <div class="mt-6">
-                    {{ $services->links() }}
-                </div>
+            <div class="mt-6">
+                {{ $services->links() }}
+            </div>
         </div>
     </div>
 </x-app-layout>

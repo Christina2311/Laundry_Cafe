@@ -1,82 +1,90 @@
-<div class="mb-6 flex flex-wrap gap-5">
+@php
+$tabs = [
+[
+'label' => 'Inventory Items',
+'route' => 'inventory.items.index',
+'patterns' => ['inventory.items.*'],
+],
+[
+'label' => 'Categories',
+'route' => 'inventory.categories.index',
+'patterns' => ['inventory.categories.*'],
+],
+[
+'label' => 'Measurement Units',
+'route' => 'inventory.units.index',
+'patterns' => ['inventory.units.*'],
+],
+[
+'label' => 'Unit Conversions',
+'route' => 'inventory.conversions.index',
+'patterns' => ['inventory.conversions.*'],
+],
+[
+'label' => 'Stock History',
+'route' => 'inventory.movements.index',
+'patterns' => ['inventory.movements.*'],
+],
+[
+'label' => 'Low Stock Monitoring',
+'route' => 'inventory.low-stock.index',
+'patterns' => ['inventory.low-stock.*'],
+],
+[
+'label' => 'Menu Items',
+'route' => 'inventory.menu-items.index',
+'patterns' => ['inventory.menu-items.*'],
+],
+[
+'label' => 'Café Products',
+'route' => 'inventory.sellable-items.index',
+'patterns' => ['inventory.sellable-items.*'],
+],
+[
+'label' => 'Recipes',
+'route' => 'inventory.recipes.index',
+'patterns' => ['inventory.recipes.*'],
+],
+[
+'label' => 'Modifier Groups',
+'route' => 'inventory.modifier-groups.index',
+'patterns' => [
+'inventory.modifier-groups.*',
+'inventory.modifier-options.*',
+],
+],
+[
+'label' => 'Laundry Services',
+'route' => 'inventory.laundry-services.index',
+'patterns' => ['inventory.laundry-services.*'],
+],
+];
+@endphp
 
-    <a href="{{ route('inventory.items.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.items.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.items.*'),
-        ])>
-        Inventory Items
-    </a>
+<nav aria-label="Inventory navigation"
+    class="mb-6 rounded-xl border border-gray-200 bg-gray-50 p-2">
 
-    <a href="{{ route('inventory.categories.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.categories.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.categories.*'),
-        ])>
-        Categories
-    </a>
+    <div class="flex flex-wrap items-center gap-2">
 
-    <a href="{{ route('inventory.units.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.units.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.units.*'),
-        ])>
-        Measurement Units
-    </a>
+        @foreach ($tabs as $tab)
 
-    <a href="{{ route('inventory.conversions.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.conversions.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.conversions.*'),
-        ])>
-        Unit Conversions
-    </a>
+        @php
+        $isActive = request()->routeIs(...$tab['patterns']);
+        @endphp
 
-    <a href="{{ route('inventory.movements.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.movements.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.movements.*'),
-        ])>
-        Stock History
-    </a>
-    <a href="{{ route('inventory.low-stock.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.low-stock.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.low-stock.*'),
-        ])>
-        Low Stock Monitoring
-    </a>
-    <a href="{{ route('inventory.menu-items.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.menu-items.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.menu-items.*'),
-        ])>
-        Menu Items
-    </a>
-    <a href="{{ route('inventory.sellable-items.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.sellable-items.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.sellable-items.*'),
-        ])>
-        Café Products
-    </a>
-    <a href="{{ route('inventory.recipes.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.recipes.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.recipes.*'),
-        ])>
-        Recipes
-    </a>
-    <a href="{{ route('inventory.modifier-groups.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=>
-        request()->routeIs(
-        'inventory.modifier-groups.*',
-        'inventory.modifier-options.*'
-        ),
+        <a href="{{ route($tab['route']) }}"
+            @if ($isActive) aria-current="true" @endif
+            @class([ 'inline-flex items-center justify-center' , 'whitespace-nowrap rounded-lg px-4 py-2.5' , 'text-sm font-medium transition-colors duration-200' , 'focus-visible:outline focus-visible:outline-2' , 'focus-visible:outline-offset-2 focus-visible:outline-[#173547]' , 'bg-[#173547] text-white shadow-sm'=> $isActive,
 
-        'text-gray-600 hover:underline' =>
-        !request()->routeIs(
-        'inventory.modifier-groups.*',
-        'inventory.modifier-options.*'
-        ),
-        ])>
-        Modifier Groups
-    </a>
-    <a href="{{ route('inventory.laundry-services.index') }}"
-        @class([ 'text-sm' , 'font-semibold text-blue-600'=> request()->routeIs('inventory.laundry-services.*'),
-        'text-gray-600 hover:underline' => !request()->routeIs('inventory.laundry-services.*'),
-        ])>
-        Laundry Services
-    </a>
-</div>
+            'text-gray-600 hover:bg-gray-200 hover:text-[#173547]' => !$isActive,
+            ])>
+
+            {{ $tab['label'] }}
+
+        </a>
+
+        @endforeach
+
+    </div>
+
+</nav>
