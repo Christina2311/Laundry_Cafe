@@ -7,7 +7,6 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
-            @include('inventory._navigation')
 
             <div class="mt-6">
 

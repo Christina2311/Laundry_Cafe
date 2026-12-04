@@ -7,7 +7,6 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
-            @include('inventory._navigation')
 
             <h3 class="text-lg font-semibold">
                 {{ $service->item_name }}

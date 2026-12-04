@@ -7,7 +7,6 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
-            @include('inventory._navigation')
 
             {{-- Recipe Information --}}
             <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
