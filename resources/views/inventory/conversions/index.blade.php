@@ -8,13 +8,13 @@
     <div class="jlc-page">
         <div class="jlc-surface">
             <div class="jlc-top-actions">
+                @include('inventory._navigation')
                 <a href="{{ route('inventory.conversions.create') }}"
                     class="jlc-add">
                     + Add Conversion
                 </a>
             </div>
 
-            @include('inventory._navigation')
 
             @if (session('success'))
             <div class="mb-4 rounded bg-green-100 p-4 text-green-700">
@@ -28,120 +28,120 @@
             </div>
             @endif
 
-                {{-- Search and Filters --}}
-                <form method="GET"
-                    action="{{ route('inventory.conversions.index') }}"
-                    class="mb-6 flex flex-wrap items-center gap-3">
+            {{-- Search and Filters --}}
+            <form method="GET"
+                action="{{ route('inventory.conversions.index') }}"
+                class="mb-6 flex flex-wrap items-center gap-3">
 
-                    <x-search-input placeholder="Search inventory item..." />
+                <x-search-input placeholder="Search inventory item..." />
 
-                    <select name="inventory_item_id" aria-label="Inventory Items"
-                        class="rounded-md border-gray-300">
-                        <option value="">All Inventory Items</option>
+                <select name="inventory_item_id" aria-label="Inventory Items"
+                    class="rounded-md border-gray-300">
+                    <option value="">All Inventory Items</option>
 
-                        @foreach ($items as $item)
+                    @foreach ($items as $item)
 
-                        <option value="{{ $item->inventory_item_id }}"
-                            @selected(request('inventory_item_id')==$item->inventory_item_id)>
+                    <option value="{{ $item->inventory_item_id }}"
+                        @selected(request('inventory_item_id')==$item->inventory_item_id)>
 
-                            {{ $item->item_name }}
+                        {{ $item->item_name }}
 
-                        </option>
+                    </option>
 
-                        @endforeach
-                    </select>
+                    @endforeach
+                </select>
 
-                    <x-primary-button>Filter</x-primary-button>
+                <x-primary-button>Filter</x-primary-button>
 
-                    <a href="{{ route('inventory.conversions.index') }}"
-                        class="text-sm text-gray-600 hover:underline">
-                        Reset
-                    </a>
-                </form>
+                <a href="{{ route('inventory.conversions.index') }}"
+                    class="text-sm text-gray-600 hover:underline">
+                    Reset
+                </a>
+            </form>
 
-                {{-- Conversions Table --}}
-                <div class="overflow-x-auto">
+            {{-- Conversions Table --}}
+            <div class="overflow-x-auto">
 
-                    <table class="w-full text-left text-sm">
+                <table class="w-full text-left text-sm">
 
-                        <thead class="bg-gray-100">
-                            <tr>
-                                <th class="p-3">Inventory Item</th>
-                                <th class="p-3">From Unit</th>
-                                <th class="p-3">Base Unit</th>
-                                <th class="p-3">Conversion Factor</th>
-                                <th class="p-3">Equivalent</th>
-                                <th class="p-3">Actions</th>
-                            </tr>
-                        </thead>
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="p-3">Inventory Item</th>
+                            <th class="p-3">From Unit</th>
+                            <th class="p-3">Base Unit</th>
+                            <th class="p-3">Conversion Factor</th>
+                            <th class="p-3">Equivalent</th>
+                            <th class="p-3">Actions</th>
+                        </tr>
+                    </thead>
 
-                        <tbody>
+                    <tbody>
 
-                            @forelse ($conversions as $conversion)
+                        @forelse ($conversions as $conversion)
 
-                            @php
-                            $factor = rtrim(
-                            rtrim($conversion->conversion_factor, '0'),
-                            '.'
-                            );
-                            @endphp
+                        @php
+                        $factor = rtrim(
+                        rtrim($conversion->conversion_factor, '0'),
+                        '.'
+                        );
+                        @endphp
 
-                            <tr class="border-b">
+                        <tr class="border-b">
 
-                                <td class="p-3 font-medium">
-                                    {{ $conversion->inventoryItem->item_name }}
-                                </td>
+                            <td class="p-3 font-medium">
+                                {{ $conversion->inventoryItem->item_name }}
+                            </td>
 
-                                <td class="p-3">
-                                    {{ $conversion->fromUnit->unit_name }}
-                                </td>
+                            <td class="p-3">
+                                {{ $conversion->fromUnit->unit_name }}
+                            </td>
 
-                                <td class="p-3">
-                                    {{ $conversion->toUnit->unit_name }}
-                                </td>
+                            <td class="p-3">
+                                {{ $conversion->toUnit->unit_name }}
+                            </td>
 
-                                <td class="p-3">
-                                    {{ $factor }}
-                                </td>
+                            <td class="p-3">
+                                {{ $factor }}
+                            </td>
 
-                                <td class="p-3 text-gray-600">
-                                    1 {{ $conversion->fromUnit->abbreviation }}
-                                    =
-                                    {{ $factor }}
-                                    {{ $conversion->toUnit->abbreviation }}
-                                </td>
+                            <td class="p-3 text-gray-600">
+                                1 {{ $conversion->fromUnit->abbreviation }}
+                                =
+                                {{ $factor }}
+                                {{ $conversion->toUnit->abbreviation }}
+                            </td>
 
-                                <td class="p-3">
+                            <td class="p-3">
 
-                                    <a href="{{ route('inventory.conversions.edit', $conversion) }}"
-                                        class="text-blue-600 hover:underline">
-                                        Edit
-                                    </a>
+                                <a href="{{ route('inventory.conversions.edit', $conversion) }}"
+                                    class="text-blue-600 hover:underline">
+                                    Edit
+                                </a>
 
-                                </td>
+                            </td>
 
-                            </tr>
+                        </tr>
 
-                            @empty
+                        @empty
 
-                            <tr>
-                                <td colspan="6"
-                                    class="p-6 text-center text-gray-500">
-                                    No unit conversions found.
-                                </td>
-                            </tr>
+                        <tr>
+                            <td colspan="6"
+                                class="p-6 text-center text-gray-500">
+                                No unit conversions found.
+                            </td>
+                        </tr>
 
-                            @endforelse
+                        @endforelse
 
-                        </tbody>
+                    </tbody>
 
-                    </table>
+                </table>
 
-                </div>
+            </div>
 
-                <div class="mt-6">
-                    {{ $conversions->links() }}
-                </div>
+            <div class="mt-6">
+                {{ $conversions->links() }}
+            </div>
         </div>
     </div>
 </x-app-layout>

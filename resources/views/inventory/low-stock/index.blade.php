@@ -7,13 +7,15 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
+
             <div class="jlc-top-actions">
+                @include('inventory._navigation')
                 <a href="{{ route('inventory.low-stock.print', request()->query()) }}" target="_blank" rel="noopener" class="jlc-add">
                     Download PDF
                 </a>
             </div>
 
-            @include('inventory._navigation')
+
 
             {{-- Validation Errors --}}
             @if ($errors->any())
