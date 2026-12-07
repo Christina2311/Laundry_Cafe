@@ -7,12 +7,13 @@
     <div class="jlc-page">
         <div class="jlc-surface">
             <div class="jlc-top-actions">
-                @include('inventory._navigation')
                 <a href="{{ route('inventory.modifier-groups.create') }}"
                     class="jlc-add">
                     + Add Modifier Group
                 </a>
             </div>
+
+            @include('inventory._navigation')
 
             @if (session('success'))
             <div class="mb-4 rounded bg-green-100 p-3 text-green-800">

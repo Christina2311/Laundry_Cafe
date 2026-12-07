@@ -135,7 +135,9 @@
                                                 </button>
                                             @endif
 
-                                            @if ($next === 'claimed' && ! $paid)
+                                            @if ($next === 'claimed' && ! $paid && $laundry->service_mode === 'self_service')
+                                                {{-- Self service: paying closes the order, so Collect Payment is the only action --}}
+                                            @elseif ($next === 'claimed' && ! $paid)
                                                 <button type="button" class="jlc-row-action" disabled
                                                     title="Collect payment first">
                                                     Mark as Claimed

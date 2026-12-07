@@ -36,7 +36,7 @@ class LaundryOrderService
      */
     private const DROP_OFF_STEPS = ['pending', 'ready_for_pickup', 'claimed'];
 
-    /** Older orders left in these statuses go straight to Ready for Pickup. */
+    /** Older orders left in these statuses go straight to Ready for Pickup (self service: Claimed). */
     private const LEGACY_STEPS = ['washing', 'drying', 'folding'];
 
     /** A self service customer does the washing, so there is nothing to track in between. */
@@ -72,7 +72,7 @@ class LaundryOrderService
             : self::DROP_OFF_STEPS;
 
         if (in_array($laundry->laundry_status, self::LEGACY_STEPS, true)) {
-            return 'ready_for_pickup';
+            return $laundry->service_mode === 'self_service' ? 'claimed' : 'ready_for_pickup';
         }
 
         $index = array_search($laundry->laundry_status, $steps, true);
@@ -186,6 +186,22 @@ class LaundryOrderService
             ]);
 
             $locked->update(['order_status' => 'completed']);
+
+            // Self service has no steps to follow, so paying closes the order.
+            $laundry = $locked->laundryOrder;
+
+            if ($laundry->service_mode === 'self_service' && !in_array($laundry->laundry_status, ['claimed', 'cancelled'], true)) {
+                LaundryStatusHistory::create([
+                    'laundry_order_id' => $laundry->laundry_order_id,
+                    'changed_by' => $user->id,
+                    'previous_status' => $laundry->laundry_status,
+                    'new_status' => 'claimed',
+                    'changed_at' => $now,
+                    'remarks' => 'Self service paid on the Laundry page',
+                ]);
+
+                $laundry->update(['laundry_status' => 'claimed']);
+            }
 
             // Inventory only deducts stock for a completed, paid order, so a Pay Later
             // order's supplies are taken out now. If stock is short, the whole payment

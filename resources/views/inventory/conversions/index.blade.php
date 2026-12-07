@@ -8,12 +8,13 @@
     <div class="jlc-page">
         <div class="jlc-surface">
             <div class="jlc-top-actions">
-                @include('inventory._navigation')
                 <a href="{{ route('inventory.conversions.create') }}"
                     class="jlc-add">
                     + Add Conversion
                 </a>
             </div>
+
+            @include('inventory._navigation')
 
 
             @if (session('success'))
