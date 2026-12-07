@@ -8,12 +8,13 @@
     <div class="jlc-page">
         <div class="jlc-surface">
             <div class="jlc-top-actions">
-                @include('inventory._navigation')
                 <a href="{{ route('inventory.categories.create') }}"
                     class="jlc-add">
                     + Add Category
                 </a>
             </div>
+
+            @include('inventory._navigation')
 
 
 

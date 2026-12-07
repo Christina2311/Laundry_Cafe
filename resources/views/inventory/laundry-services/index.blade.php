@@ -8,12 +8,13 @@
     <div class="jlc-page">
         <div class="jlc-surface">
             <div class="jlc-top-actions">
-                @include('inventory._navigation')
                 <a href="{{ route('inventory.laundry-services.create') }}"
                     class="jlc-add">
                     + Add Laundry Service
                 </a>
             </div>
+
+            @include('inventory._navigation')
 
 
 

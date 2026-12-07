@@ -263,6 +263,11 @@ class PosService
 
             // ---- Laundry ----
             if ($laundryLines->isNotEmpty()) {
+                // A self service customer does the washing, so once the order is paid there
+                // is nothing left to track and it is closed right away. Pay Later stays open
+                // until payment is collected on the Laundry page.
+                $laundryStatus = $load['service_mode'] === 'self_service' && !$payLater ? 'claimed' : 'pending';
+
                 $laundry = LaundryOrder::create([
                     'order_id' => $order->order_id,
                     'customer_name' => $customer === '' ? 'Walk-in' : $customer,
@@ -276,7 +281,7 @@ class PosService
                         ->filter(fn ($line) => $line['item']->counts_as_piece)
                         ->sum('quantity'),
                     'requested_pickup_datetime' => $data['pickup_datetime'] ?? null,
-                    'laundry_status' => 'pending',
+                    'laundry_status' => $laundryStatus,
                     'special_instructions' => $data['laundry_instructions'] ?? null,
                 ]);
 
@@ -284,7 +289,7 @@ class PosService
                     'laundry_order_id' => $laundry->laundry_order_id,
                     'changed_by' => $user->id,
                     'previous_status' => null,
-                    'new_status' => 'pending',
+                    'new_status' => $laundryStatus,
                     'changed_at' => $now,
                     'remarks' => 'Created from Point of Sale',
                 ]);

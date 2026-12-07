@@ -8,7 +8,6 @@
     <div class="jlc-page">
         <div class="jlc-surface">
             <div class="jlc-top-actions">
-                @include('inventory._navigation')
                 <a href="{{ route('inventory.items.print', request()->query()) }}" target="_blank" rel="noopener" class="jlc-add">
                     Download PDF
                 </a>
@@ -18,6 +17,8 @@
                     + Add Inventory Item
                 </a>
             </div>
+
+            @include('inventory._navigation')
 
 
 
