@@ -128,6 +128,68 @@
                 </x-dashboard.pager>
             </section>
 
+            {{-- Discount Log --}}
+            <section class="jlc-table-card mb-6">
+                <header>
+                    <h2>Discount Log</h2>
+                </header>
+
+                <div class="jlc-table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order #</th>
+                                <th>Date</th>
+                                <th>Discount</th>
+                                <th>Applied By</th>
+                                <th>Status</th>
+                                <th class="jlc-money">Amount Off</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($discountLog as $order)
+                                @php $status = FinanceService::status($order); @endphp
+                                <tr>
+                                    <td>{{ str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT) }}</td>
+                                    <td class="whitespace-nowrap">{{ ($order->payment?->payment_date ?? $order->order_datetime)->format('M j, Y g:i A') }}</td>
+                                    <td>
+                                        {{ $order->discount_name ?? 'Discount' }}
+                                        @if ($order->discount_percentage !== null)
+                                            ({{ rtrim(rtrim(number_format((float) $order->discount_percentage, 2), '0'), '.') }}%)
+                                        @endif
+                                    </td>
+                                    <td>{{ $order->processedBy?->name ?? '—' }}</td>
+                                    <td>
+                                        <span @class(['jlc-status', 'is-active' => $status === 'Completed', 'is-waiting' => $status === 'Pending'])>
+                                            {{ $status }}
+                                        </span>
+                                    </td>
+                                    <td class="jlc-money">&#8369; {{ number_format($order->discount_amount, 2) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="jlc-table-empty">No discounts given.</td></tr>
+                            @endforelse
+
+                            @for ($i = max($discountLog->count(), 1); $i < $discountLog->perPage(); $i++)
+                                <tr><td colspan="6"></td></tr>
+                            @endfor
+                        </tbody>
+                    </table>
+                </div>
+
+                <x-dashboard.pager :paginator="$discountLog">
+                    <span class="jlc-pages">
+                        @foreach ($discountLog->linkCollection()->slice(1, -1) as $link)
+                            @if ($link['url'])
+                                <a href="{{ $link['url'] }}" @class(['is-current' => $link['active']])>{{ $link['label'] }}</a>
+                            @else
+                                <span>&hellip;</span>
+                            @endif
+                        @endforeach
+                    </span>
+                </x-dashboard.pager>
+            </section>
+
             {{-- Daily Sales Log --}}
             <section class="jlc-table-card">
                 <header>

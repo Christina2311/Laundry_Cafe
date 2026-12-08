@@ -74,6 +74,40 @@
                         </tbody>
                     </table>
 
+                    <h2>Discount Log</h2>
+                    <table class="report discounts">
+                        <colgroup>
+                            <col class="col-order">
+                            <col class="col-date">
+                            <col class="col-discount">
+                            <col class="col-by">
+                            <col class="col-status">
+                            <col class="col-total">
+                        </colgroup>
+                        <thead>
+                            <tr><th>Order #</th><th>Date</th><th>Discount</th><th>Applied By</th><th>Status</th><th class="money">Amount Off</th></tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($discountLog as $order)
+                                <tr>
+                                    <td>{{ str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT) }}</td>
+                                    <td>{{ ($order->payment?->payment_date ?? $order->order_datetime)->format('M j, Y g:i A') }}</td>
+                                    <td>
+                                        {{ $order->discount_name ?? 'Discount' }}
+                                        @if ($order->discount_percentage !== null)
+                                            ({{ rtrim(rtrim(number_format((float) $order->discount_percentage, 2), '0'), '.') }}%)
+                                        @endif
+                                    </td>
+                                    <td>{{ $order->processedBy?->name ?? '—' }}</td>
+                                    <td>{{ FinanceService::status($order) }}</td>
+                                    <td class="money">{{ $money($order->discount_amount) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6">No discounts given.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+
                     <h2>Daily Sales Log</h2>
                     <table class="report sales">
                         <colgroup>

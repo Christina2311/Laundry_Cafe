@@ -11,7 +11,7 @@ use Throwable;
 
 class PosController extends Controller
 {
-    public function index(POSService $pos): View
+    public function index(PosService $pos): View
     {
         return view('pos.index', [
             'products' => $pos->products(),
