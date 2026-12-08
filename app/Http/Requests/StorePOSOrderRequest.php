@@ -13,7 +13,7 @@ class StorePosOrderRequest extends FormRequest
 
         return $user
             && $user->isActive()
-            && ($user->isOwner() || $user->isCashier() || $user->isStaff());
+            && ($user->isOwner() || $user->isStaff());
     }
 
     public function rules(): array

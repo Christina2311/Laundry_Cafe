@@ -62,6 +62,16 @@
                     </div>
 
                     <div class="jlc-settings-field">
+                        <label class="jlc-settings-label" for="profile_current_password">Current Password</label>
+                        <input id="profile_current_password" class="jlc-settings-input" type="password"
+                            name="current_password" autocomplete="current-password"
+                            placeholder="Only needed when you change your email">
+                        @error('current_password')
+                            <div class="jlc-settings-error">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="jlc-settings-field">
                         <label class="jlc-settings-label">Position</label>
                         <input class="jlc-settings-input is-disabled" type="text"
                             value="{{ auth()->user()->role?->role_name }}" readonly>

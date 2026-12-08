@@ -13,7 +13,7 @@ class CollectLaundryPaymentRequest extends FormRequest
 
         return $user
             && $user->isActive()
-            && ($user->isOwner() || $user->isCashier() || $user->isStaff());
+            && ($user->isOwner() || $user->isStaff());
     }
 
     /** Same payment rules as the Point of Sale cart. */
