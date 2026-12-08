@@ -1086,7 +1086,7 @@ try {
         ->whereHas('role', function ($query) {
             $query->whereIn(
                 'role_name',
-                ['Cashier', 'Staff']
+                ['Staff']
             );
         })
         ->first();
@@ -1094,17 +1094,17 @@ try {
     if (!$nonOwner) {
 
         $role = DB::table('roles')
-            ->where('role_name', 'Cashier')
+            ->where('role_name', 'Staff')
             ->first();
 
         if (!$role) {
             throw new RuntimeException(
-                'Cashier role is required for authorization testing.'
+                'Staff role is required for authorization testing.'
             );
         }
 
         $nonOwner = new User([
-            'name' => 'Temporary Purchase Test Cashier',
+            'name' => 'Temporary Purchase Test Staff',
             'email' => uniqid('purchase-test-')
                 . '@example.test',
             'password' => bcrypt('TemporaryTest123'),

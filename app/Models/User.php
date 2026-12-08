@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 class User extends Authenticatable
 {
@@ -95,6 +96,26 @@ class User extends Authenticatable
         );
     }
 
+    /**
+     * Signs the user out of every other device. Works with the database
+     * session driver this system uses. Pass the current session id to keep it.
+     */
+    public function endOtherSessions(?string $keepSessionId = null): void
+    {
+        if (config('session.driver') !== 'database') {
+            return;
+        }
+
+        $query = DB::table(config('session.table', 'sessions'))
+            ->where('user_id', $this->getKey());
+
+        if ($keepSessionId) {
+            $query->where('id', '!=', $keepSessionId);
+        }
+
+        $query->delete();
+    }
+
     public function hasRole(string $role): bool
     {
         return $this->role?->role_name === $role;
@@ -103,11 +124,6 @@ class User extends Authenticatable
     public function isOwner(): bool
     {
         return $this->hasRole('Owner');
-    }
-
-    public function isCashier(): bool
-    {
-        return $this->hasRole('Cashier');
     }
 
     public function isStaff(): bool

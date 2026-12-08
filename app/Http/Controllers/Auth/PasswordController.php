@@ -24,6 +24,9 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        // A leaked password must not keep older sessions alive.
+        $request->user()->endOtherSessions($request->session()->getId());
+
         return back()->with('status', 'password-updated');
     }
 }

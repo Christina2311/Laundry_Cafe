@@ -87,7 +87,7 @@ $isSelf = $isEditing && auth()->id() === $user->id;
         </p>
         @else
         <p class="mt-1 text-sm text-gray-500">
-            At least 8 characters with letters and numbers.
+            At least 10 characters with upper and lower case letters and numbers.
         </p>
         @endif
 

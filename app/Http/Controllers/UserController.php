@@ -137,11 +137,20 @@ class UserController extends Controller
             $user->role_id = $validated['role_id'];
 
             // Only update the password when provided.
-            if (!empty($validated['password'])) {
+            $passwordChanged = !empty($validated['password']);
+
+            if ($passwordChanged) {
                 $user->password = $validated['password'];
             }
 
             $user->save();
+
+            // A new password or a changed role takes effect on every device.
+            if ($passwordChanged || $roleChanged) {
+                $user->endOtherSessions(
+                    $request->user()->id === $user->id ? $request->session()->getId() : null
+                );
+            }
         });
 
         return redirect()
@@ -201,6 +210,10 @@ class UserController extends Controller
 
             $user->is_active = $isActive;
             $user->save();
+
+            if (!$isActive) {
+                $user->endOtherSessions();
+            }
         });
 
         return redirect()

@@ -57,7 +57,7 @@ class LoginRequest extends FormRequest
 
         if (!$user->role || !in_array(
             $user->role->role_name,
-            ['Owner', 'Cashier', 'Staff'],
+            ['Owner', 'Staff'],
             true
         )) {
             Auth::logout();

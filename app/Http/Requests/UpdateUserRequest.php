@@ -31,14 +31,14 @@ class UpdateUserRequest extends FormRequest
             'password' => [
                 'nullable',
                 'confirmed',
-                Password::min(8)->letters()->numbers(),
+                Password::defaults(),
             ],
 
             'role_id' => [
                 'required',
                 'integer',
                 Rule::exists('roles', 'role_id')
-                    ->whereIn('role_name', ['Owner', 'Cashier', 'Staff']),
+                    ->whereIn('role_name', ['Owner', 'Staff']),
             ],
         ];
     }

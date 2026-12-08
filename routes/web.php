@@ -33,7 +33,7 @@ Route::get('/', function () {
 Route::middleware([
     'auth',
     'active',
-    'role:Owner,Cashier,Staff',
+    'role:Owner,Staff',
 ])->group(function () {
 
     // Settings
@@ -46,7 +46,7 @@ Route::middleware([
     })->name('home');
 
     // Point of Sale (Owner and Staff)
-    Route::middleware('role:Owner,Cashier,Staff')->prefix('pos')->name('pos.')->group(function () {
+    Route::middleware('role:Owner,Staff')->prefix('pos')->name('pos.')->group(function () {
 
         Route::get('/', [PosController::class, 'index'])
             ->name('index');
@@ -56,7 +56,7 @@ Route::middleware([
     });
 
     // Laundry orders: collect Pay Later payments and update the status (Owner and Staff)
-    Route::middleware('role:Owner,Cashier,Staff')->prefix('laundry')->name('laundry.')->group(function () {
+    Route::middleware('role:Owner,Staff')->prefix('laundry')->name('laundry.')->group(function () {
 
         Route::get('/', [LaundryOrderController::class, 'index'])
             ->name('index');
