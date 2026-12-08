@@ -16,6 +16,8 @@ class Order extends Model
     protected $fillable = [
         'processed_by',
         'discount_id',
+        'discount_name',
+        'discount_percentage',
         'order_type',
         'order_datetime',
         'order_status',
@@ -29,6 +31,7 @@ class Order extends Model
     {
         return [
             'order_datetime' => 'datetime',
+            'discount_percentage' => 'decimal:2',
             'subtotal' => 'decimal:2',
             'discount_amount' => 'decimal:2',
             'total_amount' => 'decimal:2',

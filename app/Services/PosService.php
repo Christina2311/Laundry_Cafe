@@ -196,6 +196,9 @@ class PosService
             $order = Order::create([
                 'processed_by' => $user->id,
                 'discount_id' => $discount?->discount_id,
+                // Kept on the order so the discount log never changes after the sale.
+                'discount_name' => $discount?->discount_name,
+                'discount_percentage' => $discount?->discount_percentage,
                 'order_type' => $hasCafe ? $data['order_type'] : null,
                 'order_datetime' => $now,
                 // An unpaid laundry order stays pending until payment is collected.

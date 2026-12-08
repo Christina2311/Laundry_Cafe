@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => \App\Http\Middleware\ActiveAccountMiddleware::class,
         ]);
 
+        $middleware->appendToGroup('web', \App\Http\Middleware\SecurityHeaders::class);
+
         // A signed-in user who opens the login page goes to their own start page.
         $middleware->redirectUsersTo('/home');
     })

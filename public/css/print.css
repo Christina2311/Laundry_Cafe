@@ -58,6 +58,13 @@ h2 { display: flex; justify-content: space-between; margin: 18px 0 6px; font-siz
 .expenses .col-source { width: 21%; }
 .expenses .col-amount { width: 14%; }
 
+.discounts .col-order { width: 9%; }
+.discounts .col-date { width: 17%; }
+.discounts .col-discount { width: 24%; }
+.discounts .col-by { width: 22%; }
+.discounts .col-status { width: 13%; }
+.discounts .col-total { width: 15%; }
+
 .sales .col-order { width: 8%; }
 .sales .col-date { width: 13%; }
 .sales .col-items { width: 30%; }

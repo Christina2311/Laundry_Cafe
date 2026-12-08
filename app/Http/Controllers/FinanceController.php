@@ -29,6 +29,10 @@ class FinanceController extends Controller
                 ->paginate(FinanceService::ROWS, ['*'], 'sales_page')
                 ->onEachSide(1)
                 ->withQueryString(),
+            'discountLog' => $finance->discounts($filters)
+                ->paginate(FinanceService::ROWS, ['*'], 'discounts_page')
+                ->onEachSide(1)
+                ->withQueryString(),
         ])->withErrors($errors);
     }
 
@@ -46,6 +50,7 @@ class FinanceController extends Controller
             'expenses' => $expenses,
             'expenseTotal' => (float) $expenses->sum('amount'),
             'sales' => $finance->sales($filters)->get(),
+            'discountLog' => $finance->discounts($filters)->get(),
         ]);
     }
 

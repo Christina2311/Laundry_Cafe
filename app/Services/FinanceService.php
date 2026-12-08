@@ -138,6 +138,25 @@ class FinanceService
             ->orderByDesc('orders.order_id');
     }
 
+    /**
+     * Discount log: every order that was given a discount, with who rang it up.
+     * Uses the same date filters as the sales log.
+     */
+    public function discounts(array $filters): EloquentBuilder
+    {
+        $query = Order::query()
+            ->select('orders.*')
+            ->leftJoin('payments', 'payments.order_id', '=', 'orders.order_id')
+            ->with(['payment.refunds', 'processedBy'])
+            ->where('orders.discount_amount', '>', 0);
+
+        $this->period($query, DB::raw(self::SALE_DATE), $filters);
+
+        return $query
+            ->orderByRaw(self::SALE_DATE . ' DESC')
+            ->orderByDesc('orders.order_id');
+    }
+
     /** The label shown in the Status column. */
     public static function status(Order $order): string
     {
