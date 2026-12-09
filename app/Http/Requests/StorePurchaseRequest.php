@@ -35,6 +35,12 @@ class StorePurchaseRequest extends FormRequest
                 'max:150',
             ],
 
+            'receipt_number' => [
+                'nullable',
+                'string',
+                'max:50',
+            ],
+
             'purchase_date' => [
                 'required',
                 'date',

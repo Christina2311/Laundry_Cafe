@@ -190,7 +190,7 @@
             </div>
 
             <div class="mt-6">
-                {{ $menuItems->links() }}
+                <x-list-pager :paginator="$menuItems" />
             </div>
         </div>
     </div>

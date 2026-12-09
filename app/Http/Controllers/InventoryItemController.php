@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\BudgetService;
 use App\Services\DashboardService;
 use App\Http\Requests\StoreInventoryItemRequest;
 use App\Http\Requests\UpdateInventoryItemRequest;
@@ -14,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 class InventoryItemController extends Controller
 {
+    public function __construct(private BudgetService $budgetService) {}
+
     public function index(Request $request)
     {
         $request->validate([
@@ -23,6 +26,7 @@ class InventoryItemController extends Controller
                 'integer',
                 'exists:inventory_categories,category_id',
             ],
+            'area' => ['nullable', 'in:cafe,laundry'],
             'status' => ['nullable', 'in:0,1'],
             'stock' => ['nullable', 'in:low,available'],
         ]);
@@ -44,6 +48,14 @@ class InventoryItemController extends Controller
             $query->where(
                 'category_id',
                 $request->input('category_id')
+            );
+        }
+
+        // Filter by area (taken from the item's category).
+        if ($request->filled('area')) {
+            $query->whereHas(
+                'category',
+                fn ($category) => $category->where('area', $request->input('area'))
             );
         }
 
@@ -80,13 +92,15 @@ class InventoryItemController extends Controller
                 'title' => 'Inventory Items',
                 'applied' => [
                     'Search' => $request->input('search'),
+                    'Area' => ['cafe' => 'Cafe', 'laundry' => 'Laundry'][$request->input('area')] ?? null,
                     'Category' => InventoryCategory::find($request->input('category_id'))?->category_name,
                     'Status' => ['1' => 'Active', '0' => 'Inactive'][$request->input('status')] ?? null,
                     'Stock level' => ['low' => 'Low Stock', 'available' => 'Above Reorder Level'][$request->input('stock')] ?? null,
                 ],
-                'columns' => ['Item Name', 'Category', 'Current Stock', 'Reorder Level', 'Stock Level', 'Status'],
+                'columns' => ['Item Name', 'Area', 'Category', 'Current Stock', 'Reorder Level', 'Stock Level', 'Status'],
                 'rows' => $query->orderBy('item_name')->get()->map(fn ($item) => [
                     $item->item_name,
+                    ucfirst($item->category->area),
                     $item->category->category_name,
                     $quantity($item->current_stock, $item),
                     $quantity($item->reorder_level, $item),
@@ -104,9 +118,25 @@ class InventoryItemController extends Controller
         $categories = InventoryCategory::orderBy('category_name')
             ->get();
 
+        // Count cards: active records only. Out of Stock is 0 or below,
+        // Low Stock is above 0 and at or below the reorder level.
+        $active = InventoryItem::where('is_active', true);
+
+        $counts = [
+            'total' => (clone $active)->count(),
+            'low' => (clone $active)
+                ->where('current_stock', '>', 0)
+                ->whereColumn('current_stock', '<=', 'reorder_level')
+                ->count(),
+            'out' => (clone $active)->where('current_stock', '<=', 0)->count(),
+            'categories' => InventoryCategory::count(),
+        ];
+
+        $budgets = $this->budgetService->summary();
+
         return view(
             'inventory.items.index',
-            compact('items', 'categories')
+            compact('items', 'categories', 'counts', 'budgets')
         );
     }
 

@@ -1,15 +1,12 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">
-            Purchase Management
-        </h2>
+        <h1>Purchase Management</h1>
+        <p>Manage inventory purchases and receiving.</p>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-
-            <div class="bg-white shadow-sm rounded-lg p-6">
+    <div class="jlc-page">
+        <div class="jlc-surface">
 
                 @include('purchases._navigation')
 
@@ -105,7 +102,7 @@
                                 id="search"
                                 name="search"
                                 class="mt-1 block w-full"
-                                placeholder="Search ID or source..."
+                                placeholder="Search ID, receipt or source..."
                                 :value="$filters['search'] ?? ''" />
                         </div>
 
@@ -211,6 +208,7 @@
                         <thead class="bg-gray-50 text-left">
                             <tr>
                                 <th class="p-3">Purchase ID</th>
+                                <th class="p-3">Receipt No.</th>
                                 <th class="p-3">Date</th>
                                 <th class="p-3">Source</th>
                                 <th class="p-3">Items</th>
@@ -228,6 +226,10 @@
 
                                 <td class="p-3 font-medium">
                                     #{{ $purchase->purchase_id }}
+                                </td>
+
+                                <td class="p-3">
+                                    {{ $purchase->receipt_number ?? '—' }}
                                 </td>
 
                                 <td class="p-3 whitespace-nowrap">
@@ -254,11 +256,11 @@
 
                                 <td class="p-3">
 
-                                    <span @class([ 'px-2 py-1 rounded-full text-xs font-medium' , 'bg-yellow-100 text-yellow-700'=>
+                                    <span @class([ 'text-sm font-semibold' , 'text-yellow-700'=>
                                         $purchase->purchase_status === 'pending',
-                                        'bg-green-100 text-green-700' =>
+                                        'text-green-700' =>
                                         $purchase->purchase_status === 'received',
-                                        'bg-red-100 text-red-700' =>
+                                        'text-red-700' =>
                                         $purchase->purchase_status === 'cancelled',
                                         ])>
                                         {{ ucfirst($purchase->purchase_status) }}
@@ -289,7 +291,7 @@
                             @empty
 
                             <tr>
-                                <td colspan="7"
+                                <td colspan="8"
                                     class="p-8 text-center text-gray-500">
                                     No purchase records found.
                                 </td>
@@ -304,11 +306,8 @@
                 </div>
 
                 <div class="mt-6">
-                    {{ $purchases->links() }}
+                    <x-list-pager :paginator="$purchases" />
                 </div>
-
-            </div>
-
         </div>
     </div>
 

@@ -21,6 +21,8 @@ isset($purchase)
     x-data="{
         sourceType: @js(old('source_type', $purchase->source_type ?? 'supplier')),
         itemMap: @js($itemMap),
+        budgets: @js($budgets),
+        purchaseDate: @js(old('purchase_date', isset($purchase) ? $purchase->purchase_date->format('Y-m-d\TH:i') : now()->format('Y-m-d\TH:i'))),
         rows: @js(array_values($initialItems)).map((row, index) => ({
             ...row,
             key: index
@@ -72,6 +74,56 @@ isset($purchase)
             return this.rows.reduce(
                 (total, row) => total + this.lineTotal(row), 0
             );
+        },
+
+        areaOf(row) {
+            return this.itemMap[row.inventory_item_id]?.area ?? '';
+        },
+
+        areaTotal(area) {
+            return this.rows
+                .filter(row => this.areaOf(row) === area)
+                .reduce((total, row) => total + this.lineTotal(row), 0);
+        },
+
+        // Budget periods only count the current week or month, so the
+        // warning shows when this purchase falls in the current period.
+        inCurrentPeriod() {
+            const date = new Date(this.purchaseDate);
+            const now = new Date();
+
+            if (isNaN(date)) return false;
+
+            return { weekly: this.sameWeek(date, now), monthly: this.sameMonth(date, now) };
+        },
+
+        sameMonth(a, b) {
+            return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+        },
+
+        sameWeek(a, b) {
+            const monday = d => {
+                const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+                return x.getTime();
+            };
+            return monday(a) === monday(b);
+        },
+
+        warnings() {
+            const current = this.inCurrentPeriod();
+            if (!current) return [];
+
+            return Object.entries(this.budgets).flatMap(([area, budget]) => {
+                const spend = this.areaTotal(area);
+                if (!budget.is_set || spend <= 0 || !current[budget.period]) return [];
+
+                const over = spend - budget.left;
+                if (over <= 0) return [];
+
+                return [budget.label + ' budget: if received, this purchase puts you '
+                    + this.money(over) + ' over the ' + budget.period + ' budget. You can still save it.'];
+            });
         },
 
         money(amount) {
@@ -154,6 +206,18 @@ isset($purchase)
         </div>
 
         <div>
+            <x-input-label for="receipt_number" value="Receipt / Invoice No. (Optional)" />
+
+            <x-text-input
+                id="receipt_number"
+                name="receipt_number"
+                type="text"
+                maxlength="50"
+                :value="old('receipt_number', $purchase->receipt_number ?? '')"
+                class="mt-1 block w-full" />
+        </div>
+
+        <div>
             <x-input-label for="purchase_date" value="Purchase Date" />
 
             <x-text-input
@@ -166,6 +230,7 @@ isset($purchase)
                         ? $purchase->purchase_date->format('Y-m-d\TH:i')
                         : now()->format('Y-m-d\TH:i')
                 )"
+                x-model="purchaseDate"
                 class="mt-1 block w-full"
                 required />
         </div>
@@ -196,6 +261,7 @@ isset($purchase)
                 <thead class="bg-gray-50 text-left">
                     <tr>
                         <th class="p-3">Inventory Item</th>
+                        <th class="p-3">Area</th>
                         <th class="p-3">Quantity</th>
                         <th class="p-3">Unit</th>
                         <th class="p-3">Base Quantity</th>
@@ -226,6 +292,15 @@ isset($purchase)
                                     </option>
                                     @endforeach
                                 </select>
+                            </td>
+
+                            <td class="p-2 whitespace-nowrap">
+                                <span x-show="areaOf(row)" x-cloak
+                                    x-text="areaOf(row) === 'cafe' ? 'Cafe' : 'Laundry'"
+                                    class="text-sm font-semibold"
+                                    :class="areaOf(row) === 'cafe'
+                                        ? 'text-[#19374b]'
+                                        : 'text-[#9b3a20]'"></span>
                             </td>
 
                             <td class="p-2">
@@ -303,6 +378,12 @@ isset($purchase)
         </div>
 
     </div>
+
+    {{-- Over-budget warning (never blocks saving) --}}
+    <template x-for="message in warnings()" :key="message">
+        <div class="rounded-md bg-yellow-100 p-3 text-sm font-semibold text-yellow-800"
+            x-text="'⚠ ' + message"></div>
+    </template>
 
     {{-- Total --}}
     <div class="flex justify-end border-t pt-6">

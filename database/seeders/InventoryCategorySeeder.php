@@ -44,10 +44,15 @@ class InventoryCategorySeeder extends Seeder
             ],
         ];
 
+        $laundry = ['Laundry Supplies', 'Laundry Packaging', 'Cleaning Supplies'];
+
         foreach ($categories as $category) {
             InventoryCategory::firstOrCreate(
                 ['category_name' => $category['category_name']],
-                ['description' => $category['description']]
+                [
+                    'description' => $category['description'],
+                    'area' => in_array($category['category_name'], $laundry, true) ? 'laundry' : 'cafe',
+                ]
             );
         }
     }

@@ -185,7 +185,7 @@
             </div>
 
             <div class="mt-6">
-                {{ $services->links() }}
+                <x-list-pager :paginator="$services" />
             </div>
         </div>
     </div>

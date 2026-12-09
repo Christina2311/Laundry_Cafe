@@ -178,7 +178,7 @@
                     </div>
 
                     <div class="mt-6">
-                        {{ $options->links() }}
+                        <x-list-pager :paginator="$options" />
                     </div>
 
                 </div>

@@ -17,6 +17,7 @@ class Purchase extends Model
         'recorded_by',
         'source_type',
         'source_name',
+        'receipt_number',
         'purchase_date',
         'purchase_status',
         'total_amount',
