@@ -34,12 +34,21 @@
             </div>
             @endif
 
+            @include('inventory.items._budgets')
+
             {{-- Search and Filters --}}
             <form method="GET"
                 action="{{ route('inventory.items.index') }}"
                 class="mb-6 flex flex-wrap items-center gap-3">
 
                 <x-search-input placeholder="Search inventory..." />
+
+                <select name="area" aria-label="Areas"
+                    class="rounded-md border-gray-300">
+                    <option value="">All Areas</option>
+                    <option value="cafe" @selected(request('area')==='cafe' )>Cafe</option>
+                    <option value="laundry" @selected(request('area')==='laundry' )>Laundry</option>
+                </select>
 
                 <select name="category_id" aria-label="Categories"
                     class="rounded-md border-gray-300">
@@ -103,6 +112,7 @@
                     <thead class="bg-gray-100">
                         <tr>
                             <th class="p-3">Item Name</th>
+                            <th class="p-3">Area</th>
                             <th class="p-3">Category</th>
                             <th class="p-3">Current Stock</th>
                             <th class="p-3">Reorder Level</th>
@@ -120,6 +130,16 @@
 
                             <td class="p-3 font-medium">
                                 {{ $item->item_name }}
+                            </td>
+
+                            <td class="p-3">
+                                <span @class([
+                                    'text-sm font-semibold',
+                                    'text-[#19374b]' => $item->category->area === 'cafe',
+                                    'text-[#9b3a20]' => $item->category->area === 'laundry',
+                                ])>
+                                    {{ ucfirst($item->category->area) }}
+                                </span>
                             </td>
 
                             <td class="p-3">
@@ -206,7 +226,7 @@
                         @empty
 
                         <tr>
-                            <td colspan="7"
+                            <td colspan="8"
                                 class="p-6 text-center text-gray-500">
                                 No inventory items found.
                             </td>
@@ -221,7 +241,7 @@
             </div>
 
             <div class="mt-6">
-                {{ $items->links() }}
+                <x-list-pager :paginator="$items" />
             </div>
         </div>
     </div>

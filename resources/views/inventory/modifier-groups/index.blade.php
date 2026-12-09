@@ -166,7 +166,7 @@
             </div>
 
             <div class="mt-6">
-                {{ $groups->links() }}
+                <x-list-pager :paginator="$groups" />
             </div>
         </div>
     </div>

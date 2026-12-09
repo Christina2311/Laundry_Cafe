@@ -7,6 +7,7 @@ use App\Models\Supplier;
 use App\Models\InventoryItem;
 use App\Http\Requests\StorePurchaseRequest;
 use App\Http\Requests\UpdatePurchaseRequest;
+use App\Services\BudgetService;
 use App\Services\PurchaseCalculationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,8 @@ class PurchaseController extends Controller
     public function __construct(
         private PurchaseCalculationService $calculationService,
         private PurchaseReceivingService $receivingService,
-        private PurchaseCancellationService $cancellationService
+        private PurchaseCancellationService $cancellationService,
+        private BudgetService $budgetService
     ) {}
 
     public function index(Request $request): View
@@ -49,6 +51,10 @@ class PurchaseController extends Controller
                 $query->where(function ($query) use ($search) {
                     $query->where(
                         'source_name',
+                        'like',
+                        "%{$search}%"
+                    )->orWhere(
+                        'receipt_number',
                         'like',
                         "%{$search}%"
                     )->orWhereHas(
@@ -165,6 +171,8 @@ class PurchaseController extends Controller
 
                 'source_name' => $data['source_name'] ?? null,
 
+                'receipt_number' => $data['receipt_number'] ?? null,
+
                 'purchase_date' => $data['purchase_date'],
 
                 'purchase_status' => 'pending',
@@ -248,6 +256,8 @@ class PurchaseController extends Controller
 
                 'source_name' => $data['source_name'] ?? null,
 
+                'receipt_number' => $data['receipt_number'] ?? null,
+
                 'purchase_date' => $data['purchase_date'],
 
                 'total_amount' => $calculation['total_amount'],
@@ -274,12 +284,18 @@ class PurchaseController extends Controller
             recordedBy: $request->user()->id
         );
 
+        $message = 'Purchase received successfully. Inventory stock has been updated.';
+
+        foreach ($this->budgetService->summary() as $budget) {
+            if ($budget['is_over']) {
+                $message .= ' Warning: the ' . $budget['label'] . ' budget is over by ₱'
+                    . number_format(abs($budget['left']), 2) . '.';
+            }
+        }
+
         return redirect()
             ->route('purchases.show', $purchase)
-            ->with(
-                'success',
-                'Purchase received successfully. Inventory stock has been updated.'
-            );
+            ->with('success', $message);
     }
 
     public function cancel(
@@ -343,6 +359,7 @@ class PurchaseController extends Controller
 
         $inventoryItems = InventoryItem::where('is_active', true)
             ->with([
+                'category',
                 'baseUnit',
                 'unitConversions.fromUnit',
             ])
@@ -381,15 +398,27 @@ class PurchaseController extends Controller
 
             $itemMap[(string) $item->inventory_item_id] = [
                 'name' => $item->item_name,
+                'area' => $item->category->area,
                 'base_unit' => $item->baseUnit->abbreviation,
                 'units' => $units,
             ];
         }
 
+        // Budget room left per area for the current period (for the warning).
+        $budgets = collect($this->budgetService->summary())
+            ->map(fn ($budget) => [
+                'label' => $budget['label'],
+                'period' => $budget['period'],
+                'is_set' => $budget['is_set'],
+                'left' => $budget['left'],
+            ])
+            ->all();
+
         return compact(
             'suppliers',
             'inventoryItems',
-            'itemMap'
+            'itemMap',
+            'budgets'
         );
     }
 }

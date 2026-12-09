@@ -1,15 +1,12 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Purchase Management — Edit Supplier
-        </h2>
+        <h1>Purchase Management</h1>
+        <p>Update supplier details.</p>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-
-            <div class="bg-white shadow-sm sm:rounded-lg p-6">
+    <div class="jlc-page">
+        <div class="jlc-surface">
 
                 @include('purchases._navigation')
 
@@ -29,9 +26,6 @@
                     ])
 
                 </form>
-
-            </div>
-
         </div>
     </div>
 

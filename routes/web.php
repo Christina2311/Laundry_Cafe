@@ -145,6 +145,11 @@ Route::middleware([
             Route::get('/items/print', [InventoryItemController::class, 'index'])
                 ->name('items.print');
 
+            Route::patch('/budgets/{area}', [
+                \App\Http\Controllers\AreaBudgetController::class,
+                'update',
+            ])->whereIn('area', ['cafe', 'laundry'])->name('budgets.update');
+
             Route::patch('/items/{inventory_item}/status', [
                 InventoryItemController::class,
                 'updateStatus',

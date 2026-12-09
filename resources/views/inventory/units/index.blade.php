@@ -99,7 +99,7 @@
                 </div>
 
                 <div class="mt-6">
-                    {{ $units->links() }}
+                    <x-list-pager :paginator="$units" />
                 </div>
         </div>
     </div>

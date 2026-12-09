@@ -247,7 +247,7 @@
             </div>
 
             <div class="mt-6">
-                {{ $items->links() }}
+                <x-list-pager :paginator="$items" />
             </div>
 
             <div class="mt-6 rounded-md bg-blue-50 p-4 text-sm text-blue-700">

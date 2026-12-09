@@ -1,15 +1,12 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">
-            Purchase Details
-        </h2>
+        <h1>Purchase Management</h1>
+        <p>Review purchase details and stock movements.</p>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-
-            <div class="bg-white shadow-sm rounded-lg p-6">
+    <div class="jlc-page">
+        <div class="jlc-surface">
 
                 @include('purchases._navigation')
 
@@ -122,6 +119,16 @@
                             {{ $purchase->supplier?->supplier_name
                                 ?? $purchase->source_name
                                 ?? '—' }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-gray-500">
+                            Receipt / Invoice No.
+                        </p>
+
+                        <p>
+                            {{ $purchase->receipt_number ?? '—' }}
                         </p>
                     </div>
 
@@ -389,9 +396,6 @@
                     </a>
 
                 </div>
-
-            </div>
-
         </div>
     </div>
 

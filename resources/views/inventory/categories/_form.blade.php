@@ -27,6 +27,26 @@ $isEditing = isset($category);
 
     </div>
 
+    {{-- Area --}}
+    <div>
+
+        <x-input-label for="area" value="Area" />
+
+        <select id="area" name="area" required
+            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+            <option value="">Select Area</option>
+            <option value="cafe" @selected(old('area', $category->area ?? '') === 'cafe')>Cafe</option>
+            <option value="laundry" @selected(old('area', $category->area ?? '') === 'laundry')>Laundry</option>
+        </select>
+
+        <p class="mt-1 text-xs text-gray-500">
+            Items in this category use this area's budget.
+        </p>
+
+        <x-input-error :messages="$errors->get('area')" class="mt-2" />
+
+    </div>
+
     {{-- Description --}}
     <div>
 
