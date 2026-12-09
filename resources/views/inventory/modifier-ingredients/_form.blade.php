@@ -53,6 +53,7 @@ $ingredient->unit_id ?? ''
         <select
             id="inventory_item_id"
             name="inventory_item_id"
+            x-searchable
             x-model="itemId"
             @change="changeItem()"
             class="mt-1 block w-full rounded-md border-gray-300"

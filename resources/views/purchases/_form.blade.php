@@ -280,6 +280,7 @@ isset($purchase)
                             <td class="p-2">
                                 <select
                                     :name="`items[${index}][inventory_item_id]`"
+                                    x-searchable
                                     x-model="row.inventory_item_id"
                                     x-on:change="selectItem(row)"
                                     class="w-48 rounded-md border-gray-300 text-sm"
