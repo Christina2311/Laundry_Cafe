@@ -41,6 +41,7 @@
 
         <select
             name="inventory_item_id"
+            x-searchable
             x-model="inventoryItemId"
             @change="updateUnits()"
             class="mt-1 block w-full rounded-md border-gray-300"

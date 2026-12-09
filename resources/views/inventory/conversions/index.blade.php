@@ -36,7 +36,7 @@
 
                 <x-search-input placeholder="Search inventory item..." />
 
-                <select name="inventory_item_id" aria-label="Inventory Items"
+                <select x-searchable name="inventory_item_id" aria-label="Inventory Items"
                     class="rounded-md border-gray-300">
                     <option value="">All Inventory Items</option>
 

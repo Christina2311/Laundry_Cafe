@@ -132,6 +132,7 @@
                             <select
                                 id="inventory_item_id"
                                 name="inventory_item_id"
+                                x-searchable
                                 x-model="selectedItem"
                                 x-on:change="selectedUnit = String(units[0]?.id ?? '')"
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"

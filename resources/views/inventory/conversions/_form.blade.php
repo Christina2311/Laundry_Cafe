@@ -75,6 +75,7 @@ $unit->unit_id => $unit->abbreviation,
         <select
             id="inventory_item_id"
             name="inventory_item_id"
+            x-searchable
             x-model="itemId"
             class="mt-1 block w-full rounded-md border-gray-300"
             required>
