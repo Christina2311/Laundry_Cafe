@@ -32,7 +32,7 @@
                 <div class="jlc-login-subtitle">Log in to continue to the system</div>
 
                 @if (session('status'))
-                    <div class="jlc-login-error">{{ session('status') }}</div>
+                    <div class="jlc-login-notice">{{ session('status') }}</div>
                 @endif
 
                 {{-- Field errors (email/password) show inline under their field.

@@ -66,6 +66,8 @@
 .jlc-alert-warning { border-left-color: #b7791f; }
 .jlc-alert-error { border-left-color: var(--jlc-rust); }
 .jlc-alert button { align-self: flex-start; font-size: 20px; line-height: 1; }
+.jlc-alert .jlc-alert-action { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; line-height: normal; }
+.jlc-alert .jlc-alert-action img { width: 14px; height: 14px; }
 
 /* Dashboard */
 .jlc-dashboard { padding: 20px 28px; color: var(--jlc-text); }
@@ -439,6 +441,17 @@
     padding: 10px 12px;
     font-size: 14px;
     color: #791f1f;
+    margin-bottom: 16px;
+}
+
+.jlc-login-notice {
+    background: #eef3f6;
+    border: 1px solid #19374b;
+    border-left: 6px solid #19374b;
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: #142630;
     margin-bottom: 16px;
 }
 
