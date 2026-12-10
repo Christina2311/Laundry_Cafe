@@ -48,3 +48,19 @@ function something()
 {
     // ..
 }
+
+/**
+ * A user with the given role (Owner or Staff). Every account in this system
+ * needs a role and must be active to sign in.
+ */
+function makeUser(string $roleName, bool $active = true): \App\Models\User
+{
+    $role = \App\Models\Role::firstOrCreate(['role_name' => $roleName]);
+
+    $user = \App\Models\User::factory()->create();
+    $user->role_id = $role->role_id;
+    $user->is_active = $active;
+    $user->save();
+
+    return $user->fresh();
+}
