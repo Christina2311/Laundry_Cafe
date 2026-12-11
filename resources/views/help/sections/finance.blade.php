@@ -1,0 +1,9 @@
+<p><strong>The cards</strong> at the top show <strong>Total Revenue</strong>, <strong>Cash Sales</strong>, <strong>GCash Sales</strong> and <strong>Discounts Given</strong> for the period you pick.</p>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/43-finance.webp') }}" alt="The Finance Report" loading="lazy"><figcaption>The Finance Report</figcaption></figure>
+<h3>Picking a period</h3>
+<ol><li>Choose a <strong>Year</strong> and <strong>Month</strong>, or type a <strong>From</strong> and <strong>To</strong> date.</li><li>Choose a sales <strong>Status</strong> if needed: Completed (paid), Pending (Pay Later, not yet paid), Refunded or Rejected.</li><li>Tap <strong>Filter</strong>. <strong>Reset</strong> goes back to the default. If the dates do not make sense, a red <strong>Check your filters</strong> alert says why.</li></ol>
+<p><strong>Download PDF</strong> gives a printable copy of the report for the filters you set.</p>
+<h3>The three logs</h3>
+<div class="overflow-x-auto jlc-help-table"><table><thead><tr><th>Log</th><th>What it lists</th></tr></thead><tbody><tr><td>Expenses Report</td><td>Each received purchase: date, description, category, source and amount, with a total</td></tr><tr><td>Discount Log</td><td>Each Senior or PWD discount: order number, date, discount and percentage, who applied it, status and amount off</td></tr><tr><td>Daily Sales Log</td><td>Each order: number, date, items, payment method, discount, status and total</td></tr></tbody></table></div>
+<p>A sale counts in revenue only once it is paid. An expense counts only once its purchase is received. Pending and cancelled purchases are left out.</p>
+<p>Use the Discount Log to check how often discounts are given and by whom. If a number looks wrong, check the period and status filters first.</p>

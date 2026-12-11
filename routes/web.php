@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
@@ -39,6 +40,10 @@ Route::middleware([
     // Settings
     Route::get('/settings', [SettingsController::class, 'index'])
         ->name('settings.index');
+
+    // Help: the User Manual. Staff see only the parts they use.
+    Route::get('/help', [HelpController::class, 'index'])
+        ->name('help.index');
 
     // After login: the owner starts at the Dashboard, staff at Point of Sale.
     Route::get('/home', function () {

@@ -54,6 +54,14 @@ $initials = collect(preg_split('/\s+/', trim($user->name)))
             <img src="{{ asset('icons/icons_settings.png') }}" alt="">
             <span class="jlc-label">Settings</span>
         </a>
+
+        <a href="{{ Route::has('help.index') ? route('help.index') : '#' }}"
+            title="Help"
+            @class(['is-active'=> request()->routeIs('help.*')])
+            @if (! Route::has('help.index')) x-on:click.prevent="$dispatch('unavailable', 'Help')" @endif>
+            <img src="{{ asset('icons/icons_help.png') }}" alt="">
+            <span class="jlc-label">Help</span>
+        </a>
     </nav>
 
     <div class="jlc-user" x-data="{ open: false }" x-on:click.outside="open = false"
