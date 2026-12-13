@@ -33,6 +33,10 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
+        if ($request->input('redirect_to') === 'settings') {
+            return Redirect::to(route('settings.index') . '#profile')->with('status', 'profile-updated');
+        }
+
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
 }

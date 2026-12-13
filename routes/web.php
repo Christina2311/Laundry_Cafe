@@ -91,6 +91,24 @@ Route::middleware([
         Route::get('/finance/print', [FinanceController::class, 'print'])
             ->name('finance.print');
 
+        // Store & System Settings Modules (Owner only)
+        Route::prefix('settings')->name('settings.')->group(function () {
+            Route::post('/discounts', [SettingsController::class, 'storeDiscount'])
+                ->name('discounts.store');
+            Route::patch('/discounts/{discount}', [SettingsController::class, 'updateDiscount'])
+                ->name('discounts.update');
+            Route::patch('/discounts/{discount}/status', [SettingsController::class, 'toggleDiscountStatus'])
+                ->name('discounts.status');
+
+            Route::post('/expense-categories', [SettingsController::class, 'storeExpenseCategory'])
+                ->name('expense-categories.store');
+            Route::patch('/expense-categories/{expenseCategory}', [SettingsController::class, 'updateExpenseCategory'])
+                ->name('expense-categories.update');
+
+            Route::patch('/business', [SettingsController::class, 'updateBusiness'])
+                ->name('business.update');
+        });
+
         // User Management
         Route::resource('users', UserController::class)
             ->only(['index', 'create', 'store', 'edit', 'update']);

@@ -34,8 +34,16 @@
         <tbody>
             <tr>
                 <td class="sheet-body">
+                    @php
+                        $businessName = \App\Models\AppSetting::getValue('business_name', "Junior's Laundry Cafe");
+                        $businessPhone = \App\Models\AppSetting::getValue('business_phone', '');
+                        $businessAddress = \App\Models\AppSetting::getValue('business_address', '');
+                    @endphp
                     <header class="report-head">
-                        <h1>Junior&rsquo;s Laundry Cafe &mdash; Finance Report</h1>
+                        <h1>{{ $businessName }} &mdash; Finance Report</h1>
+                        @if ($businessAddress || $businessPhone)
+                            <p>{{ collect([$businessAddress, $businessPhone])->filter()->implode(' · ') }}</p>
+                        @endif
                         <p>{{ $applied ?: 'All records' }}</p>
                         <p>Generated {{ now()->format('F j, Y g:i A') }} by {{ auth()->user()->name }}</p>
                     </header>

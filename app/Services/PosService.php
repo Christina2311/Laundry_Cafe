@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AppSetting;
 use App\Models\Discount;
 use App\Models\InventoryItem;
 use App\Models\LaundryOrder;
@@ -76,6 +77,8 @@ class PosService
                         : 'Laundry service',
                     'category' => $isCafe ? $first->menuItem->category : 'Laundry',
                     'laundry' => !$isCafe,
+                    'counts_as_load' => !$isCafe && (bool) $first->counts_as_load,
+                    'counts_as_piece' => !$isCafe && (bool) $first->counts_as_piece,
                     ...($isCafe ? [] : $this->laundryGroup($first->item_name)),
                     'variants' => $group->map(fn (SellableItem $item) => [
                         'id' => $item->item_id,
@@ -425,7 +428,7 @@ class PosService
         $mode = $details['service_mode'] ?? null;
         $weight = $details['load_weight'] ?? null;
 
-        if (!$mode || !$weight) {
+        if (!$mode) {
             $this->fail('laundry', 'Complete the New Laundry form before placing the order.');
         }
 
@@ -440,20 +443,23 @@ class PosService
         }
 
         $main = $grouped->get($mode, collect());
-        $names = $main->map(fn ($line) => $line['item']->item_name)->values();
 
-        // Self service may pair a wash with its matching dry.
-        $isPair = $mode === 'self_service'
-            && $names->count() === 2
-            && $names[0] !== $names[1]
-            && str_replace('Wash', 'Dry', $names[0]) === str_replace('Wash', 'Dry', $names[1]);
-
-        if (($names->count() !== 1 && !$isPair) || $main->contains(fn ($line) => $line['quantity'] !== 1)) {
-            $this->fail('laundry', 'Choose one service type for the laundry load.');
+        if ($main->isEmpty()) {
+            $this->fail('laundry', 'Choose at least one service type for the laundry load.');
         }
 
-        if ($mode === 'self_service' && BigDecimal::of((string) $weight)->isGreaterThan(self::SELF_SERVICE_MAX_KG)) {
-            $this->fail('laundry.load_weight', 'Self service is limited to ' . self::SELF_SERVICE_MAX_KG . ' kg per load.');
+        $perLoadCount = (int) $main->filter(fn ($line) => (bool) $line['item']->counts_as_load)->sum('quantity');
+        $anyMainLoads = (int) $main->max('quantity');
+
+        if ($mode === 'self_service' && $weight !== null && $weight !== '') {
+            $maxKgPerLoad = (float) AppSetting::getValue('laundry_max_kg_per_load', self::SELF_SERVICE_MAX_KG);
+            $limitKg = $maxKgPerLoad > 0 ? $maxKgPerLoad : (float) self::SELF_SERVICE_MAX_KG;
+            $maxSelfKg = BigDecimal::of((string) max(1, $perLoadCount, $anyMainLoads))->multipliedBy((string) $limitKg);
+
+            if (BigDecimal::of((string) $weight)->isGreaterThan($maxSelfKg)) {
+                $displayLimit = rtrim(rtrim(number_format($limitKg, 2, '.', ''), '0'), '.');
+                $this->fail('laundry.load_weight', 'Self service is limited to ' . $displayLimit . ' kg per load.');
+            }
         }
 
         $tag = null;
@@ -467,7 +473,11 @@ class PosService
             }
         }
 
-        return ['service_mode' => $mode, 'basket_tag' => $tag, 'load_weight' => (string) $weight];
+        return [
+            'service_mode' => $mode,
+            'basket_tag' => $tag,
+            'load_weight' => ($weight !== null && $weight !== '') ? (string) $weight : null,
+        ];
     }
 
     /** Checks every cart line against the database and prices it. */

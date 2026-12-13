@@ -2,63 +2,60 @@
 $isEditing = isset($category);
 @endphp
 
-<div class="space-y-6">
+<div class="jlc-form-stack">
 
-    {{-- Category Name --}}
-    <div>
+    <div class="jlc-form-grid">
+        {{-- Category Name --}}
+        <div class="jlc-field is-full">
+            <label for="category_name" class="jlc-field-label">
+                <span>Category Name <span class="is-req">*</span></span>
+            </label>
 
-        <x-input-label
-            for="category_name"
-            value="Category Name" />
+            <input
+                id="category_name"
+                name="category_name"
+                type="text"
+                class="jlc-control"
+                value="{{ old('category_name', $category->category_name ?? '') }}"
+                maxlength="100"
+                placeholder="e.g. Beverage Ingredients"
+                required
+                autofocus>
 
-        <x-text-input
-            id="category_name"
-            name="category_name"
-            type="text"
-            class="mt-1 block w-full"
-            :value="old('category_name', $category->category_name ?? '')"
-            maxlength="100"
-            required
-            autofocus />
+            @error('category_name')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
+        </div>
 
-        <x-input-error
-            :messages="$errors->get('category_name')"
-            class="mt-2" />
+        {{-- Description --}}
+        <div class="jlc-field is-full">
+            <label for="description" class="jlc-field-label">
+                <span>Description</span>
+                <span class="jlc-field-hint">Optional</span>
+            </label>
 
-    </div>
+            <textarea
+                id="description"
+                name="description"
+                rows="4"
+                maxlength="1000"
+                placeholder="Brief summary of items grouped in this category..."
+                class="jlc-control">{{ old('description', $category->description ?? '') }}</textarea>
 
-    {{-- Description --}}
-    <div>
-
-        <x-input-label
-            for="description"
-            value="Description (Optional)" />
-
-        <textarea
-            id="description"
-            name="description"
-            rows="4"
-            maxlength="1000"
-            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">{{ old('description', $category->description ?? '') }}</textarea>
-
-        <x-input-error
-            :messages="$errors->get('description')"
-            class="mt-2" />
-
+            @error('description')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
+        </div>
     </div>
 
     {{-- Actions --}}
-    <div class="flex items-center gap-4">
-
-        <x-primary-button>
-            {{ $isEditing ? 'Save Changes' : 'Create Category' }}
-        </x-primary-button>
-
-        <a href="{{ route('inventory.categories.index') }}"
-            class="text-sm text-gray-600 hover:underline">
+    <div class="jlc-form-actions">
+        <a href="{{ route('inventory.categories.index') }}" class="jlc-btn-secondary">
             Cancel
         </a>
-
+        <button type="submit" class="jlc-btn-primary">
+            {{ $isEditing ? 'Save Changes' : 'Create Category' }}
+        </button>
     </div>
 
 </div>

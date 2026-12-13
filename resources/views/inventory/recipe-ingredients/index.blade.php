@@ -28,10 +28,9 @@
                 </div>
 
                 <a href="{{ route('inventory.recipes.index') }}"
-                    class="text-sm text-blue-600 hover:underline">
-
+                    class="jlc-back-link">
+                    <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
                     Back to Recipes
-
                 </a>
 
             </div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePosOrderRequest;
+use App\Models\AppSetting;
 use App\Services\PosService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
@@ -17,6 +18,7 @@ class PosController extends Controller
             'products' => $pos->products(),
             'discounts' => $pos->discounts(),
             'usedTags' => $pos->usedBasketTags(),
+            'maxLoadKg' => max(1, (float) AppSetting::getValue('laundry_max_kg_per_load', 8)),
         ]);
     }
 

@@ -1,35 +1,44 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">
-            Purchase Management — New Purchase
-        </h2>
+        <h1>New Purchase</h1>
+        <p>Record a new inventory purchase from a supplier or store.</p>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <div class="jlc-page">
+        <div class="jlc-surface">
+            @include('purchases._navigation')
 
-            <div class="bg-white shadow-sm rounded-lg p-6">
+            <div class="jlc-form-shell is-wide">
+                <div class="jlc-form-topbar">
+                    <a href="{{ route('purchases.index') }}" class="jlc-back-link">
+                        <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                        Back to Purchases
+                    </a>
+                    <span class="jlc-mode-badge is-create">New Purchase</span>
+                </div>
 
-                @include('purchases._navigation')
+                <div class="jlc-form-card">
+                    <div class="jlc-form-card-head">
+                        <div>
+                            <h2>Create Purchase Order</h2>
+                            <p>Select the purchase source, date, and add the purchased inventory items.</p>
+                        </div>
+                    </div>
 
-                <h3 class="text-lg font-semibold mb-6">
-                    New Purchase
-                </h3>
+                    <form method="POST"
+                        action="{{ route('purchases.store') }}"
+                        class="jlc-form-body">
 
-                <form method="POST"
-                    action="{{ route('purchases.store') }}">
+                        @csrf
 
-                    @csrf
+                        @include('purchases._form', [
+                        'buttonText' => 'Save Purchase',
+                        ])
 
-                    @include('purchases._form', [
-                    'buttonText' => 'Save Purchase',
-                    ])
-
-                </form>
-
+                    </form>
+                </div>
             </div>
-
         </div>
     </div>
 

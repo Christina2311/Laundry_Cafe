@@ -24,7 +24,7 @@ $unit->unit_id => $unit->abbreviation,
 ]);
 @endphp
 
-<div class="space-y-6"
+<div class="jlc-form-stack"
     x-data="{
         items: @js($itemData),
         units: @js($unitData),
@@ -57,195 +57,163 @@ $unit->unit_id => $unit->abbreviation,
         }
     }">
 
-    {{-- Inventory Item --}}
-    <div>
+    <div class="jlc-form-grid">
+        {{-- Inventory Item --}}
+        <div class="jlc-field is-full">
+            <label for="inventory_item_id" class="jlc-field-label">
+                <span>Inventory Item @unless($isEditing)<span class="is-req">*</span>@endunless</span>
+            </label>
 
-        <x-input-label
-            for="inventory_item_id"
-            value="Inventory Item" />
+            @if ($isEditing)
+            <div class="jlc-readonly">
+                <span>{{ $conversion->inventoryItem->item_name }}</span>
+                <span class="jlc-lock-pill">Locked</span>
+            </div>
+            @else
+            <select
+                id="inventory_item_id"
+                name="inventory_item_id"
+                x-model="itemId"
+                class="jlc-control"
+                required>
 
-        @if ($isEditing)
+                <option value="">Select Inventory Item</option>
 
-        <div class="mt-1 rounded-md border bg-gray-100 p-3">
-            {{ $conversion->inventoryItem->item_name }}
+                @foreach ($items as $item)
+                <option value="{{ $item->inventory_item_id }}">
+                    {{ $item->item_name }} ({{ $item->baseUnit->abbreviation }})
+                </option>
+                @endforeach
+
+            </select>
+            @endif
+
+            @error('inventory_item_id')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
         </div>
 
-        @else
+        {{-- Source Unit --}}
+        <div class="jlc-field">
+            <label for="from_unit_id" class="jlc-field-label">
+                <span>From Measurement Unit @unless($isEditing)<span class="is-req">*</span>@endunless</span>
+            </label>
 
-        <select
-            id="inventory_item_id"
-            name="inventory_item_id"
-            x-model="itemId"
-            class="mt-1 block w-full rounded-md border-gray-300"
-            required>
+            @if ($isEditing)
+            <div class="jlc-readonly">
+                <span>{{ $conversion->fromUnit->unit_name }} ({{ $conversion->fromUnit->abbreviation }})</span>
+                <span class="jlc-lock-pill">Locked</span>
+            </div>
+            @else
+            <select
+                id="from_unit_id"
+                name="from_unit_id"
+                x-model="fromUnitId"
+                class="jlc-control"
+                required>
 
-            <option value="">Select Inventory Item</option>
+                <option value="">Select Source Unit</option>
 
-            @foreach ($items as $item)
+                @foreach ($units as $unit)
+                <option value="{{ $unit->unit_id }}">
+                    {{ $unit->unit_name }} ({{ $unit->abbreviation }})
+                </option>
+                @endforeach
 
-            <option value="{{ $item->inventory_item_id }}">
-                {{ $item->item_name }}
-                ({{ $item->baseUnit->abbreviation }})
-            </option>
+            </select>
+            @endif
 
-            @endforeach
+            <p class="jlc-field-hint">
+                The unit used when purchasing or measuring the item.
+            </p>
 
-        </select>
+            @error('from_unit_id')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
 
-        @endif
-
-        <x-input-error
-            :messages="$errors->get('inventory_item_id')"
-            class="mt-2" />
-
-    </div>
-
-    {{-- Source Unit --}}
-    <div>
-
-        <x-input-label
-            for="from_unit_id"
-            value="From Measurement Unit" />
-
-        @if ($isEditing)
-
-        <div class="mt-1 rounded-md border bg-gray-100 p-3">
-            {{ $conversion->fromUnit->unit_name }}
-            ({{ $conversion->fromUnit->abbreviation }})
+            <p x-show="sameUnit" class="jlc-field-error">
+                The source unit cannot be the same as the base unit.
+            </p>
         </div>
 
-        @else
+        {{-- Destination Base Unit --}}
+        <div class="jlc-field">
+            <label class="jlc-field-label">Destination Base Unit</label>
 
-        <select
-            id="from_unit_id"
-            name="from_unit_id"
-            x-model="fromUnitId"
-            class="mt-1 block w-full rounded-md border-gray-300"
-            required>
+            <div class="jlc-readonly">
+                <span x-text="baseUnit || 'Select an inventory item first'"></span>
+                <span class="jlc-lock-pill">Auto</span>
+            </div>
 
-            <option value="">Select Source Unit</option>
-
-            @foreach ($units as $unit)
-
-            <option value="{{ $unit->unit_id }}">
-                {{ $unit->unit_name }}
-                ({{ $unit->abbreviation }})
-            </option>
-
-            @endforeach
-
-        </select>
-
-        @endif
-
-        <p class="mt-1 text-xs text-gray-500">
-            The unit used when purchasing or measuring the item.
-        </p>
-
-        <x-input-error
-            :messages="$errors->get('from_unit_id')"
-            class="mt-2" />
-
-        <p x-show="sameUnit"
-            class="mt-2 text-sm text-red-600">
-            The source unit cannot be the same as the base unit.
-        </p>
-
-    </div>
-
-    {{-- Destination Base Unit --}}
-    <div>
-
-        <x-input-label value="Destination Base Unit" />
-
-        <div class="mt-1 rounded-md border bg-gray-100 p-3">
-
-            <span x-text="baseUnit || 'Select an inventory item first'">
-            </span>
-
+            <p class="jlc-field-hint">
+                Automatically determined from the selected inventory item.
+            </p>
         </div>
 
-        <p class="mt-1 text-xs text-gray-500">
-            Automatically determined from the selected inventory item.
-        </p>
+        {{-- Conversion Factor --}}
+        <div class="jlc-field is-full">
+            <label for="conversion_factor" class="jlc-field-label">
+                <span>Conversion Factor <span class="is-req">*</span></span>
+            </label>
 
-    </div>
+            <input
+                id="conversion_factor"
+                name="conversion_factor"
+                type="number"
+                min="0.00000001"
+                max="9999999999.99999999"
+                step="0.00000001"
+                x-model="factor"
+                class="jlc-control"
+                placeholder="e.g. 5000"
+                required>
 
-    {{-- Conversion Factor --}}
-    <div>
+            <p class="jlc-field-hint">
+                The quantity of base units contained in one source unit.
+            </p>
 
-        <x-input-label
-            for="conversion_factor"
-            value="Conversion Factor" />
-
-        <x-text-input
-            id="conversion_factor"
-            name="conversion_factor"
-            type="number"
-            min="0.00000001"
-            max="9999999999.99999999"
-            step="0.00000001"
-            x-model="factor"
-            class="mt-1 block w-full"
-            placeholder="e.g. 5000"
-            required />
-
-        <p class="mt-1 text-xs text-gray-500">
-            The quantity of base units contained in one source unit.
-        </p>
-
-        <x-input-error
-            :messages="$errors->get('conversion_factor')"
-            class="mt-2" />
-
+            @error('conversion_factor')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
+        </div>
     </div>
 
     {{-- Live Conversion Preview --}}
-    <div class="rounded-md border border-blue-200 bg-blue-50 p-4">
+    <div class="jlc-info-box">
+        <svg viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        <div>
+            <p class="jlc-info-title">Conversion Preview</p>
 
-        <p class="text-sm font-semibold text-blue-800">
-            Conversion Preview
-        </p>
+            <div x-show="itemId && fromUnitId && Number(factor) > 0 && !sameUnit"
+                class="jlc-info-value">
+                1 <span x-text="sourceUnit"></span>
+                =
+                <span x-text="factor"></span>
+                <span x-text="baseUnit"></span>
+            </div>
 
-        <div x-show="itemId && fromUnitId && Number(factor) > 0 && !sameUnit"
-            class="mt-2 text-lg font-semibold text-blue-900">
+            <p x-show="!itemId || !fromUnitId || !(Number(factor) > 0) || sameUnit"
+                class="jlc-field-hint mt-1">
+                Complete the fields to preview the conversion.
+            </p>
 
-            1 <span x-text="sourceUnit"></span>
-            =
-            <span x-text="factor"></span>
-            <span x-text="baseUnit"></span>
-
+            <p class="jlc-field-hint mt-1">
+                Creating or editing a conversion does not increase or decrease inventory stock.
+            </p>
         </div>
-
-        <p x-show="!itemId || !fromUnitId || !(Number(factor) > 0) || sameUnit"
-            class="mt-2 text-sm text-blue-700">
-
-            Complete the fields to preview the conversion.
-
-        </p>
-
-        <p class="mt-2 text-xs text-blue-700">
-            Creating a conversion does not increase or decrease inventory stock.
-        </p>
-
     </div>
 
     {{-- Actions --}}
-    <div class="flex items-center gap-4">
-
-        <x-primary-button
-            x-bind:disabled="sameUnit"
-            class="disabled:opacity-50">
-
-            {{ $isEditing ? 'Save Changes' : 'Create Conversion' }}
-
-        </x-primary-button>
-
-        <a href="{{ route('inventory.conversions.index') }}"
-            class="text-sm text-gray-600 hover:underline">
+    <div class="jlc-form-actions">
+        <a href="{{ route('inventory.conversions.index') }}" class="jlc-btn-secondary">
             Cancel
         </a>
-
+        <button
+            type="submit"
+            x-bind:disabled="sameUnit"
+            class="jlc-btn-primary">
+            {{ $isEditing ? 'Save Changes' : 'Create Conversion' }}
+        </button>
     </div>
 
 </div>

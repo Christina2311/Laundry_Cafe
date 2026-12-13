@@ -6,34 +6,48 @@
     </x-slot>
 
     <div class="jlc-page">
-        <div class="jlc-surface jlc-surface-narrow">
-            @if ($menuItems->isEmpty())
+        <div class="jlc-surface">
+            @include('inventory._navigation')
 
-            <div class="rounded-md bg-yellow-50 p-4 text-sm text-yellow-700">
+            <div class="jlc-form-shell">
+                <div class="jlc-form-topbar">
+                    <a href="{{ route('inventory.sellable-items.index') }}" class="jlc-back-link">
+                        <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                        Back to Café Products
+                    </a>
+                    <span class="jlc-mode-badge is-create">New Café Product</span>
+                </div>
 
-                Create or activate a menu item first.
+                @if ($menuItems->isEmpty())
+                <div class="jlc-alert-warn">
+                    Create or activate a menu item first.
+                    <a href="{{ route('inventory.menu-items.index') }}" class="font-semibold underline ml-1">
+                        Manage Menu Items
+                    </a>
+                </div>
+                @else
+                <div class="jlc-form-card">
+                    <div class="jlc-form-card-head">
+                        <div>
+                            <h2>New Café Product</h2>
+                            <p>Link to a menu item and set its POS selling price.</p>
+                        </div>
+                    </div>
 
-                <a href="{{ route('inventory.menu-items.index') }}"
-                    class="font-semibold underline">
-                    Manage Menu Items
-                </a>
+                    <form method="POST"
+                        action="{{ route('inventory.sellable-items.store') }}"
+                        class="jlc-form-body">
 
+                        @csrf
+
+                        @include('inventory.sellable-items._form', [
+                        'buttonText' => 'Create Product',
+                        ])
+
+                    </form>
+                </div>
+                @endif
             </div>
-
-            @else
-
-            <form method="POST"
-                action="{{ route('inventory.sellable-items.store') }}">
-
-                @csrf
-
-                @include('inventory.sellable-items._form', [
-                'buttonText' => 'Create Product',
-                ])
-
-            </form>
-
-            @endif
         </div>
     </div>
 </x-app-layout>

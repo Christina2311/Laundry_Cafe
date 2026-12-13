@@ -63,21 +63,17 @@ class MenuItemController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $categories = MenuItem::query()
-            ->select('category')
-            ->distinct()
-            ->orderBy('category')
-            ->pluck('category');
-
         return view('inventory.menu-items.index', [
             'menuItems' => $menuItems,
-            'categories' => $categories,
+            'categories' => $this->distinctCategories(),
         ]);
     }
 
     public function create()
     {
-        return view('inventory.menu-items.create');
+        return view('inventory.menu-items.create', [
+            'categories' => $this->distinctCategories(),
+        ]);
     }
 
     public function store(StoreMenuItemRequest $request)
@@ -96,6 +92,7 @@ class MenuItemController extends Controller
     {
         return view('inventory.menu-items.edit', [
             'menuItem' => $menu_item,
+            'categories' => $this->distinctCategories(),
         ]);
     }
 
@@ -134,5 +131,16 @@ class MenuItemController extends Controller
         return redirect()
             ->route('inventory.menu-items.index')
             ->with('success', 'Menu item status updated successfully.');
+    }
+
+    private function distinctCategories()
+    {
+        return MenuItem::query()
+            ->select('category')
+            ->whereNotNull('category')
+            ->where('category', '!=', '')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
     }
 }

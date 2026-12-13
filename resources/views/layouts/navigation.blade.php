@@ -22,8 +22,8 @@ $initials = collect(preg_split('/\s+/', trim($user->name)))
 <aside class="jlc-sidebar">
     <div class="jlc-brand">
         <img class="jlc-logo" src="{{ asset('icons/' . rawurlencode('partner_Company_Logo 2.png')) }}"
-            alt="Junior's Laundry Cafe logo">
-        <span class="jlc-label">Junior&rsquo;s<br>Laundry Cafe</span>
+            alt="{{ \App\Models\AppSetting::getValue('business_name', "Junior's Laundry Cafe") }} logo">
+        <span class="jlc-label">{{ \App\Models\AppSetting::getValue('business_name', "Junior's Laundry Cafe") }}</span>
         <button type="button" aria-label="Toggle sidebar" x-on:click="toggle()">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 6h16M4 12h16M4 18h16" />

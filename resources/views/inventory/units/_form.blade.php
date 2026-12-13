@@ -2,67 +2,61 @@
 $isEditing = isset($unit);
 @endphp
 
-<div class="space-y-6">
+<div class="jlc-form-stack">
 
-    {{-- Unit Name --}}
-    <div>
+    <div class="jlc-form-grid">
+        {{-- Unit Name --}}
+        <div class="jlc-field">
+            <label for="unit_name" class="jlc-field-label">
+                <span>Unit Name <span class="is-req">*</span></span>
+            </label>
 
-        <x-input-label
-            for="unit_name"
-            value="Unit Name" />
+            <input
+                id="unit_name"
+                name="unit_name"
+                type="text"
+                class="jlc-control"
+                value="{{ old('unit_name', $unit->unit_name ?? '') }}"
+                maxlength="50"
+                placeholder="e.g. Kilogram"
+                required
+                autofocus>
 
-        <x-text-input
-            id="unit_name"
-            name="unit_name"
-            type="text"
-            class="mt-1 block w-full"
-            :value="old('unit_name', $unit->unit_name ?? '')"
-            maxlength="50"
-            placeholder="e.g. Kilogram"
-            required
-            autofocus />
+            @error('unit_name')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
+        </div>
 
-        <x-input-error
-            :messages="$errors->get('unit_name')"
-            class="mt-2" />
+        {{-- Abbreviation --}}
+        <div class="jlc-field">
+            <label for="abbreviation" class="jlc-field-label">
+                <span>Abbreviation <span class="is-req">*</span></span>
+            </label>
 
-    </div>
+            <input
+                id="abbreviation"
+                name="abbreviation"
+                type="text"
+                class="jlc-control"
+                value="{{ old('abbreviation', $unit->abbreviation ?? '') }}"
+                maxlength="20"
+                placeholder="e.g. kg"
+                required>
 
-    {{-- Abbreviation --}}
-    <div>
-
-        <x-input-label
-            for="abbreviation"
-            value="Abbreviation" />
-
-        <x-text-input
-            id="abbreviation"
-            name="abbreviation"
-            type="text"
-            class="mt-1 block w-full"
-            :value="old('abbreviation', $unit->abbreviation ?? '')"
-            maxlength="20"
-            placeholder="e.g. kg"
-            required />
-
-        <x-input-error
-            :messages="$errors->get('abbreviation')"
-            class="mt-2" />
-
+            @error('abbreviation')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
+        </div>
     </div>
 
     {{-- Actions --}}
-    <div class="flex items-center gap-4">
-
-        <x-primary-button>
-            {{ $isEditing ? 'Save Changes' : 'Create Unit' }}
-        </x-primary-button>
-
-        <a href="{{ route('inventory.units.index') }}"
-            class="text-sm text-gray-600 hover:underline">
+    <div class="jlc-form-actions">
+        <a href="{{ route('inventory.units.index') }}" class="jlc-btn-secondary">
             Cancel
         </a>
-
+        <button type="submit" class="jlc-btn-primary">
+            {{ $isEditing ? 'Save Changes' : 'Create Unit' }}
+        </button>
     </div>
 
 </div>

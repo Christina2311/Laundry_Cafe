@@ -6,18 +6,43 @@
     </x-slot>
 
     <div class="jlc-page">
-        <div class="jlc-surface jlc-surface-narrow">
-            <form method="POST"
-                action="{{ route('inventory.menu-items.update', $menuItem) }}">
+        <div class="jlc-surface">
+            @include('inventory._navigation')
 
-                @csrf
-                @method('PUT')
+            <div class="jlc-form-shell">
+                <div class="jlc-form-topbar">
+                    <a href="{{ route('inventory.menu-items.index') }}" class="jlc-back-link">
+                        <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                        Back to Menu Items
+                    </a>
+                    <span class="jlc-mode-badge">Editing Menu Item</span>
+                </div>
 
-                @include('inventory.menu-items._form', [
-                'buttonText' => 'Update Menu Item',
-                ])
+                <div class="jlc-form-card">
+                    <div class="jlc-form-card-head">
+                        <div>
+                            <h2>{{ $menuItem->menu_item_name }}</h2>
+                            <p>Update display name, category grouping, and menu description.</p>
+                        </div>
+                        <div class="jlc-form-meta">
+                            <span class="jlc-meta-chip">{{ $menuItem->category }}</span>
+                        </div>
+                    </div>
 
-            </form>
+                    <form method="POST"
+                        action="{{ route('inventory.menu-items.update', $menuItem) }}"
+                        class="jlc-form-body">
+
+                        @csrf
+                        @method('PUT')
+
+                        @include('inventory.menu-items._form', [
+                        'buttonText' => 'Update Menu Item',
+                        ])
+
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 </x-app-layout>

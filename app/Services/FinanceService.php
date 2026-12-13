@@ -44,9 +44,12 @@ class FinanceService
 
         $row = $this->period($sales, 'payments.payment_date', $filters)
             ->selectRaw("
+                COUNT(*) AS order_count,
                 COALESCE(SUM(orders.total_amount), 0) AS revenue,
                 COALESCE(SUM(CASE WHEN payments.payment_method = 'cash' THEN orders.total_amount ELSE 0 END), 0) AS cash,
                 COALESCE(SUM(CASE WHEN payments.payment_method = 'gcash' THEN orders.total_amount ELSE 0 END), 0) AS gcash,
+                COALESCE(SUM(CASE WHEN payments.payment_method = 'maya' THEN orders.total_amount ELSE 0 END), 0) AS maya,
+                COALESCE(SUM(CASE WHEN payments.payment_method = 'bank_transfer' THEN orders.total_amount ELSE 0 END), 0) AS bank_transfer,
                 COALESCE(SUM(orders.discount_amount), 0) AS discounts
             ")
             ->first();
@@ -63,10 +66,16 @@ class FinanceService
             ->selectRaw('payments.payment_method, SUM(refunds.refund_amount) AS refunded')
             ->pluck('refunded', 'payment_method');
 
+        $refundsTotal = (float) $refunds->sum();
+
         return [
-            'revenue' => (float) $row->revenue - (float) $refunds->sum(),
+            'order_count' => (int) $row->order_count,
+            'revenue' => (float) $row->revenue - $refundsTotal,
             'cash' => (float) $row->cash - (float) $refunds->get('cash', 0),
             'gcash' => (float) $row->gcash - (float) $refunds->get('gcash', 0),
+            'maya' => (float) $row->maya - (float) $refunds->get('maya', 0),
+            'bank_transfer' => (float) $row->bank_transfer - (float) $refunds->get('bank_transfer', 0),
+            'refunds_total' => $refundsTotal,
             'discounts' => (float) $row->discounts,
         ];
     }

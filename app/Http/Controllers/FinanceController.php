@@ -24,15 +24,18 @@ class FinanceController extends Controller
             'expenses' => $expenseQuery
                 ->paginate(FinanceService::ROWS, ['*'], 'expenses_page')
                 ->onEachSide(1)
-                ->withQueryString(),
+                ->withQueryString()
+                ->fragment('expenses-report'),
             'sales' => $finance->sales($filters)
                 ->paginate(FinanceService::ROWS, ['*'], 'sales_page')
                 ->onEachSide(1)
-                ->withQueryString(),
+                ->withQueryString()
+                ->fragment('sales-log'),
             'discountLog' => $finance->discounts($filters)
                 ->paginate(FinanceService::ROWS, ['*'], 'discounts_page')
                 ->onEachSide(1)
-                ->withQueryString(),
+                ->withQueryString()
+                ->fragment('discount-log'),
         ])->withErrors($errors);
     }
 
