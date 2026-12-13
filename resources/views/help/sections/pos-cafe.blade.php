@@ -1,18 +1,36 @@
-<p>The Point Of Sale screen shows the categories on top, the products below, and the <strong>Order Summary</strong> (the cart) on the right. On a narrow tablet screen, the cart opens with the cart button.</p>
-<h3>Taking an order</h3>
-<ol><li>Tap a category, or type in <strong>Search products</strong> to find an item by name. Use <strong>Previous</strong> and <strong>Next</strong> when there are more products than fit.</li><li>Tap a product. If it comes in sizes, or needs a choice such as the type of milk, a box opens:<br><ul><li>Under <strong>Select Size</strong>, tap one size. Each shows its price.</li><li>Under each choice group, tap one option. The amount it adds shows as + ₱.</li><li>Type a <strong>Special instruction</strong> if needed, such as "less ice" (optional, up to 200 characters).</li><li>Tap <strong>Add to Cart</strong>. Tap <strong>Cancel</strong> to close without adding.</li></ul></li><li>A green <strong>Added to cart</strong> alert confirms it. The same item with the same choices goes on one line, with a higher quantity.</li><li>In the Order Summary, choose <strong>Dine In</strong> or <strong>Take Out</strong>.</li><li>Use <strong>+</strong> and <strong>−</strong> to change a quantity. Tap <strong>Clear cart</strong> to start over.</li></ol>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/06-pos-size-popup.webp') }}" alt="The size box for Cafe Latte: tap Hot or Iced, then Add to Cart" loading="lazy"><figcaption>The size box for Cafe Latte: tap Hot or Iced, then Add to Cart</figcaption></figure>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/08-pos-cart.webp') }}" alt="The Order Summary with two drinks" loading="lazy"><figcaption>The Order Summary with two drinks</figcaption></figure>
-<p><strong>Add-ons (Pearl, Nata, Crushed Oreo, Oat Milk).</strong> Add-ons are sold from the <strong>Add Ons</strong> category. Add the drink first, then tap the Add Ons category and tap each add-on the customer wants. Each add-on shows as its own line in the cart with its price, so check that the number of add-ons matches the drinks.</p>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/07-pos-addons-category.webp') }}" alt="The Add Ons category" loading="lazy"><figcaption>The Add Ons category</figcaption></figure>
+<p>The Point Of Sale workspace shows the searchable product catalog on the left and the live <strong>Current Order</strong> panel on the right. On smaller screens, tap the <strong>Order</strong> button at the top-right to open the cart.</p>
+
+<h3>Taking a café order</h3>
+<ol>
+    <li>Click any category pill along the top (such as <strong>All</strong>, <strong>Coffee</strong>, <strong>Frappe</strong>, <strong>Iced Matcha</strong>, <strong>Milk Latte</strong>, <strong>Milktea</strong>, <strong>Soda Pop</strong>, <strong>Food B1T1</strong>, or <strong>Add Ons</strong>), or type in the search bar to filter items by name, flavor, or size.</li>
+    <li>Tap a product card. Simple single-price items add immediately; items with sizes or modifier options open a customization popup:
+        <ul>
+            <li>Under <strong>Select Size</strong> (if multiple variants exist), pick one option.</li>
+            <li>Choose any <strong>Required</strong> or <strong>Optional</strong> modifiers (for example, add-ons with their extra ₱ price).</li>
+            <li>Add an optional <strong>Special Instruction</strong> (up to 200 characters) and adjust quantity with <strong>−</strong> / <strong>+</strong>.</li>
+            <li>Click <strong>Add to Order</strong> to place it into the cart.</li>
+        </ul>
+    </li>
+    <li>In <strong>Current Order</strong>, select <strong>Dine In</strong> or <strong>Take Out</strong>, adjust quantities with <strong>−</strong> / <strong>+</strong>, or click <strong>Clear</strong> to reset the cart.</li>
+</ol>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/04-pos-modal.png') }}" alt="Product customization modal on Point of Sale" loading="lazy"><figcaption>Customization modal showing variants, optional instruction, and quantity stepper</figcaption></figure>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/03-pos-cafe.png') }}" alt="Point of Sale workspace with Current Order cart and Cash payment" loading="lazy"><figcaption>Point of Sale workspace with café items, discounts, and Cash quick-tender buttons</figcaption></figure>
+
 <h3>Discounts</h3>
-<p>Under Discount, tap <strong>Senior</strong> or <strong>PWD</strong> (20 percent each) or leave it on <strong>No Discount</strong>. The Discount line and the Total update at once. Ask to see the Senior or PWD ID before giving the discount, because every discount shows on the Discount Log.</p>
+<p>Under <strong>Discount</strong>, choose <strong>None</strong> or tap any active discount pill (such as <strong>Senior</strong>, <strong>PWD</strong>, or custom promos configured by the Owner in Settings). Subtotal, discount deduction, and Total update immediately.</p>
+
 <h3>Taking payment</h3>
-<div class="overflow-x-auto jlc-help-table"><table><thead><tr><th>Payment</th><th>What to do</th></tr></thead><tbody><tr><td><strong>Cash</strong></td><td>Type the <strong>Amount Received</strong>. The <strong>Change</strong> shows below. The amount must be at least the Total.</td></tr><tr><td><strong>GCash</strong></td><td>Check the GCash payment on the shop phone. Type the last 4 digits of the <strong>GCash Reference Number</strong>, tick <strong>I confirmed that the GCash payment was received.</strong></td></tr></tbody></table></div>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/09-pos-payment.webp') }}" alt="Cash payment with a Senior discount: the Change shows under Amount Received" loading="lazy"><figcaption>Cash payment with a Senior discount: the Change shows under Amount Received</figcaption></figure>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/10-pos-gcash.webp') }}" alt="GCash payment: the 4-digit reference and the confirmation tick" loading="lazy"><figcaption>GCash payment: the 4-digit reference and the confirmation tick</figcaption></figure>
-<p>Tap <strong>Place Order</strong>. A green alert shows <strong>Order #0012 placed</strong> with the total and the change, or "Paid via GCash". The cart clears for the next customer.</p>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/11-pos-order-placed.webp') }}" alt="The green alert after an order is placed" loading="lazy"><figcaption>The green alert after an order is placed</figcaption></figure>
-<h3>If something stops the order</h3>
-<p>A yellow <strong>Check the order</strong> alert says what is missing, such as "Enter the amount received." Fix it and tap Place Order again. A red <strong>Order not placed</strong> alert means the system could not save it. Read the message. If it says there is not enough of an ingredient in stock, tell the Owner. If the connection dropped, tap Place Order again. The order will not be saved twice.</p>
-<p>A placed order cannot be cancelled or edited. Check the Order Summary before tapping Place Order.</p>
+<div class="overflow-x-auto jlc-help-table">
+    <table>
+        <thead><tr><th>Method</th><th>Steps</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Cash</strong></td><td>Enter the <strong>Amount Received</strong> or tap a quick-cash button (<strong>Exact</strong>, <strong>₱100</strong>, <strong>₱200</strong>, <strong>₱500</strong>, <strong>₱1,000</strong>). Change calculates automatically.</td></tr>
+            <tr><td><strong>GCash</strong></td><td>Verify the digital wallet payment, type the <strong>4-digit reference number</strong>, and tick <strong>I confirmed that the GCash payment was received.</strong></td></tr>
+        </tbody>
+    </table>
+</div>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/05-pos-gcash.png') }}" alt="GCash reference and confirmation in POS cart" loading="lazy"><figcaption>GCash payment fields in Current Order</figcaption></figure>
+<p>Click <strong>Place Order</strong> to complete the sale. A confirmation alert shows the order number and change (or GCash confirmation), and the cart resets for the next customer.</p>
+
+<h3>Important notes</h3>
+<p>If an active recipe or consumable is missing for an item, the order still saves and a yellow <strong>Stock not deducted</strong> alert tells you which item needs configuration. If stock is insufficient for an ingredient, a red error stops the sale so inventory stays accurate.</p>

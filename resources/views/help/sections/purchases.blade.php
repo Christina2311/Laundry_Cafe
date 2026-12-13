@@ -1,18 +1,22 @@
-<p>Purchase Management has two tabs: <strong>Purchases</strong> and <strong>Suppliers</strong>. A purchase is what brings stock in.</p>
-<h3>Adding a supplier</h3>
-<p>Open <strong>Suppliers</strong>, tap <strong>+ Add Supplier</strong>, type the <strong>Supplier Name</strong>, and optionally the <strong>Contact Number</strong> and <strong>Address</strong>. Save.</p>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/41-suppliers.webp') }}" alt="Suppliers" loading="lazy"><figcaption>Suppliers</figcaption></figure>
-<h3>Recording a purchase</h3>
-<ol><li>Open <strong>Purchases</strong> and tap <strong>+ New Purchase</strong>.</li><li>Choose the <strong>Source Type</strong>: Supplier (pick from your list), or Store or Other (type the <strong>Source Name</strong>, such as the market or grocery).</li><li>Set the <strong>Purchase Date</strong> and type the <strong>Receipt / Invoice No.</strong> if there is one. Keep the paper receipt.</li><li>For each item bought: choose the item (tap the field and type part of its name), the quantity, the unit you bought it in, and the unit cost. The row shows whether it is a Cafe or Laundry item and the line total.</li><li>Tap the add-row button for more items, or remove a row you do not need.</li><li>If the purchase puts the Cafe or Laundry budget over for this week or month, a ⚠ warning shows. You can still save.</li><li>Save. The purchase is <strong>Pending</strong>: stock and the budget have not changed yet.</li></ol>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/40-purchase-create.webp') }}" alt="The New Purchase form" loading="lazy"><figcaption>The New Purchase form</figcaption></figure>
-<h3>Receiving a purchase</h3>
-<p>When the goods arrive, open the purchase with <strong>View</strong> and tap <strong>Receive Purchase</strong>. Stock goes up by the base quantity (the bought quantity times the unit conversion), and the amount counts as an expense and against the budget. The page then shows the stock movements it made.</p>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/42-purchase-pending.webp') }}" alt="A pending purchase with Edit Purchase, Receive Purchase and Cancel Purchase" loading="lazy"><figcaption>A pending purchase with Edit Purchase, Receive Purchase and Cancel Purchase</figcaption></figure>
-<h3>Editing or cancelling</h3>
-<ul><li>A <strong>Pending</strong> purchase can be edited with <strong>Edit Purchase</strong>, or cancelled with <strong>Cancel Purchase</strong>.</li><li>A <strong>Received</strong> purchase can be cancelled only when the goods are returned or removed. The system takes the quantities back out of stock, and refuses if there is not enough stock left.</li><li>A <strong>Cancelled</strong> purchase cannot be changed again and does not count anywhere.</li></ul>
-<p>The list can be searched by ID, receipt or source and filtered by status, source type and dates. <strong>Received Purchase Value</strong> totals the received purchases in the list.</p>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/39-purchases.webp') }}" alt="Purchase Records" loading="lazy"><figcaption>Purchase Records</figcaption></figure>
-<h3>Opening stock</h3>
-<p>Before the first real day, count what is on the shelves. Enter the counts as one purchase with a unit cost of 0, then receive it. Stock starts correct without adding a fake expense.</p>
-<h3>Budgets</h3>
-<p>The Cafe and Laundry budget cards are at the top of Inventory Management. Each shows the amount used, what is left (or how much over), and the total. To change one, tap <strong>Edit budget</strong>, choose the <strong>Budget period</strong> (Weekly, Monday to Sunday, or Monthly) and the <strong>Amount per period (₱)</strong>, and save. Unused money does not carry over. Going over only shows a warning, and purchases can still be saved.</p>
+<p><strong>Purchase Management</strong> has two tabs—<strong>Purchases</strong> and <strong>Suppliers</strong>—to bring new stock into inventory cleanly.</p>
+
+<h3>Managing suppliers</h3>
+<p>Open <strong>Suppliers</strong> to view existing vendors, search by name, or click <strong>+ Add Supplier</strong> to save a supplier name, optional contact number, and address.</p>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/20-suppliers.png') }}" alt="Suppliers list" loading="lazy"><figcaption>Suppliers directory under Purchase Management</figcaption></figure>
+
+<h3>Creating a purchase order</h3>
+<ol>
+    <li>Click <strong>+ New Purchase</strong> from the <strong>Purchases</strong> tab.</li>
+    <li>Select <strong>Source Type</strong> (Supplier, Store, or Other), pick the supplier or enter a source name, and set the <strong>Purchase Date</strong>.</li>
+    <li>For each row, pick the <strong>Inventory Item</strong>, enter <strong>Quantity</strong>, select the purchase <strong>Unit</strong>, and enter <strong>Unit Cost (₱)</strong>. Base quantity and total calculate automatically.</li>
+    <li>Click <strong>+ Add Item</strong> for more lines, then click <strong>Save Purchase</strong>. New purchases start as <strong>Pending</strong> without changing stock yet.</li>
+</ol>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/19-purchase-create.png') }}" alt="New Purchase form" loading="lazy"><figcaption>Create Purchase Order form with live base-quantity and total calculation</figcaption></figure>
+
+<h3>Receiving or cancelling purchases</h3>
+<p>Open any purchase with <strong>View</strong>:</p>
+<ul>
+    <li>Click <strong>Receive Purchase</strong> once items arrive to add the converted base quantities into inventory stock and record stock movements.</li>
+    <li><strong>Pending</strong> purchases can be edited or cancelled. <strong>Received</strong> purchases can be cancelled only if sufficient stock remains to deduct back out.</li>
+</ul>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/18-purchases.png') }}" alt="Purchase Records list" loading="lazy"><figcaption>Purchase Management showing clickable status KPI cards, filters, and purchase records</figcaption></figure>

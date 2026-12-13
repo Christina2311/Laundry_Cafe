@@ -1,4 +1,16 @@
-<p>The Dashboard shows today at a glance. A sale counts once it is paid, so Pay Later orders appear only after payment is collected.</p>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/20-dashboard.webp') }}" alt="The Dashboard" loading="lazy"><figcaption>The Dashboard</figcaption></figure>
-<div class="overflow-x-auto jlc-help-table"><table><thead><tr><th>Part</th><th>What it shows</th></tr></thead><tbody><tr><td>Daily Revenue</td><td>Total sales for today</td></tr><tr><td>Avg. Order Value</td><td>Average revenue per order</td></tr><tr><td>Cash Sales</td><td>Paid via cash</td></tr><tr><td>GCash Sales</td><td>Digital wallet payments</td></tr><tr><td>Discounts Given</td><td>Senior and PWD discounts today</td></tr><tr><td>Best-Selling Items</td><td>Today's top products and how many sold</td></tr><tr><td>Current Inventory</td><td>Stock on hand for each item</td></tr><tr><td>Low-Stock Alerts</td><td>Items at or below their reorder level, and items out of stock</td></tr><tr><td>Daily Sales Log</td><td>Today's orders: number, Dine In or Take Out, café or laundry, items, payment, discount and total</td></tr></tbody></table></div>
-<p>A yellow alert at the top says how many items are running low. Check Low-Stock Alerts every morning and plan purchases from it.</p>
+<p>The <strong>Dashboard</strong> gives the Owner a live overview of daily revenue, trends, top-selling products, sales mix, and stock levels. Only paid (verified) orders count toward sales.</p>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/02-dashboard.png') }}" alt="Owner Dashboard with charts and KPI cards" loading="lazy"><figcaption>Owner Dashboard showing KPI strip, Revenue Overview, Most Sold Products, Sales Mix, and Inventory summary</figcaption></figure>
+
+<div class="overflow-x-auto jlc-help-table">
+    <table>
+        <thead><tr><th>Section</th><th>What it shows</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Top KPI Cards</strong></td><td>Daily Revenue, Cash Sales, Digital Sales (GCash, Maya &amp; e-wallets), Discounts Given, and Average Order Value</td></tr>
+            <tr><td><strong>Revenue Overview</strong></td><td>Interactive bar chart that switches between the last <strong>7 Days</strong> and <strong>Monthly</strong> views with totals and daily averages</td></tr>
+            <tr><td><strong>Most Sold Products</strong></td><td>Donut chart with <strong>Today</strong>, <strong>7 Days</strong>, and <strong>All Time</strong> filters showing unit shares and revenue</td></tr>
+            <tr><td><strong>Today's Sales Mix</strong></td><td>Proportional breakdown comparing Café vs. Laundry sales and Cash vs. Digital payments</td></tr>
+            <tr><td><strong>Low-Stock Alerts &amp; Current Inventory</strong></td><td>Items at or below reorder threshold and paginated active stock balances</td></tr>
+            <tr><td><strong>Daily Sales Log</strong></td><td>Today's orders with type, items, payment pill, discount, status, and total</td></tr>
+        </tbody>
+    </table>
+</div>

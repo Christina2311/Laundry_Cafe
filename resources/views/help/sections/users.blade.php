@@ -1,9 +1,16 @@
-<h3>Creating an account</h3>
-<ol><li>Open <strong>User Management</strong>. The list shows each person's name, email, position (Owner or Staff) and status.</li><li>Tap + Add New User to open <strong>Create User</strong>.</li><li>Type the <strong>Full Name</strong> and <strong>Email Address</strong>, and choose the <strong>Role</strong>: Owner or Staff.</li><li>Type a <strong>Password</strong> and type it again in <strong>Confirm Password</strong>. It needs at least 10 characters with upper and lower case letters and a number. On the live site, a password found in a known data leak is refused.</li><li>Save, and give the person their email and password in private.</li></ol>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/44-users.webp') }}" alt="User Management" loading="lazy"><figcaption>User Management</figcaption></figure>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/45-user-create.webp') }}" alt="The Create User form" loading="lazy"><figcaption>The Create User form</figcaption></figure>
-<h3>Setting a new password for someone</h3>
-<p>Tap the pencil (Edit) on the person, type the new password twice, and save. Leave the password blank to keep the current one. The person is signed out on every other device and signs in with the new password. This is how a forgotten password is fixed.</p>
-<h3>Archiving an account</h3>
-<p>Tap the archive button on the person and confirm. An archived account cannot sign in, and its past orders stay on record. Restore it the same way. You cannot archive your own account or change your own role, and the last active Owner cannot be turned into Staff.</p>
-<p>Use the search box and the status filter (Active or Inactive) to find someone, then tap <strong>Filter</strong>.</p>
+<p><strong>User Management</strong> lets the Owner manage team accounts, positions, passwords, and active/inactive access.</p>
+
+<h3>Directory &amp; role filters</h3>
+<p>The top cards show active account counts for <strong>Owner</strong> and <strong>Staff</strong>—click either card to filter by position. You can also search by name/email or filter by position and status.</p>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/22-users.png') }}" alt="User Management directory" loading="lazy"><figcaption>User Management showing role cards, filter bar, and user table</figcaption></figure>
+
+<h3>Creating or editing an account</h3>
+<ol>
+    <li>Click <strong>+ Add New User</strong> (or the pencil <strong>Edit</strong> button on a user row).</li>
+    <li>Enter <strong>Full Name</strong>, <strong>Email Address</strong>, and choose the <strong>Position / Role</strong> (Owner or Staff).</li>
+    <li>Enter a password (at least 10 characters with uppercase, lowercase letters, and numbers). When editing, leave the password blank to keep the existing password; entering a new password or changing a role signs the user out of other active sessions.</li>
+</ol>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/23-user-create.png') }}" alt="Create User form" loading="lazy"><figcaption>Create User form with password visibility toggle</figcaption></figure>
+
+<h3>Archiving &amp; restoring accounts</h3>
+<p>Use the archive icon in the Actions column to deactivate or restore an account. You cannot archive your own account or remove the last active Owner.</p>
