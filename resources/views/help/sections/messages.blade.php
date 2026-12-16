@@ -1,10 +1,10 @@
-<p>Notifications appear in the top-right or inline banners: <strong>Green</strong> means saved, <strong>Yellow</strong> means review missing details, and <strong>Red</strong> means an action could not be completed.</p>
+<p>Notifications appear in the top-right or inline banners: <strong>Green</strong> means saved, <strong>Yellow</strong> means review missing details, and <strong>Red</strong> means an action could not be completed. Top-right pop-ups dismiss automatically after <strong>3 seconds</strong> (or can be closed early with <strong>&times;</strong>).</p>
 <div class="overflow-x-auto jlc-help-table">
     <table>
         <thead><tr><th>Message</th><th>Meaning</th><th>What to do</th></tr></thead>
         <tbody>
             <tr><td>Order #0012 placed</td><td>Order saved and payment recorded</td><td>Give any cash change displayed</td></tr>
-            <tr><td>Order #0012 saved (Unpaid)</td><td>Pay Later laundry order saved</td><td>Collect payment on the Laundry page at pickup</td></tr>
+            <tr><td>Order #0012 saved (Unpaid)</td><td>Pay Later order (including any café items) saved</td><td>Collect payment on the Laundry page at pickup</td></tr>
             <tr><td>Stock not deducted</td><td>Product or service lacks an active recipe/consumables</td><td>Inform the Owner so recipes or consumables can be configured</td></tr>
             <tr><td>Check the order</td><td>A required checkout field is missing (amount received, GCash 4-digit ref, etc.)</td><td>Fill in the highlighted requirement and try again</td></tr>
             <tr><td>Not enough … in stock</td><td>Inventory stock is below what the order needs</td><td>Owner records and receives a purchase or verifies stock counts</td></tr>

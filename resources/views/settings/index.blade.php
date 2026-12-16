@@ -26,10 +26,10 @@
             tab: @js($initialTab),
             isOwner: @js($isOwner),
             hasValidationErrors: @js($errors->any() || $errors->updatePassword->any() || $errors->discount->any() || $errors->category->any() || $errors->business->any()),
-            editDiscountId: null,
+            editDiscountId: @js(old('_edit_discount_id') ? (int) old('_edit_discount_id') : null),
             discountName: @js(old('discount_name', '')),
             discountPercentage: @js(old('discount_percentage', '')),
-            editCategoryId: null,
+            editCategoryId: @js(old('_edit_category_id') ? (int) old('_edit_category_id') : null),
             categoryName: @js(old('category_name', '')),
             categoryDescription: @js(old('description', '')),
             init() {
@@ -346,6 +346,7 @@
                                 : '{{ route('settings.discounts.store') }}'"
                             class="jlc-form-body">
                             @csrf
+                            <input type="hidden" name="_edit_discount_id" :value="editDiscountId || ''">
                             <template x-if="editDiscountId">
                                 <input type="hidden" name="_method" value="PATCH">
                             </template>
@@ -472,6 +473,7 @@
                                 : '{{ route('settings.expense-categories.store') }}'"
                             class="jlc-form-body">
                             @csrf
+                            <input type="hidden" name="_edit_category_id" :value="editCategoryId || ''">
                             <template x-if="editCategoryId">
                                 <input type="hidden" name="_method" value="PATCH">
                             </template>
@@ -594,11 +596,18 @@
                                     <div class="jlc-field">
                                         <label for="business_phone" class="jlc-field-label">
                                             <span>Contact Number</span>
-                                            <span class="jlc-field-hint">Optional</span>
+                                            <span class="jlc-field-hint">Optional · Digits only</span>
                                         </label>
-                                        <input id="business_phone" name="business_phone" type="text" class="jlc-control"
-                                            maxlength="50" placeholder="e.g. 0917 123 4567"
-                                            value="{{ old('business_phone', $businessSettings['business_phone'] ?? '') }}">
+                                        <input id="business_phone" name="business_phone" type="tel" inputmode="tel"
+                                            class="jlc-control" maxlength="30"
+                                            pattern="[0-9+\-\s()]{7,30}"
+                                            title="Enter 7 to 30 digits (e.g. 0917 123 4567)"
+                                            placeholder="e.g. 0917 123 4567"
+                                            value="{{ old('business_phone', $businessSettings['business_phone'] ?? '') }}"
+                                            x-on:input="$el.value = $el.value.replace(/[^0-9+\-\s()]/g, '')">
+                                        @error('business_phone', 'business')
+                                            <p class="jlc-field-error">{{ $message }}</p>
+                                        @enderror
                                     </div>
 
                                     <div class="jlc-field is-full">
@@ -618,7 +627,7 @@
                                         <input id="laundry_max_kg_per_load" name="laundry_max_kg_per_load" type="number"
                                             class="jlc-control" min="1" max="50" step="0.5"
                                             value="{{ old('laundry_max_kg_per_load', $businessSettings['laundry_max_kg_per_load'] ?? '8') }}" required>
-                                        <p class="jlc-field-hint">Maximum kg per load enforced for self-service checkout (default: 8 kg).</p>
+                                        <p class="jlc-field-hint">Maximum kg per load before adding another load (standard load: 4–8 kg; default max: 8 kg).</p>
                                     </div>
 
                                     <div class="jlc-field">

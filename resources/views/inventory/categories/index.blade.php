@@ -53,6 +53,7 @@
                     <thead class="bg-gray-100">
                         <tr>
                             <th class="p-3">Category Name</th>
+                            <th class="p-3">Area</th>
                             <th class="p-3">Description</th>
                             <th class="p-3">Total Items</th>
                             <th class="p-3">Actions</th>
@@ -67,6 +68,16 @@
 
                             <td class="p-3 font-medium">
                                 {{ $category->category_name }}
+                            </td>
+
+                            <td class="p-3">
+                                <span @class([
+                                    'text-sm font-semibold',
+                                    'text-[#19374b]' => $category->area === 'cafe',
+                                    'text-[#9b3a20]' => $category->area === 'laundry',
+                                ])>
+                                    {{ $category->area === 'cafe' ? 'Café' : ucfirst($category->area) }}
+                                </span>
                             </td>
 
                             <td class="p-3 text-gray-600">
@@ -91,7 +102,7 @@
                         @empty
 
                         <tr>
-                            <td colspan="4"
+                            <td colspan="5"
                                 class="p-6 text-center text-gray-500">
                                 No inventory categories found.
                             </td>

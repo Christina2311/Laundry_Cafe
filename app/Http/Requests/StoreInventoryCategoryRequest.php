@@ -22,6 +22,11 @@ class StoreInventoryCategoryRequest extends FormRequest
                 'unique:inventory_categories,category_name',
             ],
 
+            'area' => [
+                'required',
+                'in:cafe,laundry',
+            ],
+
             'description' => [
                 'nullable',
                 'string',

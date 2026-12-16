@@ -27,6 +27,24 @@ $isEditing = isset($category);
             @enderror
         </div>
 
+        {{-- Area --}}
+        <div class="jlc-field is-full">
+            <label for="area" class="jlc-field-label">
+                <span>Area <span class="is-req">*</span></span>
+                <span class="jlc-field-hint">Items in this category count toward this area's budget</span>
+            </label>
+
+            <select id="area" name="area" class="jlc-control" required>
+                <option value="">Select Area</option>
+                <option value="cafe" @selected(old('area', $category->area ?? '') === 'cafe')>Café</option>
+                <option value="laundry" @selected(old('area', $category->area ?? '') === 'laundry')>Laundry</option>
+            </select>
+
+            @error('area')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
+        </div>
+
         {{-- Description --}}
         <div class="jlc-field is-full">
             <label for="description" class="jlc-field-label">

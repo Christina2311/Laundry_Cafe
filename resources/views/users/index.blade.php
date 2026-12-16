@@ -183,7 +183,7 @@
         @endif
 
         @if ($errors->any())
-            <x-alert type="error" title="Action not completed" :message="$errors->first()" :timeout="0" />
+            <x-alert type="error" title="Action not completed" :message="$errors->first()" :timeout="3000" />
         @endif
     @endpush
 </x-app-layout>

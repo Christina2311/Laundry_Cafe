@@ -28,6 +28,11 @@ class UpdateInventoryCategoryRequest extends FormRequest
                 ),
             ],
 
+            'area' => [
+                'required',
+                'in:cafe,laundry',
+            ],
+
             'description' => [
                 'nullable',
                 'string',

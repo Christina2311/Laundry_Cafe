@@ -1,4 +1,4 @@
-<x-app-layout>
+﻿<x-app-layout>
     <x-slot name="header">
         <h1>Create Modifier Group</h1>
         <p>Add a customization group to a café product.</p>
@@ -6,7 +6,6 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
-            @include('inventory._navigation')
 
             <div class="jlc-form-shell">
                 <div class="jlc-form-topbar">

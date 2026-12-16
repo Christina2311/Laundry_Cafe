@@ -15,9 +15,11 @@ class SupplierController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:150'],
+            'status' => ['nullable', 'in:active,inactive'],
         ]);
 
         $search = trim($filters['search'] ?? '');
+        $status = $filters['status'] ?? null;
 
         $suppliers = Supplier::query()
             ->withCount('purchases')
@@ -38,6 +40,9 @@ class SupplierController extends Controller
                     );
                 });
             })
+            ->when($status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
+            ->orderByDesc('is_active')
             ->orderBy('supplier_name')
             ->paginate(15)
             ->withQueryString();
@@ -45,6 +50,7 @@ class SupplierController extends Controller
         return view('purchases.suppliers.index', [
             'suppliers' => $suppliers,
             'search' => $search,
+            'status' => $status,
         ]);
     }
 
@@ -56,7 +62,10 @@ class SupplierController extends Controller
     public function store(
         StoreSupplierRequest $request
     ): RedirectResponse {
-        Supplier::create($request->validated());
+        Supplier::create([
+            ...$request->validated(),
+            'is_active' => true,
+        ]);
 
         return redirect()
             ->route('purchases.suppliers.index')
@@ -79,5 +88,24 @@ class SupplierController extends Controller
         return redirect()
             ->route('purchases.suppliers.index')
             ->with('success', 'Supplier updated successfully.');
+    }
+
+    public function updateStatus(
+        Request $request,
+        Supplier $supplier
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $active = (bool) $validated['is_active'];
+
+        $supplier->update([
+            'is_active' => $active,
+        ]);
+
+        return redirect()
+            ->route('purchases.suppliers.index')
+            ->with('success', $active ? 'Supplier restored successfully.' : 'Supplier archived successfully.');
     }
 }

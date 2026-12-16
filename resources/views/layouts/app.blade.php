@@ -54,7 +54,8 @@
                 <div class="jlc-alert jlc-alert-info" role="status" x-cloak
                     x-data="{ message: '', timer: null }"
                     x-show="message"
-                    x-on:unavailable.window="message = $event.detail + ' has not been set up yet.'; clearTimeout(timer); timer = setTimeout(() => message = '', 5000)">
+                    x-transition.opacity.duration.250ms
+                    x-on:unavailable.window="message = $event.detail + ' has not been set up yet.'; clearTimeout(timer); timer = setTimeout(() => message = '', 3000)">
                     <div>
                         <strong>Not available yet</strong>
                         <p x-text="message"></p>

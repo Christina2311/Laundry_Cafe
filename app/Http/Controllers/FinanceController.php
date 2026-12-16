@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ExpenseCategory;
+use App\Models\Order;
 use App\Services\FinanceService;
+use App\Services\OrderActionService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class FinanceController extends Controller
@@ -19,6 +24,7 @@ class FinanceController extends Controller
             'filters' => $filters,
             'years' => $finance->years(),
             'statuses' => FinanceService::STATUSES,
+            'expenseCategories' => ExpenseCategory::orderBy('category_name')->get(),
             'summary' => $finance->summary($filters),
             'expenseTotal' => (float) (clone $expenseQuery)->reorder()->sum('amount'),
             'expenses' => $expenseQuery
@@ -37,6 +43,58 @@ class FinanceController extends Controller
                 ->withQueryString()
                 ->fragment('discount-log'),
         ])->withErrors($errors);
+    }
+
+    public function cancelOrder(Request $request, Order $order, OrderActionService $actions): RedirectResponse
+    {
+        $validated = $request->validateWithBag('orderAction', [
+            'reason' => ['nullable', 'string', 'max:250'],
+            'restore_stock' => ['nullable', 'boolean'],
+        ]);
+
+        try {
+            $actions->cancelOrder(
+                $request->user(),
+                $order,
+                $validated['reason'] ?? null,
+                (bool) ($validated['restore_stock'] ?? false)
+            );
+        } catch (ValidationException $e) {
+            throw $e->errorBag('orderAction');
+        }
+
+        $number = str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT);
+
+        return back()->with('success', "Order #{$number} cancelled successfully.");
+    }
+
+    public function refundOrder(Request $request, Order $order, OrderActionService $actions): RedirectResponse
+    {
+        $validated = $request->validateWithBag('refund', [
+            'refund_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+            'refund_reason' => ['required', 'string', 'max:500'],
+            'restore_stock' => ['nullable', 'boolean'],
+        ], [
+            'refund_amount.required' => 'Enter the refund amount.',
+            'refund_amount.min' => 'Refund amount must be greater than ₱0.00.',
+            'refund_reason.required' => 'Enter a reason for this refund.',
+        ]);
+
+        try {
+            $actions->refundOrder(
+                $request->user(),
+                $order,
+                $validated['refund_amount'],
+                $validated['refund_reason'],
+                (bool) ($validated['restore_stock'] ?? false)
+            );
+        } catch (ValidationException $e) {
+            throw $e->errorBag('refund');
+        }
+
+        $number = str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT);
+
+        return back()->with('success', "Refund recorded for Order #{$number}.");
     }
 
     /** Printable copy of the whole report, saved as PDF from the browser. */

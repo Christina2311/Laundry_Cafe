@@ -28,7 +28,7 @@ class UnitConversionService
         if (!$item->is_active) {
             throw ValidationException::withMessages([
                 'inventory_item_id' =>
-                'The inventory item is inactive.',
+                "{$item->item_name} is inactive in inventory.",
             ]);
         }
 
@@ -71,12 +71,10 @@ class UnitConversionService
             ]);
         }
 
-        // Calculate the converted quantity.
-        $baseQuantity = $inputQuantity->multipliedBy($factor);
-
-        // Validate the result against database limits.
+        // Calculate the converted quantity and round to DECIMAL(15,4) storage precision.
         $baseQuantity = $this->validateQuantity(
-            (string) $baseQuantity
+            (string) $inputQuantity->multipliedBy($factor),
+            roundToScale: true
         );
 
         return [
@@ -96,7 +94,8 @@ class UnitConversionService
      * Validate positive quantities and database precision.
      */
     private function validateQuantity(
-        string|int $quantity
+        string|int $quantity,
+        bool $roundToScale = false
     ): BigDecimal {
         try {
             $decimal = BigDecimal::of($quantity);
@@ -115,16 +114,61 @@ class UnitConversionService
                 ]);
             }
 
-            // Reject values that require rounding.
-            return $decimal->toScale(
+            $scaled = $decimal->toScale(
                 4,
-                RoundingMode::Unnecessary
+                $roundToScale ? RoundingMode::HalfUp : RoundingMode::Unnecessary
             );
+
+            if ($scaled->isLessThanOrEqualTo('0')) {
+                throw ValidationException::withMessages([
+                    'quantity' =>
+                    'Converted quantity rounds to zero. Increase quantity or check conversion factor.',
+                ]);
+            }
+
+            return $scaled;
         } catch (MathException $exception) {
             throw ValidationException::withMessages([
                 'quantity' =>
                 'Quantity must be a valid number representable with 4 decimal places.',
             ]);
         }
+    }
+
+    /**
+     * Build selectable unit options (base unit + valid container conversions) with factors.
+     *
+     * @return array<int, array{id: int, label: string, abbr: string, base_abbr: string, factor: string}>
+     */
+    public static function unitOptions(InventoryItem $item): array
+    {
+        $item->loadMissing(['baseUnit', 'unitConversions.fromUnit']);
+        $baseAbbr = $item->baseUnit->abbreviation;
+
+        $units = [
+            [
+                'id' => $item->base_unit_id,
+                'label' => $item->baseUnit->unit_name . ' (' . $baseAbbr . ')',
+                'abbr' => $baseAbbr,
+                'base_abbr' => $baseAbbr,
+                'factor' => '1',
+            ],
+        ];
+
+        foreach ($item->unitConversions as $conversion) {
+            if ((int) $conversion->to_unit_id !== (int) $item->base_unit_id) {
+                continue;
+            }
+
+            $units[] = [
+                'id' => $conversion->from_unit_id,
+                'label' => $conversion->fromUnit->unit_name . ' (' . $conversion->fromUnit->abbreviation . ')',
+                'abbr' => $conversion->fromUnit->abbreviation,
+                'base_abbr' => $baseAbbr,
+                'factor' => rtrim(rtrim((string) $conversion->conversion_factor, '0'), '.'),
+            ];
+        }
+
+        return $units;
     }
 }

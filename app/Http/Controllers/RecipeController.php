@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Recipe;
 use App\Models\SellableItem;
 use App\Models\InventoryItem;
+use App\Services\PosService;
 use App\Services\UnitConversionService;
 use App\Http\Requests\StoreRecipeRequest;
 use App\Http\Requests\UpdateRecipeRequest;
@@ -178,7 +179,8 @@ class RecipeController extends Controller
     public function updateStatus(
         Request $request,
         Recipe $recipe,
-        UnitConversionService $conversionService
+        UnitConversionService $conversionService,
+        PosService $posService
     ) {
         $validated = $request->validate([
             'is_active' => ['required', 'boolean'],
@@ -187,7 +189,8 @@ class RecipeController extends Controller
         DB::transaction(function () use (
             $recipe,
             $validated,
-            $conversionService
+            $conversionService,
+            $posService
         ) {
             // Always lock the product first.
             $product = SellableItem::whereKey($recipe->item_id)
@@ -247,6 +250,8 @@ class RecipeController extends Controller
             $lockedRecipe->update([
                 'is_active' => true,
             ]);
+
+            $posService->assertCommitmentsCoveredForItem($product->item_id, 'is_active');
         });
 
         return redirect()

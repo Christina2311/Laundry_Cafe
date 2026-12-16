@@ -2,7 +2,7 @@
 
     <x-slot name="header">
         <h1>Purchase #{{ $purchase->purchase_id }}</h1>
-        <p>Purchase order details, receiving actions, and stock movement history.</p>
+        <p>Purchase order details and receiving actions.</p>
     </x-slot>
 
     <div class="jlc-page">
@@ -185,87 +185,20 @@
                         <div class="jlc-alert-warn">
                             This purchase is pending. Inventory stock has not been increased yet. Click <strong>Receive Purchase</strong> above when items arrive.
                         </div>
-                        @elseif ($purchase->purchase_status === 'received')
-                        <div class="jlc-alert-success">
-                            This purchase has been received successfully. Its quantities have been added to inventory stock.
-                        </div>
                         @elseif ($purchase->purchase_status === 'cancelled')
                         <div class="jlc-alert-danger">
                             This purchase has been cancelled and can no longer be modified or received.
                         </div>
                         @endif
+
+                        @if (in_array($purchase->purchase_status, ['received', 'cancelled']))
+                        <div class="flex justify-end">
+                            <a href="{{ route('inventory.movements.index') }}" class="jlc-back-link">
+                                View in Inventory Stock History &rarr;
+                            </a>
+                        </div>
+                        @endif
                     </div>
-                </div>
-            </div>
-
-            {{-- Purchase Stock Movement History --}}
-            <div class="jlc-section">
-                <div class="jlc-purchase-items-head">
-                    <div>
-                        <h3>Stock Movement History</h3>
-                        <p>Inventory movements associated with this purchase.</p>
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Date and Time</th>
-                                <th>Inventory Item</th>
-                                <th>Movement</th>
-                                <th>Quantity</th>
-                                <th>Recorded By</th>
-                                <th>Remarks</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            @forelse ($stockMovements as $movement)
-                            <tr>
-                                <td class="whitespace-nowrap">
-                                    {{ $movement->movement_date->format('M d, Y h:i A') }}
-                                </td>
-
-                                <td class="font-semibold text-slate-900">
-                                    {{ $movement->inventoryItem->item_name }}
-                                </td>
-
-                                <td class="whitespace-nowrap">
-                                    <span @class([
-                                        'jlc-status',
-                                        'is-active' => $movement->movement_type === 'in',
-                                    ])>
-                                        {{ ucwords(str_replace('_', ' ', $movement->movement_reason)) }}
-                                    </span>
-                                </td>
-
-                                <td @class([
-                                    'font-semibold whitespace-nowrap',
-                                    'text-emerald-700' => $movement->movement_type === 'in',
-                                    'text-rose-700' => $movement->movement_type === 'out',
-                                ])>
-                                    {{ $movement->movement_type === 'in' ? '+' : '' }}{{ rtrim(rtrim($movement->quantity_change, '0'), '.') }}
-                                    {{ $movement->inventoryItem->baseUnit->abbreviation }}
-                                </td>
-
-                                <td>
-                                    {{ $movement->recordedBy?->name ?? 'Unknown' }}
-                                </td>
-
-                                <td class="text-slate-600">
-                                    {{ $movement->remarks ?? '—' }}
-                                </td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="6" class="p-8 text-center text-slate-500">
-                                    No inventory movements recorded for this purchase.
-                                </td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
                 </div>
             </div>
 

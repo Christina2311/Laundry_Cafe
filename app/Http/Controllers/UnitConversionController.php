@@ -200,9 +200,22 @@ class UnitConversionController extends Controller
                 return;
             }
 
-            // Protect conversions already used by other records.
+            // Protect conversions used by non-cancelled purchases or recipes/consumables.
+            $purchaseInUse = DB::table('purchase_details as pd')
+                ->join('purchases as p', 'p.purchase_id', '=', 'pd.purchase_id')
+                ->where('pd.inventory_item_id', $item->inventory_item_id)
+                ->where('pd.purchase_unit_id', $conversion->from_unit_id)
+                ->where('p.purchase_status', '!=', 'cancelled')
+                ->exists();
+
+            if ($purchaseInUse) {
+                throw ValidationException::withMessages([
+                    'conversion_factor' =>
+                    'This conversion is already in use and cannot be modified.',
+                ]);
+            }
+
             $references = [
-                ['purchase_details', 'purchase_unit_id'],
                 ['recipe_ingredients', 'unit_id'],
                 ['modifier_option_ingredients', 'unit_id'],
                 ['service_consumables', 'unit_id'],

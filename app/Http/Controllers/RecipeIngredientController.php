@@ -39,7 +39,7 @@ class RecipeIngredientController extends Controller
             fn($item) => [
                 'id' => $item->inventory_item_id,
                 'name' => $item->item_name,
-                'units' => $this->availableUnits($item),
+                'units' => UnitConversionService::unitOptions($item),
             ]
         )->values();
 
@@ -140,7 +140,7 @@ class RecipeIngredientController extends Controller
         return view('inventory.recipe-ingredients.edit', [
             'recipe' => $recipe,
             'ingredient' => $ingredient,
-            'units' => $this->availableUnits(
+            'units' => UnitConversionService::unitOptions(
                 $ingredient->inventoryItem
             ),
         ]);
@@ -261,36 +261,6 @@ class RecipeIngredientController extends Controller
                 (int) $recipe->recipe_id,
             404
         );
-    }
-
-    private function availableUnits(
-        InventoryItem $item
-    ): array {
-        $units = [
-            [
-                'id' => $item->base_unit_id,
-                'label' => $item->baseUnit->unit_name
-                    . ' (' . $item->baseUnit->abbreviation . ')',
-            ],
-        ];
-
-        foreach ($item->unitConversions as $conversion) {
-
-            if (
-                (int) $conversion->to_unit_id !==
-                (int) $item->base_unit_id
-            ) {
-                continue;
-            }
-
-            $units[] = [
-                'id' => $conversion->from_unit_id,
-                'label' => $conversion->fromUnit->unit_name
-                    . ' (' . $conversion->fromUnit->abbreviation . ')',
-            ];
-        }
-
-        return $units;
     }
 
     private function validateConversion(

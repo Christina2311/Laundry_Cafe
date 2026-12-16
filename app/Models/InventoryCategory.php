@@ -13,6 +13,7 @@ class InventoryCategory extends Model
 
     protected $fillable = [
         'category_name',
+        'area',
         'description',
     ];
 

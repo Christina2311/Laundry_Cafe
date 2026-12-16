@@ -1,4 +1,4 @@
-<x-app-layout>
+﻿<x-app-layout>
 
     <x-slot name="header">
         <h1>Edit Recipe Ingredient</h1>
@@ -7,7 +7,6 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
-            @include('inventory._navigation')
 
             <div class="jlc-form-shell">
                 <div class="jlc-form-topbar">
@@ -47,7 +46,27 @@
                         @csrf
                         @method('PUT')
 
-                        <div class="jlc-form-stack">
+                        <div class="jlc-form-stack"
+                            x-data="{
+                                units: @js($units),
+                                selectedUnit: @js((string) old('unit_id', $ingredient->unit_id)),
+                                qty: @js((string) old('quantity_required', $ingredient->quantity_required)),
+                                bulkAbbrs: ['btl', 'pack', 'box', 'gal', 'roll', 'bag', 'kg', 'L'],
+                                get unitObj() {
+                                    return this.units.find(u => String(u.id) === String(this.selectedUnit)) || null;
+                                },
+                                get isContainer() {
+                                    return !!this.unitObj && (Number(this.unitObj.factor || 1) > 1 || this.bulkAbbrs.includes(this.unitObj.abbr));
+                                },
+                                get deductionText() {
+                                    const q = Number(this.qty || 0);
+                                    if (!this.unitObj || q <= 0) return '';
+                                    const base = +(q * Number(this.unitObj.factor || 1)).toFixed(4);
+                                    return this.isContainer
+                                        ? `⚠ Deducts ${base} ${this.unitObj.base_abbr} per serving (container unit)`
+                                        : `= Deducts ${base} ${this.unitObj.base_abbr} per serving`;
+                                }
+                            }">
                             <div class="jlc-form-grid">
                                 {{-- Ingredient --}}
                                 <div class="jlc-field is-full">
@@ -70,8 +89,8 @@
                                         step="0.0001"
                                         min="0.0001"
                                         max="99999999999.9999"
+                                        x-model="qty"
                                         class="jlc-control"
-                                        value="{{ old('quantity_required', $ingredient->quantity_required) }}"
                                         required>
                                 </div>
 
@@ -83,6 +102,7 @@
                                     <select
                                         id="unit_id"
                                         name="unit_id"
+                                        x-model="selectedUnit"
                                         class="jlc-control"
                                         required>
                                         @foreach ($units as $unit)
@@ -93,6 +113,10 @@
                                         </option>
                                         @endforeach
                                     </select>
+                                    <p x-show="deductionText" x-cloak
+                                        class="mt-1 text-xs font-semibold"
+                                        :class="isContainer ? 'text-amber-700' : 'text-slate-600'"
+                                        x-text="deductionText"></p>
                                 </div>
                             </div>
 

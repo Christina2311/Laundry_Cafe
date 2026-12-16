@@ -54,11 +54,11 @@ class DashboardService
 
         return [
             'order_count' => $count,
-            'revenue' => (float) $row->revenue - $refundsTotal,
-            'cash' => (float) $row->cash - (float) $refunds->get('cash', 0),
-            'gcash' => (float) $row->gcash - (float) $refunds->get('gcash', 0),
-            'maya' => (float) $row->maya - (float) $refunds->get('maya', 0),
-            'bank_transfer' => (float) $row->bank_transfer - (float) $refunds->get('bank_transfer', 0),
+            'revenue' => max(0.0, (float) $row->revenue - $refundsTotal),
+            'cash' => max(0.0, (float) $row->cash - (float) $refunds->get('cash', 0)),
+            'gcash' => max(0.0, (float) $row->gcash - (float) $refunds->get('gcash', 0)),
+            'maya' => max(0.0, (float) $row->maya - (float) $refunds->get('maya', 0)),
+            'bank_transfer' => max(0.0, (float) $row->bank_transfer - (float) $refunds->get('bank_transfer', 0)),
             'refunds_total' => $refundsTotal,
             'discounts' => (float) $row->discounts,
             // Average order size, before refunds.
@@ -73,7 +73,7 @@ class DashboardService
             ->join('payments', 'payments.order_id', '=', 'orders.order_id')
             ->join('sellable_items', 'sellable_items.item_id', '=', 'order_details.item_id');
 
-        return $this->onlyTodaysSales($query)
+        return $this->excludeFullyRefunded($this->onlyTodaysSales($query))
             ->groupBy('sellable_items.item_id', 'sellable_items.item_name')
             ->selectRaw('sellable_items.item_name, SUM(order_details.quantity) AS sold')
             ->orderByDesc('sold')
@@ -216,19 +216,27 @@ class DashboardService
 
         $series = [];
         $max = 0.0;
+        $seriesTotal = 0.0;
+        $seriesOrders = 0;
+        $activeMonths = 0;
         $cursor = $startMonth->copy();
 
         while ($cursor->lessThanOrEqualTo($endMonth)) {
             $ym = $cursor->format('Y-m');
-            $net = max(0.0, (float) ($monthlyRevenue[$ym] ?? 0.0));
+            $net = round(max(0.0, (float) ($monthlyRevenue[$ym] ?? 0.0)), 2);
             $orders = (int) ($monthlyOrders[$ym] ?? 0);
             $max = max($max, $net);
+            $seriesTotal += $net;
+            $seriesOrders += $orders;
+            if ($net > 0) {
+                $activeMonths++;
+            }
 
             $series[] = [
                 'date' => $ym,
                 'short' => $cursor->format('M'),
                 'label' => $cursor->format('M Y'),
-                'revenue' => round($net, 2),
+                'revenue' => $net,
                 'orders' => $orders,
                 'isToday' => $cursor->isSameMonth($endMonth),
             ];
@@ -236,14 +244,14 @@ class DashboardService
             $cursor->addMonth();
         }
 
-        $activeMonths = max(1, count(array_filter($monthlyRevenue, fn ($v) => $v > 0)));
+        $activeMonths = max(1, $activeMonths);
 
         return [
             'months' => $series,
-            'total' => round($allTimeTotal, 2),
-            'average' => round($allTimeTotal / $activeMonths, 2),
+            'total' => round($seriesTotal, 2),
+            'average' => round($seriesTotal / $activeMonths, 2),
             'max' => round($max, 2),
-            'orders' => $totalOrders,
+            'orders' => $seriesOrders,
         ];
     }
 
@@ -254,12 +262,14 @@ class DashboardService
      */
     public function topProductsShare(?int $days = 1, int $limit = 5): array
     {
-        $query = OrderDetail::query()
-            ->join('orders', 'orders.order_id', '=', 'order_details.order_id')
-            ->join('payments', 'payments.order_id', '=', 'orders.order_id')
-            ->join('sellable_items', 'sellable_items.item_id', '=', 'order_details.item_id')
-            ->where('orders.order_status', '!=', 'cancelled')
-            ->where('payments.payment_status', 'verified');
+        $query = $this->excludeFullyRefunded(
+            OrderDetail::query()
+                ->join('orders', 'orders.order_id', '=', 'order_details.order_id')
+                ->join('payments', 'payments.order_id', '=', 'orders.order_id')
+                ->join('sellable_items', 'sellable_items.item_id', '=', 'order_details.item_id')
+                ->where('orders.order_status', '!=', 'cancelled')
+                ->where('payments.payment_status', 'verified')
+        );
 
         if ($days !== null) {
             $start = now()->subDays(max(0, $days - 1))->startOfDay();
@@ -322,13 +332,15 @@ class DashboardService
      */
     public function channelBreakdown(): array
     {
-        $rows = OrderDetail::query()
-            ->join('orders', 'orders.order_id', '=', 'order_details.order_id')
-            ->join('payments', 'payments.order_id', '=', 'orders.order_id')
-            ->join('sellable_items', 'sellable_items.item_id', '=', 'order_details.item_id')
-            ->where('orders.order_status', '!=', 'cancelled')
-            ->where('payments.payment_status', 'verified')
-            ->whereBetween('payments.payment_date', $this->today())
+        $rows = $this->excludeFullyRefunded(
+            OrderDetail::query()
+                ->join('orders', 'orders.order_id', '=', 'order_details.order_id')
+                ->join('payments', 'payments.order_id', '=', 'orders.order_id')
+                ->join('sellable_items', 'sellable_items.item_id', '=', 'order_details.item_id')
+                ->where('orders.order_status', '!=', 'cancelled')
+                ->where('payments.payment_status', 'verified')
+                ->whereBetween('payments.payment_date', $this->today())
+        )
             ->groupBy('sellable_items.item_type')
             ->selectRaw('sellable_items.item_type, COALESCE(SUM(order_details.line_total), 0) AS total')
             ->pluck('total', 'item_type');
@@ -403,6 +415,13 @@ class DashboardService
         return $query->where('orders.order_status', '!=', 'cancelled')
             ->where('payments.payment_status', 'verified')
             ->whereBetween('payments.payment_date', $this->today());
+    }
+
+    private function excludeFullyRefunded(Builder $query): Builder
+    {
+        return $query->whereRaw(
+            'orders.total_amount > COALESCE((SELECT SUM(r.refund_amount) FROM refunds r WHERE r.payment_id = payments.payment_id), 0)'
+        );
     }
 
     private function today(): array

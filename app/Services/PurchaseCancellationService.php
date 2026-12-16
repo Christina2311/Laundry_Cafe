@@ -13,7 +13,8 @@ use Illuminate\Validation\ValidationException;
 class PurchaseCancellationService
 {
     public function __construct(
-        private InventoryService $inventoryService
+        private InventoryService $inventoryService,
+        private PosService $posService
     ) {}
 
     public function cancel(
@@ -126,6 +127,8 @@ class PurchaseCancellationService
                 )->plus($quantity);
             }
 
+            $reserved = $this->posService->reservedStock($inventoryIds->all());
+
             // Validate stock before reversing anything.
             foreach ($requirements as $itemId => $required) {
 
@@ -141,14 +144,15 @@ class PurchaseCancellationService
                 $available = BigDecimal::of(
                     $item->current_stock
                 );
+                $res = BigDecimal::of($reserved[$itemId] ?? '0');
 
-                if ($available->isLessThan($required)) {
+                if ($available->minus($res)->isLessThan($required)) {
+                    $msg = $res->isPositive()
+                        ? "Cannot cancel purchase. {$res} of {$item->item_name} is reserved for unpaid Pay Later orders (Available: {$available}, Required to reverse: {$required})."
+                        : "Cannot cancel purchase. Insufficient stock for {$item->item_name}. Available: {$available}. Required: {$required}.";
+
                     throw ValidationException::withMessages([
-                        'inventory' =>
-                        "Cannot cancel purchase. "
-                            . "Insufficient stock for {$item->item_name}. "
-                            . "Available: {$available}. "
-                            . "Required: {$required}.",
+                        'inventory' => $msg,
                     ]);
                 }
             }

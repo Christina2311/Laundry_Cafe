@@ -8,9 +8,13 @@
     <div class="jlc-page">
         <div class="jlc-surface">
             <div class="jlc-top-actions">
-                <a href="{{ route('inventory.menu-items.create') }}"
+                <a href="{{ route('inventory.product-setup.create') }}"
                     class="jlc-add">
-                    + Add Menu Item
+                    + Quick Product Setup
+                </a>
+                <a href="{{ route('inventory.menu-items.create') }}"
+                    class="jlc-btn-secondary">
+                    + Add Menu Item Only
                 </a>
             </div>
 

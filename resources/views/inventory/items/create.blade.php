@@ -1,4 +1,4 @@
-<x-app-layout>
+﻿<x-app-layout>
 
     <x-slot name="header">
         <h1>Create Inventory Item</h1>
@@ -7,7 +7,6 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
-            @include('inventory._navigation')
 
             <div class="jlc-form-shell">
                 <div class="jlc-form-topbar">

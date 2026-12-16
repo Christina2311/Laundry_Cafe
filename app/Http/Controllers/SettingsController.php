@@ -127,10 +127,12 @@ class SettingsController extends Controller
     {
         $validated = $request->validateWithBag('business', [
             'business_name' => ['required', 'string', 'max:150'],
-            'business_phone' => ['nullable', 'string', 'max:50'],
+            'business_phone' => ['nullable', 'string', 'max:30', 'regex:/^(?=.*\d)[0-9+\-\s()]{7,30}$/'],
             'business_address' => ['nullable', 'string', 'max:300'],
             'laundry_max_kg_per_load' => ['required', 'numeric', 'min:1', 'max:50'],
             'receipt_footer' => ['nullable', 'string', 'max:300'],
+        ], [
+            'business_phone.regex' => 'Contact number must be 7 to 30 characters and contain only digits or +, -, spaces, and parentheses.',
         ]);
 
         AppSetting::setMany([

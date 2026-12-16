@@ -48,10 +48,13 @@
                         <p>Generated {{ now()->format('F j, Y g:i A') }} by {{ auth()->user()->name }}</p>
                     </header>
 
+                    @php
+                        $digitalSales = (float) ($summary['gcash'] ?? 0) + (float) ($summary['maya'] ?? 0) + (float) ($summary['bank_transfer'] ?? 0);
+                    @endphp
                     <div class="cards">
                         <div>Total Revenue <strong>{{ $money($summary['revenue']) }}</strong></div>
                         <div>Cash Sales <strong>{{ $money($summary['cash']) }}</strong></div>
-                        <div>GCash Sales <strong>{{ $money($summary['gcash']) }}</strong></div>
+                        <div>Digital Sales <strong>{{ $money($digitalSales) }}</strong></div>
                         <div>Discounts Given <strong>{{ $money($summary['discounts']) }}</strong></div>
                     </div>
 
@@ -137,13 +140,13 @@
                                     <td>{{ ($order->payment?->payment_date ?? $order->order_datetime)->format('M j, Y') }}</td>
                                     <td>
                                         {{ $order->orderDetails
-                                            ->map(fn ($detail) => DashboardService::quantity($detail->quantity) . '× ' . $detail->sellableItem->item_name)
+                                            ->map(fn ($detail) => DashboardService::quantity($detail->quantity) . '× ' . ($detail->sellableItem?->item_name ?? 'Item'))
                                             ->implode(', ') }}
                                     </td>
-                                    <td>{{ $order->payment ? $methods[$order->payment->payment_method] : '—' }}</td>
+                                    <td>{{ $order->payment ? ($methods[$order->payment->payment_method] ?? ucfirst($order->payment->payment_method)) : '—' }}</td>
                                     <td>
                                     @if ($order->discount_amount > 0)
-                                        {{ $order->discount?->discount_name ?? 'Discount' }}
+                                        {{ $order->discount_name ?? $order->discount?->discount_name ?? 'Discount' }}
                                         <span class="nowrap">({{ $money($order->discount_amount) }})</span>
                                     @else
                                         &mdash;

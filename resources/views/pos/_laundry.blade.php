@@ -14,7 +14,7 @@
         <div class="jlc-card-head">
             <div>
                 <h2>Load Details</h2>
-                <p x-text="`Choose Drop Off or Self Service, then select services and enter weights (${maxLoadKg} kg max per load).`"></p>
+                <p x-text="`Choose Drop Off or Self Service, then select services and enter weights (${minLoadKg}–${maxLoadKg} kg per load; under ${minLoadKg} kg still counts as 1 load).`"></p>
             </div>
 
             <div class="jlc-mode-switcher" role="tablist" aria-label="Laundry service mode">
@@ -30,7 +30,7 @@
                     :aria-selected="load.mode === 'self_service'"
                     x-on:click="setMode('self_service')">
                     <strong>Self Service</strong>
-                    <small x-text="`Max ${maxLoadKg} kg / load`"></small>
+                    <small x-text="`${minLoadKg}–${maxLoadKg} kg / load`"></small>
                 </button>
             </div>
         </div>
@@ -46,6 +46,7 @@
                     <label class="jlc-field">
                         <span x-text="load.mode === 'self_service' ? 'Basket Tag (Optional)' : 'Basket Tag'"></span>
                         <input type="text" inputmode="numeric" maxlength="7" placeholder="#0001" x-model="load.tag"
+                            x-on:input="load.tag = $el.value.replace(/[^#0-9]/g, '')"
                             x-on:blur="load.tag = formatTag(load.tag) ?? load.tag">
                     </label>
                     <button type="button" class="jlc-btn-secondary" x-on:click="assignTag()">Assign Tag</button>
@@ -56,7 +57,7 @@
             <section class="jlc-laundry-services-box">
                 <div class="jlc-services-box-head">
                     <div>
-                        <h3 x-text="load.mode === 'self_service' ? `Self Service Options (Max ${maxLoadKg} kg / load)` : 'Full Service Options'"></h3>
+                        <h3 x-text="load.mode === 'self_service' ? `Self Service Options (${minLoadKg}–${maxLoadKg} kg / load)` : `Full Service Options (${minLoadKg}–${maxLoadKg} kg / load)`"></h3>
                         <p>Choose a service, then enter weight (optional) to auto-calculate loads or set the load/piece count directly.</p>
                     </div>
                     <div class="jlc-services-head-actions">
@@ -79,7 +80,7 @@
                                 <button type="button" class="jlc-service-toggle" x-on:click="toggleService(option.id)">
                                     <span class="jlc-service-info">
                                         <strong x-text="option.label"></strong>
-                                        <small x-text="peso(option.cents) + (option.usesWeight ? ` / load (${maxLoadKg} kg)` : (option.countsAsPiece ? ' / piece' : ' / load'))"></small>
+                                        <small x-text="peso(option.cents) + (option.usesWeight ? ` / load (${minLoadKg}–${maxLoadKg} kg)` : (option.countsAsPiece ? ' / piece' : ' / load'))"></small>
                                     </span>
                                 </button>
 
@@ -90,29 +91,33 @@
 
                             {{-- Per-Load Services: Optional Weight Input + Direct Load Input/Stepper --}}
                             <template x-if="option.usesWeight && (load.services[option.id] || 0) > 0">
-                                <div class="jlc-service-weight-bar">
-                                    <label class="jlc-inline-weight">
-                                        <span>kg</span>
-                                        <input type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Optional"
-                                            x-model="load.serviceWeights[option.id]"
-                                            x-on:input="onServiceWeightInput(option.id)">
-                                    </label>
+                                <div class="jlc-service-weight-wrap">
+                                    <div class="jlc-service-weight-bar">
+                                        <label class="jlc-inline-weight">
+                                            <span>kg</span>
+                                            <input type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Optional"
+                                                x-model="load.serviceWeights[option.id]"
+                                                x-on:input="onServiceWeightInput(option.id)">
+                                        </label>
 
-                                    <div class="jlc-load-calc">
-                                        <span class="jlc-pill is-sky"
-                                            x-text="(load.services[option.id] || 1) + ((load.services[option.id] || 1) === 1 ? ' load' : ' loads')"></span>
-                                        <div class="jlc-qty-stepper">
-                                            <button type="button" :aria-label="'Decrease loads for ' + option.label"
-                                                x-on:click="stepService(option.id, -1)">&minus;</button>
-                                            <input type="number" min="1" max="999" inputmode="numeric"
-                                                class="jlc-qty-input"
-                                                :aria-label="'Loads for ' + option.label"
-                                                :value="load.services[option.id] || 1"
-                                                x-on:change="setServiceLoads(option.id, $event.target.value)">
-                                            <button type="button" :aria-label="'Increase loads for ' + option.label"
-                                                x-on:click="stepService(option.id, 1)">+</button>
+                                        <div class="jlc-load-calc">
+                                            <span class="jlc-pill is-sky"
+                                                x-text="(load.services[option.id] || 1) + ((load.services[option.id] || 1) === 1 ? ' load' : ' loads')"></span>
+                                            <div class="jlc-qty-stepper">
+                                                <button type="button" :aria-label="'Decrease loads for ' + option.label"
+                                                    x-on:click="stepService(option.id, -1)">&minus;</button>
+                                                <input type="number" min="1" max="999" inputmode="numeric"
+                                                    class="jlc-qty-input"
+                                                    :aria-label="'Loads for ' + option.label"
+                                                    :value="load.services[option.id] || 1"
+                                                    x-on:change="setServiceLoads(option.id, $event.target.value)">
+                                                <button type="button" :aria-label="'Increase loads for ' + option.label"
+                                                    x-on:click="stepService(option.id, 1)">+</button>
+                                            </div>
                                         </div>
                                     </div>
+                                    <p class="jlc-weight-min-note" x-show="isUnderMinWeight(option.id)" x-cloak
+                                        x-text="`Under ${minLoadKg} kg — billed as 1 standard load (${minLoadKg}–${maxLoadKg} kg).`"></p>
                                 </div>
                             </template>
 
@@ -180,12 +185,12 @@
 
             <div class="jlc-laundry-foot-btns">
                 <button type="button" class="jlc-btn-secondary" x-on:click="leaveLaundry()">Cancel</button>
-                <button type="button" class="jlc-btn-secondary" x-show="!hasCafe" :disabled="saving"
+                <button type="button" class="jlc-btn-secondary" :disabled="saving"
                     x-on:click="saveLoad('pay_later')"
                     x-text="'Pay Later (Unpaid)' + (loadTotalCents > 0 ? ' · ' + peso(loadTotalCents) : '')"></button>
                 <button type="button" class="jlc-btn-primary" :disabled="saving"
                     x-on:click="saveLoad(hasCafe ? null : 'cash')"
-                    x-text="(savedLoad ? 'Update & Pay Now' : (hasCafe ? 'Add Laundry to Order' : 'Add & Pay Now')) + (loadTotalCents > 0 ? ' · ' + peso(loadTotalCents) : '')"></button>
+                    x-text="(savedLoad ? (hasCafe ? 'Update Laundry Load' : 'Update & Pay Now') : (hasCafe ? 'Add Laundry to Order' : 'Add & Pay Now')) + (loadTotalCents > 0 ? ' · ' + peso(loadTotalCents) : '')"></button>
             </div>
         </footer>
     </div>

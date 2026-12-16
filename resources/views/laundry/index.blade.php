@@ -372,6 +372,50 @@
                                                     </button>
                                                 </form>
                                             @endif
+
+                                            @if (! $cancelled && $status !== 'claimed' && ($unpaid || auth()->user()->isOwner()))
+                                                <button type="button" class="jlc-row-action is-ghost text-red-600"
+                                                    x-on:click="$dispatch('open-modal', 'cancel-{{ $laundry->laundry_order_id }}')">
+                                                    Cancel
+                                                </button>
+
+                                                <x-modal :name="'cancel-' . $laundry->laundry_order_id" maxWidth="sm">
+                                                    <form method="POST" action="{{ route('laundry.cancel', $laundry) }}"
+                                                        class="whitespace-normal p-6 text-left"
+                                                        x-data="{ busy: false }" x-on:submit="busy = true">
+                                                        @csrf
+                                                        @method('PATCH')
+
+                                                        <h2 class="text-lg font-semibold text-gray-900">Cancel Order #{{ $number }}?</h2>
+
+                                                        <p class="mt-2 text-sm font-normal text-gray-600">
+                                                            @if ($unpaid)
+                                                                This unpaid Pay Later order for <strong>{{ $laundry->customer_name }}</strong> will be voided and its basket tag freed.
+                                                            @else
+                                                                This paid order for <strong>{{ $laundry->customer_name }}</strong> will be cancelled and removed from active revenue.
+                                                            @endif
+                                                        </p>
+
+                                                        <div class="mt-4">
+                                                            <label class="block text-xs font-semibold text-slate-600 mb-1">Reason (Optional)</label>
+                                                            <input type="text" name="reason" maxlength="250" placeholder="e.g. Wrong service or customer backed out" class="jlc-control">
+                                                        </div>
+
+                                                        @if ($paid)
+                                                            <label class="mt-3 flex items-center gap-2 text-sm text-slate-700">
+                                                                <input type="checkbox" name="restore_stock" value="1" class="rounded border-slate-300">
+                                                                <span>Restore unused deducted stock back to inventory</span>
+                                                            </label>
+                                                        @endif
+
+                                                        <div class="mt-6 flex justify-end gap-3">
+                                                            <x-secondary-button x-on:click="$dispatch('close')">Keep Order</x-secondary-button>
+                                                            <button type="submit" class="jlc-btn-danger" :disabled="busy"
+                                                                x-text="busy ? 'Cancelling…' : 'Confirm Cancel'"></button>
+                                                        </div>
+                                                    </form>
+                                                </x-modal>
+                                            @endif
                                         @endif
                                     </div>
                                 </td>

@@ -46,7 +46,7 @@
 
                         <button type="button" class="jlc-btn-laundry" x-on:click="openLaundry()">
                             <img src="{{ asset('icons/icons_laundry.png') }}" alt="">
-                            <span x-text="savedLoad ? 'Edit Laundry Load' : '+ New Laundry Load'"></span>
+                            <span x-text="savedLoad ? 'Edit Laundry' : 'Laundry'">Laundry</span>
                         </button>
                     </div>
 
@@ -248,10 +248,6 @@
 
                         <p class="jlc-pay-hint" x-show="paymentMethod === 'pay_later'" x-cloak>
                             <strong>Pay on Pickup (Unpaid):</strong> Order is saved to Laundry Operations under <em>Unpaid Orders</em> until collected.
-                        </p>
-
-                        <p class="jlc-pay-mixed-note" x-show="hasLaundry && hasCafe" x-cloak>
-                            Pay Later is only for laundry-only orders. Mixed Café + Laundry orders must be paid now.
                         </p>
 
                         {{-- Cash Fields --}}

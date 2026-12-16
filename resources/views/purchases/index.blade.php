@@ -27,6 +27,8 @@
             </div>
             @endif
 
+            @include('purchases._budgets')
+
             {{-- Summary KPIs --}}
             <div class="jlc-kpi-grid mb-5">
                 <div class="jlc-kpi-card is-hero">

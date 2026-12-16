@@ -7,6 +7,7 @@ use App\Models\Supplier;
 use App\Models\InventoryItem;
 use App\Http\Requests\StorePurchaseRequest;
 use App\Http\Requests\UpdatePurchaseRequest;
+use App\Services\BudgetService;
 use App\Services\PurchaseCalculationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -15,14 +16,15 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use App\Services\PurchaseReceivingService;
 use App\Services\PurchaseCancellationService;
-use App\Models\StockMovement;
+use App\Services\UnitConversionService;
 
 class PurchaseController extends Controller
 {
     public function __construct(
         private PurchaseCalculationService $calculationService,
         private PurchaseReceivingService $receivingService,
-        private PurchaseCancellationService $cancellationService
+        private PurchaseCancellationService $cancellationService,
+        private BudgetService $budgetService
     ) {}
 
     public function index(Request $request): View
@@ -117,6 +119,8 @@ class PurchaseController extends Controller
         return view('purchases.index', [
             'purchases' => $purchases,
 
+            'budgets' => $this->budgetService->summary(),
+
             'filters' => $filters,
 
             'filteredSummary' => $filteredSummary,
@@ -193,21 +197,8 @@ class PurchaseController extends Controller
             'purchaseDetails.purchaseUnit',
         ]);
 
-        $stockMovements = StockMovement::whereIn(
-            'purchase_detail_id',
-            $purchase->purchaseDetails->pluck('purchase_detail_id')
-        )
-            ->with([
-                'inventoryItem.baseUnit',
-                'recordedBy',
-            ])
-            ->orderBy('movement_date')
-            ->orderBy('movement_id')
-            ->get();
-
         return view('purchases.show', [
             'purchase' => $purchase,
-            'stockMovements' => $stockMovements,
         ]);
     }
 
@@ -218,7 +209,7 @@ class PurchaseController extends Controller
         $purchase->load('purchaseDetails');
 
         return view('purchases.edit', array_merge(
-            $this->formData(),
+            $this->formData($purchase),
             ['purchase' => $purchase]
         ));
     }
@@ -274,12 +265,18 @@ class PurchaseController extends Controller
             recordedBy: $request->user()->id
         );
 
+        $message = 'Purchase received successfully. Inventory stock has been updated.';
+
+        foreach ($this->budgetService->summary() as $budget) {
+            if ($budget['is_over']) {
+                $message .= ' Warning: the ' . $budget['label'] . ' budget is over by ₱'
+                    . number_format(abs($budget['left']), 2) . '.';
+            }
+        }
+
         return redirect()
             ->route('purchases.show', $purchase)
-            ->with(
-                'success',
-                'Purchase received successfully. Inventory stock has been updated.'
-            );
+            ->with('success', $message);
     }
 
     public function cancel(
@@ -337,12 +334,19 @@ class PurchaseController extends Controller
         }
     }
 
-    private function formData(): array
+    private function formData(?Purchase $purchase = null): array
     {
-        $suppliers = Supplier::orderBy('supplier_name')->get();
+        $suppliers = Supplier::where('is_active', true)
+            ->when(
+                $purchase?->supplier_id,
+                fn ($query, $id) => $query->orWhere('supplier_id', $id)
+            )
+            ->orderBy('supplier_name')
+            ->get();
 
         $inventoryItems = InventoryItem::where('is_active', true)
             ->with([
+                'category',
                 'baseUnit',
                 'unitConversions.fromUnit',
             ])
@@ -352,44 +356,37 @@ class PurchaseController extends Controller
         $itemMap = [];
 
         foreach ($inventoryItems as $item) {
-            $units = [
-                [
-                    'id' => (string) $item->base_unit_id,
-                    'label' => $item->baseUnit->unit_name
-                        . ' (' . $item->baseUnit->abbreviation . ')',
-                    'factor' => '1',
+            $units = array_map(
+                fn (array $unit) => [
+                    ...$unit,
+                    'id' => (string) $unit['id'],
                 ],
-            ];
-
-            foreach ($item->unitConversions as $conversion) {
-                if (
-                    (int) $conversion->to_unit_id
-                    !== (int) $item->base_unit_id
-                ) {
-                    continue;
-                }
-
-                $units[] = [
-                    'id' => (string) $conversion->from_unit_id,
-
-                    'label' => $conversion->fromUnit->unit_name
-                        . ' (' . $conversion->fromUnit->abbreviation . ')',
-
-                    'factor' => $conversion->conversion_factor,
-                ];
-            }
+                UnitConversionService::unitOptions($item)
+            );
 
             $itemMap[(string) $item->inventory_item_id] = [
                 'name' => $item->item_name,
+                'area' => $item->category->area,
                 'base_unit' => $item->baseUnit->abbreviation,
                 'units' => $units,
             ];
         }
 
+        // Budget room left per area for the current period (for live warning).
+        $budgets = collect($this->budgetService->summary())
+            ->map(fn ($budget) => [
+                'label' => $budget['label'],
+                'period' => $budget['period'],
+                'is_set' => $budget['is_set'],
+                'left' => $budget['left'],
+            ])
+            ->all();
+
         return compact(
             'suppliers',
             'inventoryItems',
-            'itemMap'
+            'itemMap',
+            'budgets'
         );
     }
 }

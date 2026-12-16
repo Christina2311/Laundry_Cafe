@@ -64,6 +64,19 @@
     <div class="jlc-modern-dash"
         x-data="{
             tab: 'all',
+            expenseOpen: @js($errors->expense->any()),
+            refundOpen: @js($errors->refund->any()),
+            cancelOpen: @js($errors->orderAction->any()),
+            refundOrder: @js(old('_refund_order_json') ? json_decode(old('_refund_order_json'), true) : null),
+            cancelOrderData: @js(old('_cancel_order_json') ? json_decode(old('_cancel_order_json'), true) : null),
+            openRefund(data) {
+                this.refundOrder = data;
+                this.refundOpen = true;
+            },
+            openCancel(data) {
+                this.cancelOrderData = data;
+                this.cancelOpen = true;
+            },
             init() {
                 this.syncFromHash();
                 window.addEventListener('hashchange', () => this.syncFromHash());
@@ -92,8 +105,11 @@
             </div>
 
             <div class="jlc-dash-actions">
-                <a href="{{ route('dashboard') }}" class="jlc-btn-secondary">Back to Dashboard</a>
-                <a href="{{ route('finance.print', $filters) }}" target="_blank" rel="noopener" class="jlc-btn-primary">
+                <button type="button" class="jlc-btn-primary" x-on:click="expenseOpen = true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                    Record Expense
+                </button>
+                <a href="{{ route('finance.print', $filters) }}" target="_blank" rel="noopener" class="jlc-btn-secondary">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z" /></svg>
                     Download PDF
                 </a>
@@ -101,7 +117,25 @@
         </header>
 
         {{-- Inline Feedback Banners --}}
-        @if ($errors->any())
+        @if (session('success'))
+            <div class="jlc-banner is-success" role="status">
+                <div class="jlc-banner-body">
+                    <strong>Recorded</strong>
+                    <p>{{ session('success') }}</p>
+                </div>
+            </div>
+        @endif
+
+        @if ($errors->orderAction->any())
+            <div class="jlc-banner is-error" role="alert">
+                <div class="jlc-banner-body">
+                    <strong>Order action could not be completed</strong>
+                    <p>{{ $errors->orderAction->first() }}</p>
+                </div>
+            </div>
+        @endif
+
+        @if ($errors->default->any())
             <div class="jlc-banner is-error" role="alert">
                 <div class="jlc-banner-body">
                     <strong>Check your filter selection</strong>
@@ -392,7 +426,12 @@
                     </div>
                     <p>Operating expenses and received inventory purchases</p>
                 </div>
-                <span class="jlc-pill is-danger">Total: &#8369; {{ number_format($expenseTotal, 2) }}</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="jlc-pill is-danger">Total: &#8369; {{ number_format($expenseTotal, 2) }}</span>
+                    <button type="button" class="jlc-btn-secondary" x-on:click="expenseOpen = true">
+                        + Record Expense
+                    </button>
+                </div>
             </header>
 
             <div class="jlc-table-scroll">
@@ -550,6 +589,7 @@
                             <th>Discount</th>
                             <th>Status</th>
                             <th class="is-right">Total</th>
+                            <th class="is-right">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -566,9 +606,16 @@
                                     default => 'is-danger',
                                 };
                                 $refunded = $payment ? (float) $payment->refunds->sum('refund_amount') : 0.0;
+                                $refundable = $payment && $payment->payment_status === 'verified' && $order->order_status !== 'cancelled'
+                                    ? max(0.0, round((float) $order->total_amount - $refunded, 2))
+                                    : 0.0;
+                                $orderNum = str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT);
+                                $canCancel = $order->order_status !== 'cancelled'
+                                    && $refunded <= 0
+                                    && ($order->laundryOrder?->laundry_status !== 'claimed');
                             @endphp
                             <tr>
-                                <td><span class="jlc-order-id">#{{ str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT) }}</span></td>
+                                <td><span class="jlc-order-id">#{{ $orderNum }}</span></td>
                                 <td class="whitespace-nowrap">{{ ($payment?->payment_date ?? $order->order_datetime)->format('M j, Y') }}</td>
                                 <td class="jlc-items-cell">
                                     {{ $order->orderDetails
@@ -599,10 +646,40 @@
                                         <small class="jlc-refund-note">Refunded &#8369; {{ number_format($refunded, 2) }}</small>
                                     @endif
                                 </td>
+                                <td class="is-right whitespace-nowrap">
+                                    <div class="jlc-row-btn-group">
+                                        @if ($refundable > 0)
+                                            <button type="button" class="jlc-row-action"
+                                                x-on:click="openRefund(@js([
+                                                    'action' => route('finance.orders.refund', $order),
+                                                    'number' => $orderNum,
+                                                    'total' => number_format((float) $order->total_amount, 2),
+                                                    'refundable' => number_format($refundable, 2, '.', ''),
+                                                    'refundableFormatted' => number_format($refundable, 2),
+                                                ]))">
+                                                Refund
+                                            </button>
+                                        @endif
+                                        @if ($canCancel)
+                                            <button type="button" class="jlc-row-action is-ghost text-red-600"
+                                                x-on:click="openCancel(@js([
+                                                    'action' => route('finance.orders.cancel', $order),
+                                                    'number' => $orderNum,
+                                                    'isPaid' => (bool) ($payment && $payment->payment_status === 'verified'),
+                                                    'total' => number_format((float) $order->total_amount, 2),
+                                                ]))">
+                                                Cancel
+                                            </button>
+                                        @endif
+                                        @if ($refundable <= 0 && ! $canCancel)
+                                            <span class="jlc-muted-dash">&mdash;</span>
+                                        @endif
+                                    </div>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7">
+                                <td colspan="8">
                                     <div class="jlc-empty-state">
                                         <p>No sales found for the selected filters.</p>
                                     </div>
@@ -627,5 +704,174 @@
                 </x-dashboard.pager>
             </div>
         </section>
+
+        {{-- Record Operating Expense Modal --}}
+        <div class="jlc-overlay jlc-overlay-center" x-show="expenseOpen" x-cloak x-on:click.self="expenseOpen = false">
+            <div class="jlc-pos-modal jlc-setup-modal" role="dialog" aria-modal="true" aria-labelledby="record-expense-title">
+                <div class="jlc-setup-modal-head">
+                    <div>
+                        <h3 id="record-expense-title">Record Operating Expense</h3>
+                        <p>Log store expenses like maintenance, utilities, rent, or supplies.</p>
+                    </div>
+                    <button type="button" aria-label="Close" x-on:click="expenseOpen = false">&times;</button>
+                </div>
+
+                @if ($errors->expense->any())
+                    <div class="jlc-alert-danger mb-3">
+                        <ul class="list-disc pl-5 space-y-1">
+                            @foreach ($errors->expense->all() as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('finance.expenses.store') }}" class="jlc-form-stack">
+                    @csrf
+
+                    <div class="jlc-field">
+                        <label for="exp_category" class="jlc-field-label">
+                            <span>Expense Category <span class="is-req">*</span></span>
+                            <a href="{{ route('settings.index') }}#expenses" class="text-xs font-semibold text-[#19374b] hover:underline">Manage categories</a>
+                        </label>
+                        <select id="exp_category" name="expense_category_id" class="jlc-control" required>
+                            <option value="">Select Category</option>
+                            @foreach ($expenseCategories as $cat)
+                                <option value="{{ $cat->expense_category_id }}" @selected(old('expense_category_id') == $cat->expense_category_id)>
+                                    {{ $cat->category_name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="jlc-form-grid">
+                        <div class="jlc-field">
+                            <label for="exp_amount" class="jlc-field-label">
+                                <span>Amount (₱) <span class="is-req">*</span></span>
+                            </label>
+                            <input id="exp_amount" name="amount" type="number" min="0.01" max="9999999999.99" step="0.01"
+                                inputmode="decimal" placeholder="0.00" class="jlc-control"
+                                value="{{ old('amount') }}" required>
+                        </div>
+
+                        <div class="jlc-field">
+                            <label for="exp_date" class="jlc-field-label">
+                                <span>Date &amp; Time <span class="is-req">*</span></span>
+                            </label>
+                            <input id="exp_date" name="expense_date" type="datetime-local" class="jlc-control"
+                                value="{{ old('expense_date', now()->format('Y-m-d\TH:i')) }}" required>
+                        </div>
+                    </div>
+
+                    <div class="jlc-field">
+                        <label for="exp_desc" class="jlc-field-label">
+                            <span>Description <span class="is-req">*</span></span>
+                        </label>
+                        <textarea id="exp_desc" name="expense_description" rows="3" maxlength="1000"
+                            placeholder="e.g. Repaired washer #2 drain pump" class="jlc-control" required>{{ old('expense_description') }}</textarea>
+                    </div>
+
+                    <div class="jlc-form-actions">
+                        <button type="button" class="jlc-btn-secondary" x-on:click="expenseOpen = false">Cancel</button>
+                        <button type="submit" class="jlc-btn-primary">Save Expense</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Refund Order Modal --}}
+        <div class="jlc-overlay jlc-overlay-center" x-show="refundOpen" x-cloak x-on:click.self="refundOpen = false">
+            <div class="jlc-pos-modal jlc-setup-modal" role="dialog" aria-modal="true" aria-labelledby="refund-order-title">
+                <div class="jlc-setup-modal-head">
+                    <div>
+                        <h3 id="refund-order-title" x-text="'Refund Order #' + (refundOrder?.number || '')"></h3>
+                        <p x-text="refundOrder ? 'Order total ₱ ' + refundOrder.total + ' · Remaining refundable: ₱ ' + refundOrder.refundableFormatted : ''"></p>
+                    </div>
+                    <button type="button" aria-label="Close" x-on:click="refundOpen = false">&times;</button>
+                </div>
+
+                @if ($errors->refund->any())
+                    <div class="jlc-alert-danger mb-3">
+                        <ul class="list-disc pl-5 space-y-1">
+                            @foreach ($errors->refund->all() as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <form method="POST" :action="refundOrder?.action || ''" class="jlc-form-stack">
+                    @csrf
+                    <input type="hidden" name="_refund_order_json" :value="JSON.stringify(refundOrder)">
+
+                    <div class="jlc-field">
+                        <label for="refund_amount" class="jlc-field-label">
+                            <span>Refund Amount (₱) <span class="is-req">*</span></span>
+                        </label>
+                        <input id="refund_amount" name="refund_amount" type="number" min="0.01"
+                            :max="refundOrder?.refundable || '9999999999.99'" step="0.01" inputmode="decimal"
+                            class="jlc-control" :value="@js(old('refund_amount')) || refundOrder?.refundable || ''" required>
+                    </div>
+
+                    <div class="jlc-field">
+                        <label for="refund_reason" class="jlc-field-label">
+                            <span>Refund Reason <span class="is-req">*</span></span>
+                        </label>
+                        <textarea id="refund_reason" name="refund_reason" rows="3" maxlength="500"
+                            placeholder="e.g. Wrong drink order, spoiled ingredient, or customer adjustment"
+                            class="jlc-control" required>{{ old('refund_reason') }}</textarea>
+                    </div>
+
+                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="checkbox" name="restore_stock" value="1" class="rounded border-slate-300" @checked(old('restore_stock'))>
+                        <span>Restore unused deducted stock back to inventory (only if items were not consumed)</span>
+                    </label>
+
+                    <div class="jlc-form-actions">
+                        <button type="button" class="jlc-btn-secondary" x-on:click="refundOpen = false">Cancel</button>
+                        <button type="submit" class="jlc-btn-primary">Confirm Refund</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Cancel Order Modal --}}
+        <div class="jlc-overlay jlc-overlay-center" x-show="cancelOpen" x-cloak x-on:click.self="cancelOpen = false">
+            <div class="jlc-pos-modal jlc-setup-modal" role="dialog" aria-modal="true" aria-labelledby="cancel-order-title">
+                <div class="jlc-setup-modal-head">
+                    <div>
+                        <h3 id="cancel-order-title" x-text="'Cancel Order #' + (cancelOrderData?.number || '')"></h3>
+                        <p x-text="cancelOrderData?.isPaid ? 'Cancelling this paid order (₱ ' + cancelOrderData.total + ') removes it from active revenue.' : 'Void this unpaid order and free any linked basket tag or stock reservation.'"></p>
+                    </div>
+                    <button type="button" aria-label="Close" x-on:click="cancelOpen = false">&times;</button>
+                </div>
+
+                <form method="POST" :action="cancelOrderData?.action || ''" class="jlc-form-stack">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="_cancel_order_json" :value="JSON.stringify(cancelOrderData)">
+
+                    <div class="jlc-field">
+                        <label for="cancel_reason" class="jlc-field-label">
+                            <span>Reason</span>
+                            <span class="jlc-field-hint">Optional</span>
+                        </label>
+                        <input id="cancel_reason" name="reason" type="text" maxlength="250"
+                            placeholder="e.g. Entered by mistake or customer cancelled"
+                            class="jlc-control" value="{{ old('reason') }}">
+                    </div>
+
+                    <label x-show="cancelOrderData?.isPaid" class="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="checkbox" name="restore_stock" value="1" class="rounded border-slate-300">
+                        <span>Restore unused deducted stock back to inventory</span>
+                    </label>
+
+                    <div class="jlc-form-actions">
+                        <button type="button" class="jlc-btn-secondary" x-on:click="cancelOpen = false">Keep Order</button>
+                        <button type="submit" class="jlc-btn-danger">Confirm Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 </x-app-layout>

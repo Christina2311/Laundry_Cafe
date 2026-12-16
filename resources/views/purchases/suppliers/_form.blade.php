@@ -27,17 +27,21 @@
         <div class="jlc-field">
             <label for="contact_number" class="jlc-field-label">
                 <span>Contact Number</span>
-                <span class="jlc-field-hint">Optional</span>
+                <span class="jlc-field-hint">Optional · Digits only</span>
             </label>
 
             <input
                 id="contact_number"
                 name="contact_number"
                 type="tel"
+                inputmode="tel"
+                pattern="[0-9+\-\s()]{7,30}"
+                title="Enter 7 to 30 digits (e.g. 0917 123 4567)"
                 class="jlc-control"
                 value="{{ old('contact_number', $supplier->contact_number ?? '') }}"
                 placeholder="e.g. 0917 123 4567"
-                maxlength="30">
+                maxlength="30"
+                x-on:input="$el.value = $el.value.replace(/[^0-9+\-\s()]/g, '')">
 
             @error('contact_number')
             <p class="jlc-field-error">{{ $message }}</p>

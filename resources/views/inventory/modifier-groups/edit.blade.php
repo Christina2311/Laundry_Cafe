@@ -1,4 +1,4 @@
-<x-app-layout>
+﻿<x-app-layout>
     <x-slot name="header">
         <h1>Edit Modifier Group</h1>
         <p>Update the modifier group details.</p>
@@ -6,7 +6,6 @@
 
     <div class="jlc-page">
         <div class="jlc-surface">
-            @include('inventory._navigation')
 
             <div class="jlc-form-shell">
                 <div class="jlc-form-topbar">

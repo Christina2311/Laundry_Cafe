@@ -23,6 +23,7 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
         discounts,
         usedTags: [...usedTags],
         maxLoadKg: loadLimitKg,
+        minLoadKg: Math.min(4, loadLimitKg),
 
         // Catalog
         search: '',
@@ -291,9 +292,9 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
             this.fixPayment();
         },
 
-        // Pay Later is only for a cart with laundry and nothing else.
+        // Pay Later is available whenever the cart includes a laundry load.
         get canPayLater() {
-            return this.hasLaundry && !this.hasCafe;
+            return this.hasLaundry;
         },
 
         /** Goes back to Cash when the cart no longer allows Pay Later. */
@@ -404,6 +405,11 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
             } else {
                 this.load.services[id] = 1;
             }
+        },
+
+        isUnderMinWeight(id) {
+            const kg = Number(this.load.serviceWeights[id]);
+            return kg > 0 && kg < this.minLoadKg;
         },
 
         get totalLaundryWeight() {
@@ -756,7 +762,7 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
         get problem() {
             if (!this.cart.length) return 'The cart is empty.';
             if (this.paymentMethod === 'pay_later') {
-                if (!this.canPayLater) return 'Pay Later is only available for laundry orders.';
+                if (!this.canPayLater) return 'Pay Later is only available when the order includes laundry.';
             } else if (this.paymentMethod === 'cash') {
                 if (this.amountReceived === '' || this.amountReceived === null) return 'Enter the amount received.';
                 if (toCents(this.amountReceived) < this.totalCents) return 'The amount received is less than the total.';
@@ -830,7 +836,7 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
                         'success',
                         `Order #${data.order_number} saved`,
                         `Unpaid · Collect ${this.peso(toCents(data.total))} on the Laundry page.`,
-                        0,
+                        3000,
                     );
                 } else {
                     this.notify(
@@ -838,7 +844,7 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
                         `Order #${data.order_number} placed`,
                         `Total ${this.peso(toCents(data.total))}`
                             + (isCash ? ` · Change ${this.peso(toCents(data.change))}` : ' · Paid via GCash'),
-                        0,
+                        3000,
                     );
                 }
 
@@ -847,11 +853,11 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
                         'warning',
                         'Stock not deducted',
                         `No active recipe or consumables set for: ${data.untracked.join(', ')}.`,
-                        0,
+                        3000,
                     );
                 }
             } catch (error) {
-                this.notify('error', 'Order not placed', this.errorMessage(error), 0);
+                this.notify('error', 'Order not placed', this.errorMessage(error), 3000);
             } finally {
                 this.saving = false;
             }
@@ -877,14 +883,12 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
         },
 
         // ---------- Alerts ----------
-        notify(type, title, message, timeout = 6000) {
-            // A new result replaces older messages that stay on screen.
-            if (timeout === 0 && type !== 'warning') this.alerts = [];
-
+        notify(type, title, message, timeout = 3000) {
             const id = ++this.alertId;
             this.alerts = [...this.alerts.slice(-2), { id, type, title, message }];
 
-            if (timeout) setTimeout(() => this.dismiss(id), timeout);
+            const duration = timeout > 0 ? timeout : 3000;
+            setTimeout(() => this.dismiss(id), duration);
         },
 
         dismiss(id) {

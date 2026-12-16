@@ -201,7 +201,13 @@ class FinanceService
             Purchase::min('purchase_date'),
         ])->filter()->map(fn ($date) => Carbon::parse($date)->year)->min();
 
-        return range(now()->year, min($first ?? now()->year, now()->year));
+        $last = collect([
+            Order::max('order_datetime'),
+            Expense::max('expense_date'),
+            Purchase::max('purchase_date'),
+        ])->filter()->map(fn ($date) => Carbon::parse($date)->year)->max();
+
+        return range(max($last ?? now()->year, now()->year), min($first ?? now()->year, now()->year));
     }
 
     /** Applies the year, month and date range filters. */

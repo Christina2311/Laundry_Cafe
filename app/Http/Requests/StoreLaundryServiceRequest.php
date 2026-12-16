@@ -14,11 +14,26 @@ class StoreLaundryServiceRequest extends FormRequest
             && $this->user()->is_active;
     }
 
+    public const GROUP_PREFIXES = [
+        'drop_off' => 'Full Service - ',
+        'self_service' => 'Self Service - ',
+        'add_on' => 'Add On - ',
+        'self_extra' => 'Self Add On - ',
+    ];
+
     protected function prepareForValidation(): void
     {
         if (is_string($this->item_name)) {
+            $name = trim($this->item_name);
+            $group = $this->input('service_group');
+
+            if ($name !== '' && is_string($group) && isset(self::GROUP_PREFIXES[$group])) {
+                $clean = preg_replace('/^(Full Service|Self Service|Self Add On|Add On)\s*-\s*/i', '', $name) ?? $name;
+                $name = trim($clean) !== '' ? self::GROUP_PREFIXES[$group] . trim($clean) : '';
+            }
+
             $this->merge([
-                'item_name' => trim($this->item_name),
+                'item_name' => $name,
             ]);
         }
     }
@@ -26,6 +41,11 @@ class StoreLaundryServiceRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'service_group' => [
+                'nullable',
+                Rule::in(array_keys(self::GROUP_PREFIXES)),
+            ],
+
             'item_name' => [
                 'required',
                 'string',

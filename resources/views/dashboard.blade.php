@@ -7,12 +7,27 @@
     $refundsTotal = (float) ($summary['refunds_total'] ?? 0);
     $lowOnlyCount = max(0, $lowStock->total() - $outOfStock);
 
+    $todayLabel = now()->format('M j, Y');
+    $weekDays = $revenueTrend['days'] ?? [];
+    $weekStart = ! empty($weekDays) ? \Carbon\Carbon::parse($weekDays[0]['date']) : now()->subDays(6);
+    $weekEnd = ! empty($weekDays) ? \Carbon\Carbon::parse($weekDays[count($weekDays) - 1]['date']) : now();
+    $weekRangeLabel = $weekStart->year === $weekEnd->year
+        ? ($weekStart->month === $weekEnd->month
+            ? $weekStart->format('M j') . '–' . $weekEnd->format('j, Y')
+            : $weekStart->format('M j') . ' – ' . $weekEnd->format('M j, Y'))
+        : $weekStart->format('M j, Y') . ' – ' . $weekEnd->format('M j, Y');
+
+    $monthEntries = $allTimeRevenue['months'] ?? [];
+    $monthRangeLabel = count($monthEntries) >= 2
+        ? $monthEntries[0]['label'] . ' – ' . $monthEntries[count($monthEntries) - 1]['label']
+        : ($monthEntries[0]['label'] ?? now()->format('M Y'));
+
     $digitalMeta = $mayaAmount > 0
-        ? 'GCash ₱ ' . number_format($summary['gcash'], 2) . ' · Maya ₱ ' . number_format($mayaAmount, 2)
-        : 'GCash, Maya & e-wallets';
+        ? 'Today · GCash ₱ ' . number_format($summary['gcash'], 2) . ' · Maya ₱ ' . number_format($mayaAmount, 2)
+        : 'Today · GCash, Maya & e-wallets';
 
     $revenueMeta = $orderCount . ' ' . Str::plural('paid order', $orderCount)
-        . ($refundsTotal > 0 ? ' · Net of ₱ ' . number_format($refundsTotal, 2) . ' refunded' : ' today');
+        . ($refundsTotal > 0 ? ' · Net of ₱ ' . number_format($refundsTotal, 2) . ' refunded today' : ' today');
 
     $methods = [
         'cash' => ['label' => 'Cash', 'class' => 'is-cash'],
@@ -209,16 +224,50 @@
                 <h1>{{ $greeting }}, {{ auth()->user()->name }}</h1>
                 <p>{{ now()->format('l, F j, Y') }}</p>
             </div>
-
-            <div class="jlc-dash-actions">
-                <a href="{{ route('pos.index') }}" class="jlc-btn-primary">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                    Open POS
-                </a>
-                <a href="{{ route('laundry.index') }}" class="jlc-btn-secondary">Laundry Queue</a>
-                <a href="{{ route('finance.index') }}" class="jlc-btn-secondary">Finance Report</a>
-            </div>
         </header>
+
+        {{-- Data Timeframe Indicator Strip --}}
+        <section class="jlc-tf-bar" aria-label="Dashboard data timeframes">
+            <div class="jlc-tf-item is-today">
+                <span class="jlc-tf-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                </span>
+                <div class="jlc-tf-text">
+                    <span class="jlc-tf-kicker">KPIs &amp; Sales Log</span>
+                    <strong class="jlc-tf-val">Today &middot; {{ $todayLabel }}</strong>
+                </div>
+            </div>
+
+            <div class="jlc-tf-item is-chart">
+                <span class="jlc-tf-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>
+                </span>
+                <div class="jlc-tf-text">
+                    <span class="jlc-tf-kicker">Revenue Overview</span>
+                    <strong class="jlc-tf-val" x-text="revenueRange === 'all' ? 'Monthly · {{ $monthRangeLabel }}' : '7 Days · {{ $weekRangeLabel }}'">7 Days &middot; {{ $weekRangeLabel }}</strong>
+                </div>
+            </div>
+
+            <div class="jlc-tf-item is-products">
+                <span class="jlc-tf-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                </span>
+                <div class="jlc-tf-text">
+                    <span class="jlc-tf-kicker">Most Sold Products</span>
+                    <strong class="jlc-tf-val" x-text="productRange === 'all' ? 'All Time (All Orders)' : (productRange === 'week' ? '7 Days · {{ $weekRangeLabel }}' : 'Today · {{ $todayLabel }}')">7 Days &middot; {{ $weekRangeLabel }}</strong>
+                </div>
+            </div>
+
+            <div class="jlc-tf-item is-live">
+                <span class="jlc-tf-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                </span>
+                <div class="jlc-tf-text">
+                    <span class="jlc-tf-kicker">Inventory &amp; Alerts</span>
+                    <strong class="jlc-tf-val"><span class="jlc-live-dot" aria-hidden="true"></span> Live Stock Balance</strong>
+                </div>
+            </div>
+        </section>
 
         {{-- Actionable Inline Status Banner --}}
         @if ($loadError)
@@ -268,7 +317,7 @@
                 title="Cash Sales"
                 subtitle="Collected in drawer"
                 :amount="$summary['cash']"
-                meta="After cash refunds" />
+                meta="Today · After cash refunds" />
 
             <x-dashboard.stat-card
                 tone="emerald"
@@ -292,7 +341,7 @@
                 title="Avg. Order Value"
                 subtitle="Gross revenue per order"
                 :amount="$summary['average']"
-                :meta="$orderCount > 0 ? 'Across ' . $orderCount . ' ' . Str::plural('order', $orderCount) : 'No orders yet'" />
+                :meta="$orderCount > 0 ? 'Today · Across ' . $orderCount . ' ' . Str::plural('order', $orderCount) : 'No orders today'" />
         </section>
 
         {{-- Analytics Charts Row --}}
@@ -303,7 +352,7 @@
                 <header class="jlc-card-head">
                     <div>
                         <h2>Revenue Overview</h2>
-                        <p x-text="revenueRange === 'all' ? 'Net sales grouped by month' : 'Net daily sales over the last 7 days'"></p>
+                        <p x-text="revenueRange === 'all' ? 'Net monthly sales ({{ $monthRangeLabel }})' : 'Net daily sales ({{ $weekRangeLabel }})'"></p>
                     </div>
                     <div class="jlc-chart-head-right">
                         <div class="jlc-chart-summary" x-show="revenueRange === 'week'">
@@ -332,6 +381,19 @@
                         @foreach ($revenueViews as $revKey => $revView)
                             <div x-show="revenueRange === '{{ $revKey }}'" x-cloak>
                                 <svg class="jlc-bar-svg" viewBox="0 0 640 162" role="img" aria-label="{{ $revView['aria'] }}">
+                                    {{-- Subtle Hover Column Highlights (drawn behind gridlines & trend line) --}}
+                                    @foreach ($revView['chart']['bars'] as $item)
+                                        <rect
+                                            x-show="hoveredDay === {{ $item['index'] }}"
+                                            x-cloak
+                                            x="{{ $item['slotX'] + 4 }}"
+                                            y="12"
+                                            width="{{ max(0, $item['slotW'] - 8) }}"
+                                            height="118"
+                                            rx="8"
+                                            class="jlc-bar-backdrop" />
+                                    @endforeach
+
                                     {{-- Gridlines & Y-Axis Labels --}}
                                     @foreach ($revView['chart']['yTicks'] as $tick)
                                         <line x1="{{ $chartLeft }}" x2="628" y1="{{ $tick['y'] }}" y2="{{ $tick['y'] }}" class="jlc-grid-line" />
@@ -350,16 +412,6 @@
                                             x-on:mouseenter="hoveredDay = {{ $item['index'] }}"
                                             x-on:focus="hoveredDay = {{ $item['index'] }}">
                                             <rect x="{{ $item['slotX'] }}" y="10" width="{{ $item['slotW'] }}" height="122" fill="transparent" />
-
-                                            <rect
-                                                x-show="hoveredDay === {{ $item['index'] }}"
-                                                x-cloak
-                                                x="{{ $item['slotX'] + 4 }}"
-                                                y="12"
-                                                width="{{ max(0, $item['slotW'] - 8) }}"
-                                                height="118"
-                                                rx="8"
-                                                class="jlc-bar-backdrop" />
 
                                             <rect
                                                 x="{{ $item['x'] }}"
@@ -420,7 +472,7 @@
                 <header class="jlc-card-head">
                     <div>
                         <h2>Most Sold Products</h2>
-                        <p x-text="productRange === 'all' ? 'Share of units sold (all time)' : (productRange === 'week' ? 'Share of units sold (last 7 days)' : 'Share of units sold today')"></p>
+                        <p x-text="productRange === 'all' ? 'Share of units sold (all recorded sales)' : (productRange === 'week' ? 'Share of units sold ({{ $weekRangeLabel }})' : 'Share of units sold today ({{ $todayLabel }})')"></p>
                     </div>
 
                     <div class="jlc-seg-toggle" role="tablist" aria-label="Product sales period">
@@ -519,7 +571,7 @@
                 <header class="jlc-card-head">
                     <div>
                         <h2>Today&rsquo;s Sales Mix</h2>
-                        <p>Café vs. Laundry &amp; payment methods</p>
+                        <p>Café vs. Laundry &amp; payment methods &middot; {{ $todayLabel }}</p>
                     </div>
                     <span class="jlc-pill is-neutral">{{ $orderCount }} {{ Str::plural('order', $orderCount) }}</span>
                 </header>
@@ -709,7 +761,7 @@
                         <h2>Daily Sales Log</h2>
                         <span class="jlc-pill is-neutral">{{ $salesLog->total() }} {{ Str::plural('transaction', $salesLog->total()) }}</span>
                     </div>
-                    <p>Verified sales recorded today, newest first</p>
+                    <p>Verified sales recorded today ({{ $todayLabel }}), newest first</p>
                 </div>
                 <a href="{{ route('finance.index') }}" class="jlc-text-link">Full Finance Report &rarr;</a>
             </header>

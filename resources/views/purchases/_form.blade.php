@@ -21,6 +21,8 @@ isset($purchase)
     x-data="{
         sourceType: @js(old('source_type', $purchase->source_type ?? 'supplier')),
         itemMap: @js($itemMap),
+        budgets: @js($budgets),
+        purchaseDate: @js(old('purchase_date', isset($purchase) ? $purchase->purchase_date->format('Y-m-d\TH:i') : now()->format('Y-m-d\TH:i'))),
         rows: @js(array_values($initialItems)).map((row, index) => ({
             ...row,
             key: index
@@ -60,6 +62,25 @@ isset($purchase)
                 * Number(unit?.factor || 0);
         },
 
+        unitAbbr(row) {
+            const unit = this.units(row).find(
+                unit => unit.id === String(row.purchase_unit_id)
+            );
+            return unit?.abbr ?? '';
+        },
+
+        costPerBase(row) {
+            const base = this.baseQuantity(row);
+            const tot = this.lineTotal(row);
+            const abbr = this.itemMap[row.inventory_item_id]?.base_unit ?? '';
+            if (base <= 0 || tot <= 0 || !abbr) return '';
+            const per = tot / base;
+            const formatted = per < 1
+                ? per.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+                : per.toFixed(2);
+            return `₱${formatted} / ${abbr}`;
+        },
+
         lineTotal(row) {
             return Math.round(
                 Number(row.quantity_purchased || 0)
@@ -72,6 +93,54 @@ isset($purchase)
             return this.rows.reduce(
                 (total, row) => total + this.lineTotal(row), 0
             );
+        },
+
+        areaOf(row) {
+            return this.itemMap[row.inventory_item_id]?.area ?? '';
+        },
+
+        areaTotal(area) {
+            return this.rows
+                .filter(row => this.areaOf(row) === area)
+                .reduce((total, row) => total + this.lineTotal(row), 0);
+        },
+
+        inCurrentPeriod() {
+            const date = new Date(this.purchaseDate);
+            const now = new Date();
+
+            if (isNaN(date)) return false;
+
+            return { weekly: this.sameWeek(date, now), monthly: this.sameMonth(date, now) };
+        },
+
+        sameMonth(a, b) {
+            return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+        },
+
+        sameWeek(a, b) {
+            const monday = d => {
+                const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+                return x.getTime();
+            };
+            return monday(a) === monday(b);
+        },
+
+        warnings() {
+            const current = this.inCurrentPeriod();
+            if (!current) return [];
+
+            return Object.entries(this.budgets).flatMap(([area, budget]) => {
+                const spend = this.areaTotal(area);
+                if (!budget.is_set || spend <= 0 || !current[budget.period]) return [];
+
+                const over = spend - budget.left;
+                if (over <= 0) return [];
+
+                return [budget.label + ' budget: if received, this purchase puts you '
+                    + this.money(over) + ' over the ' + budget.period + ' budget. You can still save it.'];
+            });
         },
 
         money(amount) {
@@ -131,7 +200,7 @@ isset($purchase)
                     old('supplier_id', $purchase->supplier_id ?? '')
                     == $supplier->supplier_id
                     )>
-                    {{ $supplier->supplier_name }}
+                    {{ $supplier->supplier_name }}{{ !$supplier->is_active ? ' (Inactive)' : '' }}
                 </option>
                 @endforeach
             </select>
@@ -163,6 +232,7 @@ isset($purchase)
                 id="purchase_date"
                 name="purchase_date"
                 type="datetime-local"
+                x-model="purchaseDate"
                 value="{{ old(
                     'purchase_date',
                     isset($purchase)
@@ -196,10 +266,11 @@ isset($purchase)
                 <thead>
                     <tr>
                         <th>Inventory Item</th>
+                        <th>Area</th>
                         <th>Quantity</th>
                         <th>Unit</th>
                         <th>Base Quantity</th>
-                        <th>Unit Cost (₱)</th>
+                        <th>Cost per Unit (₱)</th>
                         <th>Total</th>
                         <th>Action</th>
                     </tr>
@@ -213,7 +284,7 @@ isset($purchase)
                                     :name="`items[${index}][inventory_item_id]`"
                                     x-model="row.inventory_item_id"
                                     x-on:change="selectItem(row)"
-                                    class="jlc-control min-w-[190px]"
+                                    class="jlc-control min-w-[155px]"
                                     required>
                                     <option value="">Select Item</option>
 
@@ -225,6 +296,15 @@ isset($purchase)
                                 </select>
                             </td>
 
+                            <td class="whitespace-nowrap">
+                                <span x-show="areaOf(row)" x-cloak
+                                    x-text="areaOf(row) === 'cafe' ? 'Café' : 'Laundry'"
+                                    class="text-sm font-semibold"
+                                    :class="areaOf(row) === 'cafe'
+                                        ? 'text-[#19374b]'
+                                        : 'text-[#9b3a20]'"></span>
+                            </td>
+
                             <td>
                                 <input
                                     type="number"
@@ -233,7 +313,7 @@ isset($purchase)
                                     min="0.0001"
                                     max="99999999999.9999"
                                     step="0.0001"
-                                    class="jlc-control min-w-[100px]"
+                                    class="jlc-control min-w-[80px]"
                                     required>
                             </td>
 
@@ -241,7 +321,7 @@ isset($purchase)
                                 <select
                                     :name="`items[${index}][purchase_unit_id]`"
                                     x-model="row.purchase_unit_id"
-                                    class="jlc-control min-w-[130px]"
+                                    class="jlc-control min-w-[110px]"
                                     required>
                                     <option value="">Select Unit</option>
 
@@ -260,19 +340,28 @@ isset($purchase)
                             </td>
 
                             <td>
-                                <input
-                                    type="number"
-                                    :name="`items[${index}][unit_cost]`"
-                                    x-model="row.unit_cost"
-                                    min="0"
-                                    max="9999999999.99"
-                                    step="0.01"
-                                    class="jlc-control min-w-[110px]"
-                                    required>
+                                <div class="flex items-center gap-1.5">
+                                    <input
+                                        type="number"
+                                        :name="`items[${index}][unit_cost]`"
+                                        x-model="row.unit_cost"
+                                        min="0"
+                                        max="9999999999.99"
+                                        step="0.01"
+                                        class="jlc-control min-w-[85px]"
+                                        required>
+                                    <span x-show="unitAbbr(row)" x-cloak
+                                        class="text-xs font-semibold text-slate-500 whitespace-nowrap"
+                                        x-text="'/ ' + unitAbbr(row)"></span>
+                                </div>
                             </td>
 
-                            <td class="whitespace-nowrap font-semibold text-slate-900"
-                                x-text="money(lineTotal(row))"></td>
+                            <td class="whitespace-nowrap">
+                                <span class="font-semibold text-slate-900" x-text="money(lineTotal(row))"></span>
+                                <span x-show="costPerBase(row) && unitAbbr(row) !== (itemMap[row.inventory_item_id]?.base_unit ?? '')" x-cloak
+                                    class="block text-xs text-slate-500"
+                                    x-text="costPerBase(row)"></span>
+                            </td>
 
                             <td>
                                 <button
@@ -289,6 +378,12 @@ isset($purchase)
             </table>
         </div>
     </div>
+
+    {{-- Over-budget warning (never blocks saving) --}}
+    <template x-for="message in warnings()" :key="message">
+        <div class="jlc-alert-warn font-semibold" role="status"
+            x-text="'⚠ ' + message"></div>
+    </template>
 
     {{-- Total --}}
     <div class="jlc-purchase-total-bar">

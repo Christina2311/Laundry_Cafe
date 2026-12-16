@@ -142,11 +142,11 @@ class PosService
                 $this->fail('order_type', 'Choose Dine In or Take Out.');
             }
 
-            // Pay Later (pay after the service) is only for laundry. Café items are paid now.
+            // Pay Later (pay after the service) is available whenever the order includes laundry.
             $payLater = $data['payment_method'] === 'pay_later';
 
-            if ($payLater && ($hasCafe || $laundryLines->isEmpty())) {
-                $this->fail('payment_method', 'Pay Later is only available for laundry orders.');
+            if ($payLater && $laundryLines->isEmpty()) {
+                $this->fail('payment_method', 'Pay Later is only available when the order includes laundry.');
             }
 
             $load = $laundryLines->isEmpty()
@@ -303,11 +303,12 @@ class PosService
 
             // ---- Stock ----
             // Inventory only allows deductions for a completed, paid order. A Pay Later
-            // order is neither yet, so its stock is taken out when payment is collected
-            // (deductLaundryStock). Until then, make sure the stock is there, so a
-            // shortage still stops the order before the laundry is accepted.
+            // order deducts when payment is collected (deductLaundryStock), so we lock the
+            // affected inventory items and ensure on-hand stock covers both this order and
+            // all open Pay Later reservations before allowing either paid or Pay Later sales.
+            $this->ensureStockAvailable($deductions, $order->order_id);
+
             if ($payLater) {
-                $this->ensureStockAvailable($deductions);
                 $deductions = [];
             }
 
@@ -331,7 +332,9 @@ class PosService
      */
     public function deductLaundryStock(User $user, Order $order): array
     {
-        $details = OrderDetail::where('order_id', $order->order_id)->get();
+        $details = OrderDetail::with('modifiers.modifierOption.ingredients.inventoryItem')
+            ->where('order_id', $order->order_id)
+            ->get();
         $items = SellableItem::whereIn('item_id', $details->pluck('item_id'))->get()->keyBy('item_id');
 
         $deductions = [];
@@ -344,10 +347,15 @@ class PosService
                 continue;
             }
 
+            $options = $detail->modifiers
+                ->map(fn ($modifier) => $modifier->modifierOption)
+                ->filter()
+                ->values();
+
             ['configured' => $configured, 'needs' => $needs] = $this->stockNeeds([
                 'item' => $item,
                 'quantity' => (int) $detail->quantity,
-                'options' => collect(),
+                'options' => $options,
             ]);
 
             if (!$configured) {
@@ -387,23 +395,151 @@ class PosService
         }
     }
 
-    /** Early check for Pay Later: the stock needed by the whole order must be on hand. */
-    private function ensureStockAvailable(array $deductions): void
+    /**
+     * Base-unit quantities currently committed to open unpaid (Pay Later) orders
+     * whose stock has not yet been deducted.
+     *
+     * @param array<int>|null $inventoryItemIds
+     * @return array<int, string> Keyed by inventory_item_id
+     */
+    public function reservedStock(?array $inventoryItemIds = null, ?int $excludeOrderId = null): array
     {
+        $orders = Order::query()
+            ->with([
+                'orderDetails.sellableItem',
+                'orderDetails.modifiers.modifierOption.ingredients.inventoryItem',
+            ])
+            ->where('order_status', '!=', 'cancelled')
+            ->whereDoesntHave('payment')
+            ->when($excludeOrderId !== null, fn ($q) => $q->where('order_id', '!=', $excludeOrderId))
+            ->get();
+
+        $reserved = [];
+        $filter = $inventoryItemIds !== null ? array_flip($inventoryItemIds) : null;
+
+        foreach ($orders as $pendingOrder) {
+            foreach ($pendingOrder->orderDetails as $detail) {
+                $item = $detail->sellableItem;
+                if (!$item) {
+                    continue;
+                }
+
+                $options = $detail->modifiers
+                    ->map(fn ($modifier) => $modifier->modifierOption)
+                    ->filter()
+                    ->values();
+
+                ['needs' => $needs] = $this->stockNeeds([
+                    'item' => $item,
+                    'quantity' => (int) $detail->quantity,
+                    'options' => $options,
+                ], skipUnavailable: true);
+
+                foreach ($needs as $id => $qty) {
+                    if ($filter !== null && !isset($filter[$id])) {
+                        continue;
+                    }
+                    $reserved[$id] = (string) BigDecimal::of($qty)->plus($reserved[$id] ?? '0');
+                }
+            }
+        }
+
+        return $reserved;
+    }
+
+    /**
+     * Ensures updated recipes/consumables do not exceed available stock for
+     * open unpaid Pay Later orders already referencing the sellable item.
+     */
+    public function assertCommitmentsCoveredForItem(int $sellableItemId, string $errorField = 'inventory_item_id'): void
+    {
+        $hasOpenPayLater = Order::query()
+            ->where('order_status', '!=', 'cancelled')
+            ->whereDoesntHave('payment')
+            ->whereHas('orderDetails', fn ($q) => $q->where('item_id', $sellableItemId))
+            ->exists();
+
+        if (!$hasOpenPayLater) {
+            return;
+        }
+
+        $reserved = $this->reservedStock();
+
+        if ($reserved === []) {
+            return;
+        }
+
+        $ids = array_keys($reserved);
+        sort($ids);
+
+        $items = InventoryItem::whereIn('inventory_item_id', $ids)
+            ->orderBy('inventory_item_id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('inventory_item_id');
+
+        foreach ($ids as $id) {
+            $item = $items->get($id);
+            $needed = BigDecimal::of($reserved[$id]);
+
+            if (!$item || !$item->is_active) {
+                $name = $item?->item_name ?? 'an ingredient';
+                $this->fail($errorField, "Open unpaid Pay Later orders require {$name}, which is inactive.");
+            }
+
+            $onHand = BigDecimal::of($item->current_stock);
+            if ($onHand->isLessThan($needed)) {
+                $this->fail(
+                    $errorField,
+                    "Cannot apply change: open unpaid Pay Later orders require {$needed} of {$item->item_name}, but only {$onHand} is in stock."
+                );
+            }
+        }
+    }
+
+    /** Ensure on-hand stock covers this order plus open Pay Later reservations. */
+    private function ensureStockAvailable(array $deductions, ?int $excludeOrderId = null): void
+    {
+        if ($deductions === []) {
+            return;
+        }
+
         $required = [];
 
         foreach ($deductions as $deduction) {
-            $id = $deduction['inventory_item_id'];
+            $id = (int) $deduction['inventory_item_id'];
             $required[$id] = BigDecimal::of($deduction['quantity'])->plus($required[$id] ?? '0');
         }
 
         ksort($required);
+        $ids = array_keys($required);
+
+        $items = InventoryItem::whereIn('inventory_item_id', $ids)
+            ->orderBy('inventory_item_id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('inventory_item_id');
+
+        $reserved = $this->reservedStock($ids, $excludeOrderId);
 
         foreach ($required as $id => $quantity) {
-            if (!$this->inventory->hasSufficientStock($id, (string) $quantity)) {
-                $name = InventoryItem::find($id)?->item_name ?? 'a supply';
+            $item = $items->get($id);
 
-                $this->fail('items', "Not enough {$name} in stock for this laundry. Add stock first.");
+            if (!$item || !$item->is_active) {
+                $name = $item?->item_name ?? 'a supply';
+                $this->fail('items', "{$name} is currently inactive in inventory and cannot be sold.");
+            }
+
+            $onHand = BigDecimal::of($item->current_stock);
+            $res = BigDecimal::of($reserved[$id] ?? '0');
+            $available = $onHand->minus($res);
+
+            if ($available->isLessThan($quantity)) {
+                $message = $res->isPositive()
+                    ? "Not enough {$item->item_name} in stock (only {$available} available after {$res} reserved for unpaid Pay Later orders). Add stock first."
+                    : "Not enough {$item->item_name} in stock. Available: {$onHand}. Required: {$quantity}.";
+
+                $this->fail('items', $message);
             }
         }
     }
@@ -540,7 +676,7 @@ class PosService
      * Chosen add-ons add their own ingredients. "configured" is false when
      * the product itself has no recipe or consumables.
      */
-    private function stockNeeds(array $line): array
+    private function stockNeeds(array $line, bool $skipUnavailable = false): array
     {
         $item = $line['item'];
 
@@ -566,8 +702,17 @@ class PosService
         $needs = [];
 
         foreach ($ingredients as $ingredient) {
+            $inv = $ingredient->inventoryItem;
+            if ($skipUnavailable && (!$inv || !$inv->is_active)) {
+                continue;
+            }
+            if (!$inv || !$inv->is_active) {
+                $name = $inv?->item_name ?? 'an ingredient';
+                $this->fail('inventory_item_id', "{$name} (used by {$item->item_name}) is inactive in inventory.");
+            }
+
             $converted = $this->conversion->convertToBase(
-                $ingredient->inventoryItem,
+                $inv,
                 (int) $ingredient->unit_id,
                 (string) BigDecimal::of((string) $ingredient->quantity_required)
                     ->multipliedBy($line['quantity'])

@@ -22,11 +22,11 @@
             </div>
             @endif
 
-            @error('search')
+            @if ($errors->any())
             <div class="jlc-alert-danger mb-4">
-                {{ $message }}
+                {{ $errors->first() }}
             </div>
-            @enderror
+            @endif
 
             {{-- Search --}}
             <form
@@ -35,6 +35,12 @@
                 class="flex flex-wrap items-center gap-3 mb-5">
 
                 <x-search-input placeholder="Search suppliers..." />
+
+                <select name="status" aria-label="Supplier status" class="rounded-md border-gray-300">
+                    <option value="">All Statuses</option>
+                    <option value="active" @selected(($status ?? '') === 'active')>Active</option>
+                    <option value="inactive" @selected(($status ?? '') === 'inactive')>Inactive</option>
+                </select>
 
                 <button type="submit">
                     Search
@@ -54,6 +60,7 @@
                             <th>Contact Number</th>
                             <th>Address</th>
                             <th>Purchases</th>
+                            <th>Status</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -80,15 +87,35 @@
                             </td>
 
                             <td>
-                                <a href="{{ route('purchases.suppliers.edit', $supplier) }}"
-                                    class="text-blue-600">
-                                    Edit
-                                </a>
+                                @if ($supplier->is_active)
+                                    <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                                        Active
+                                    </span>
+                                @else
+                                    <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">
+                                        Inactive
+                                    </span>
+                                @endif
+                            </td>
+
+                            <td>
+                                <div class="inline-flex items-center gap-2">
+                                    <a href="{{ route('purchases.suppliers.edit', $supplier) }}"
+                                        class="text-blue-600">
+                                        Edit
+                                    </a>
+
+                                    <x-archive-button
+                                        :action="route('purchases.suppliers.update-status', $supplier)"
+                                        :active="(bool) $supplier->is_active"
+                                        :name="$supplier->supplier_name"
+                                        :note="$supplier->purchases_count > 0 ? 'Past purchase records will stay intact, and this supplier will be hidden from new purchases.' : 'Archived suppliers are hidden from new purchases.'" />
+                                </div>
                             </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="5" class="p-8 text-center text-slate-500">
+                            <td colspan="6" class="p-8 text-center text-slate-500">
                                 No suppliers found.
                             </td>
                         </tr>

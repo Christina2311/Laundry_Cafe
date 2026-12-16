@@ -22,8 +22,9 @@
     <li><strong>Self Service stages:</strong> Pending &rarr; Claimed (paid Self Service orders complete when paid).</li>
 </ul>
 
-<h3>Collecting Pay Later payments &amp; claiming</h3>
+<h3>Collecting Pay Later payments, claiming &amp; cancelling</h3>
 <ol>
-    <li>For unpaid orders, click <strong>Collect Payment</strong> in the Actions column, choose <strong>Cash</strong> (with quick-tender buttons) or <strong>GCash</strong> (4-digit reference + confirmation), and submit. Supplies for Pay Later orders are deducted from stock once payment is collected.</li>
+    <li>For unpaid orders, click <strong>Collect Payment</strong> in the Actions column, choose <strong>Cash</strong> (with quick-tender buttons) or <strong>GCash</strong> (4-digit reference + confirmation), and submit. Supplies for Pay Later orders are reserved upon checkout and deducted from stock once payment is collected.</li>
     <li>Once paid and ready, click <strong>Mark as Claimed</strong> and confirm. Releasing an order frees its basket tag for reuse.</li>
+    <li>If a Pay Later order was entered by mistake (before claiming), click <strong>Cancel</strong> to void the order and free its basket tag and reserved supplies.</li>
 </ol>
