@@ -316,13 +316,7 @@
 .jlc-login-body {
     font-family: 'Inter', sans-serif;
     background-color: #0e2230;
-    background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none'%3E%3Cg stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='22' y='22' width='32' height='36' rx='5'/%3E%3Ccircle cx='38' cy='43' r='9'/%3E%3Ccircle cx='38' cy='43' r='4'/%3E%3Cline x1='28' y1='28' x2='33' y2='28'/%3E%3Cpath d='M104 34h24v13a11 11 0 0 1-11 11h-2a11 11 0 0 1-11-11V34Z'/%3E%3Cpath d='M128 37h4a5 5 0 0 1 0 10h-4'/%3E%3Cline x1='101' y1='62' x2='131' y2='62'/%3E%3Cpath d='M111 27c0-3 2-4 2-7M119 27c0-3 2-4 2-7'/%3E%3Ccircle cx='42' cy='116' r='10'/%3E%3Ccircle cx='56' cy='103' r='5'/%3E%3Ccircle cx='31' cy='101' r='3.5'/%3E%3Cellipse cx='116' cy='120' rx='10' ry='14' transform='rotate(-25 116 120)'/%3E%3Cpath d='M111 110c4 5 5 12 9 20'/%3E%3C/g%3E%3C/svg%3E"),
-        radial-gradient(circle at 16% 18%, rgba(37, 99, 135, 0.42) 0%, transparent 48%),
-        radial-gradient(circle at 86% 84%, rgba(155, 58, 32, 0.36) 0%, transparent 50%),
-        radial-gradient(circle at 50% 50%, rgba(25, 55, 75, 0.55) 0%, rgba(11, 27, 39, 0.96) 100%);
-    background-size: 160px 160px, 100% 100%, 100% 100%, 100% 100%;
-    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+    background-image: radial-gradient(circle at 50% 50%, rgba(25, 55, 75, 0.55) 0%, rgba(11, 27, 39, 0.98) 100%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -330,6 +324,59 @@
     margin: 0;
     padding: 24px;
     box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+}
+
+.jlc-login-body::before {
+    content: "";
+    position: fixed;
+    inset: -12%;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(circle at 18% 22%, rgba(37, 99, 135, 0.5) 0%, transparent 46%),
+        radial-gradient(circle at 84% 80%, rgba(155, 58, 32, 0.44) 0%, transparent 48%);
+    animation: jlcLoginGlow 14s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+.jlc-login-body::after {
+    content: "";
+    position: fixed;
+    inset: -160px;
+    z-index: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none'%3E%3Cg stroke='%23ffffff' stroke-opacity='0.065' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='22' y='22' width='32' height='36' rx='5'/%3E%3Ccircle cx='38' cy='43' r='9'/%3E%3Ccircle cx='38' cy='43' r='4'/%3E%3Cline x1='28' y1='28' x2='33' y2='28'/%3E%3Cpath d='M104 34h24v13a11 11 0 0 1-11 11h-2a11 11 0 0 1-11-11V34Z'/%3E%3Cpath d='M128 37h4a5 5 0 0 1 0 10h-4'/%3E%3Cline x1='101' y1='62' x2='131' y2='62'/%3E%3Cpath d='M111 27c0-3 2-4 2-7M119 27c0-3 2-4 2-7'/%3E%3Ccircle cx='42' cy='116' r='10'/%3E%3Ccircle cx='56' cy='103' r='5'/%3E%3Ccircle cx='31' cy='101' r='3.5'/%3E%3Cellipse cx='116' cy='120' rx='10' ry='14' transform='rotate(-25 116 120)'/%3E%3Cpath d='M111 110c4 5 5 12 9 20'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 160px 160px;
+    background-repeat: repeat;
+    animation: jlcLoginDrift 22s linear infinite;
+    will-change: transform;
+}
+
+@keyframes jlcLoginDrift {
+    from {
+        transform: translate3d(0, 0, 0);
+    }
+    to {
+        transform: translate3d(160px, -160px, 0);
+    }
+}
+
+@keyframes jlcLoginGlow {
+    0% {
+        transform: translate3d(-2%, -1.5%, 0) scale(1);
+    }
+    100% {
+        transform: translate3d(2.5%, 2%, 0) scale(1.06);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jlc-login-body::before,
+    .jlc-login-body::after {
+        animation: none;
+    }
 }
 
 .jlc-login-wrapper {
