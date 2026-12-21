@@ -226,9 +226,9 @@
 
             <x-dashboard.stat-card
                 tone="rose"
-                icon="expense"
+                icon="peso"
                 title="Total Expenses"
-                subtitle="Expenses & received stock"
+                subtitle="With received stock"
                 :amount="$expenseTotal"
                 :meta="$expenses->total() . ' ' . Str::plural('entry', $expenses->total())" />
 
@@ -236,7 +236,7 @@
                 :tone="$netCashFlow >= 0 ? 'emerald' : 'rose'"
                 icon="trend"
                 title="Net Cash Flow"
-                subtitle="Revenue minus expenses"
+                subtitle="After expenses"
                 :amount="$netCashFlow"
                 :meta="$netCashFlow >= 0 ? 'Net surplus for period' : 'Net deficit for period'" />
         </section>
@@ -259,7 +259,6 @@
                     :class="['jlc-view-tab', tab === 'sales' ? 'is-active' : '']"
                     @click="setTab('sales', '#sales-log')">
                     Sales Log
-                    <span class="jlc-tab-count">{{ $sales->total() }}</span>
                 </button>
                 <button
                     type="button"
@@ -268,7 +267,6 @@
                     :class="['jlc-view-tab', tab === 'expenses' ? 'is-active' : '']"
                     @click="setTab('expenses', '#expenses-report')">
                     Expenses
-                    <span class="jlc-tab-count">{{ $expenses->total() }}</span>
                 </button>
                 <button
                     type="button"
@@ -277,7 +275,6 @@
                     :class="['jlc-view-tab', tab === 'discounts' ? 'is-active' : '']"
                     @click="setTab('discounts', '#discount-log')">
                     Discount Log
-                    <span class="jlc-tab-count">{{ $discountLog->total() }}</span>
                 </button>
             </div>
         </div>
