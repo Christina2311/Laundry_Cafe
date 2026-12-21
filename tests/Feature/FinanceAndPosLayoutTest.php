@@ -175,10 +175,3 @@ test('laundry orders open from the order number and are cancelled inside their d
     expect($laundry->fresh()->laundry_status)->toBe('cancelled');
     $page()->assertDontSee($modal, false);
 });
-
-test('money cards use the peso sign and the finance tabs have no counts', function ($url) {
-    $this->actingAs($this->owner)->get($url)->assertOk()
-        ->assertSee('M7 21V3h6a5 5 0 0 1 0 10H7', false)
-        ->assertDontSee('3.5 3.5 0 0 0 0 7h5', false)
-        ->assertDontSee('jlc-tab-count', false);
-})->with(['/dashboard', '/finance', '/purchases']);

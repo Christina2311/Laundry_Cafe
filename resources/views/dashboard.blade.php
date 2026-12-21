@@ -238,9 +238,9 @@
 
             <x-dashboard.stat-card
                 tone="rose"
-                icon="peso"
+                icon="expense"
                 title="Expenses"
-                subtitle="With received stock"
+                subtitle="Expenses & received stock"
                 :amount="$finance['expenses']"
                 :meta="$range->name()" />
 
@@ -248,7 +248,7 @@
                 :tone="$finance['net'] >= 0 ? 'emerald' : 'rose'"
                 icon="trend"
                 title="Net Cash Flow"
-                subtitle="After expenses"
+                subtitle="Revenue minus expenses"
                 :amount="$finance['net']"
                 :meta="$finance['net'] >= 0 ? 'Net surplus' : 'Net deficit'" />
 
