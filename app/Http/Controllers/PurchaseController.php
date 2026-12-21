@@ -114,7 +114,7 @@ class PurchaseController extends Controller
             ->withCount('purchaseDetails')
             ->orderByDesc('purchase_date')
             ->orderByDesc('purchase_id')
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
 
         return view('purchases.index', [

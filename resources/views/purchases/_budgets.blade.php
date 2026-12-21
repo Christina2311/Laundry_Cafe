@@ -3,9 +3,18 @@
     @foreach ($budgets as $budget)
         <article x-data="{ editing: false }" class="jlc-budget-card {{ $budget['is_over'] ? 'is-over' : '' }}">
             <div class="jlc-budget-head">
-                <div>
-                    <h3>{{ $budget['label'] }} Budget</h3>
-                    <p class="jlc-budget-period">{{ $budget['period_label'] }}</p>
+                <div class="jlc-budget-title">
+                    <span class="jlc-kpi-icon" aria-hidden="true">
+                        @if ($budget['area'] === 'cafe')
+                            <svg viewBox="0 0 24 24"><path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1a3 3 0 0 1 0 6h-1M8 2v3M12 2v3" /></svg>
+                        @else
+                            <svg viewBox="0 0 24 24"><path d="M4 2h16v20H4zM12 18a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM8 5h.01M11 5h.01" /></svg>
+                        @endif
+                    </span>
+                    <div>
+                        <h3>{{ $budget['label'] }} Budget</h3>
+                        <p class="jlc-budget-period">{{ $budget['period_label'] }}</p>
+                    </div>
                 </div>
 
                 <div class="jlc-budget-status">
