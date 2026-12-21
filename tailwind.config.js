@@ -14,6 +14,11 @@ export default {
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
             },
+            // 16px is the smallest text used on any screen.
+            fontSize: {
+                xs: ['1rem', { lineHeight: '1.375rem' }],
+                sm: ['1rem', { lineHeight: '1.5rem' }],
+            },
         },
     },
 

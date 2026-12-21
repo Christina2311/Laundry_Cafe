@@ -28,10 +28,9 @@
                 </div>
 
                 <a href="{{ route('inventory.recipes.index') }}"
-                    class="text-sm text-blue-600 hover:underline">
-
+                    class="jlc-back-link">
+                    <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
                     Back to Recipes
-
                 </a>
 
             </div>
@@ -110,11 +109,27 @@
                             items: @js($inventoryOptions),
                             selectedItem: @js((string) old('inventory_item_id', '')),
                             selectedUnit: @js((string) old('unit_id', '')),
+                            qty: @js((string) old('quantity_required', '')),
+                            bulkAbbrs: ['btl', 'pack', 'box', 'gal', 'roll', 'bag', 'kg', 'L'],
 
                             get units() {
                                 return this.items.find(
                                     item => String(item.id) === String(this.selectedItem)
                                 )?.units ?? [];
+                            },
+                            get unitObj() {
+                                return this.units.find(u => String(u.id) === String(this.selectedUnit)) || null;
+                            },
+                            get isContainer() {
+                                return !!this.unitObj && (Number(this.unitObj.factor || 1) > 1 || this.bulkAbbrs.includes(this.unitObj.abbr));
+                            },
+                            get deductionText() {
+                                const q = Number(this.qty || 0);
+                                if (!this.unitObj || q <= 0) return '';
+                                const base = +(q * Number(this.unitObj.factor || 1)).toFixed(4);
+                                return this.isContainer
+                                    ? `⚠ Deducts ${base} ${this.unitObj.base_abbr} per serving (container unit — confirm this is intentional)`
+                                    : `= Deducts ${base} ${this.unitObj.base_abbr} per serving`;
                             }
                         }">
 
@@ -130,9 +145,9 @@
                                 value="Inventory Item" />
 
                             <select
+                                x-searchable
                                 id="inventory_item_id"
                                 name="inventory_item_id"
-                                x-searchable
                                 x-model="selectedItem"
                                 x-on:change="selectedUnit = String(units[0]?.id ?? '')"
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
@@ -169,6 +184,7 @@
                                 min="0.0001"
                                 max="99999999999.9999"
                                 step="0.0001"
+                                x-model="qty"
                                 class="mt-1 block w-full"
                                 :value="old('quantity_required')"
                                 required />
@@ -209,7 +225,12 @@
 
                     </div>
 
-                    <p class="mt-3 text-xs text-gray-500">
+                    <p x-show="deductionText" x-cloak
+                        class="mt-3 text-sm font-semibold"
+                        :class="isContainer ? 'text-amber-700' : 'text-slate-700'"
+                        x-text="deductionText"></p>
+
+                    <p class="mt-2 text-xs text-gray-500">
                         Enter the amount consumed when preparing
                         one serving of this product.
                     </p>

@@ -1,12 +1,24 @@
-<h3>How the name decides where a service shows</h3>
-<p>The start of a service's name decides where it appears on the New Laundry screen. Type it exactly, including the spaces around the dash.</p>
-<div class="overflow-x-auto jlc-help-table"><table><thead><tr><th>Name starts with</th><th>Shows under</th><th>Example</th></tr></thead><tbody><tr><td>Full Service -</td><td>Drop Off service types</td><td>Full Service - Wash Dry Fold</td></tr><tr><td>Self Service -</td><td>Self Service service types</td><td>Self Service - Wash</td></tr><tr><td>Add On -</td><td>Add Ons, for both modes</td><td>Add On - Fabric Conditioner</td></tr><tr><td>Self Add On -</td><td>Self Service extras</td><td>Self Add On - Detergent</td></tr></tbody></table></div>
-<p>A name without one of these starts is offered under Drop Off. For self service, a Wash + Dry choice appears when there is a "Self Service - … Wash" and a matching "… Dry" service.</p>
-<h3>Adding a service</h3>
-<ol><li>Open <strong>Laundry Services</strong> and tap <strong>+ Add Laundry Service</strong>.</li><li>Type the <strong>Service Name</strong>, starting as shown above, and the <strong>Service Price (PHP)</strong>.</li><li>Under <strong>Service Classification</strong>, tick <strong>Count as laundry load</strong> or <strong>Count as individual piece</strong>, only one. Leave both unticked for an additional service.</li><li>Save.</li></ol>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/36-laundry-services.webp') }}" alt="Laundry Services" loading="lazy"><figcaption>Laundry Services</figcaption></figure>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/37-laundry-service-create.webp') }}" alt="The Create Laundry Service form" loading="lazy"><figcaption>The Create Laundry Service form</figcaption></figure>
-<h3>Setting what a service uses (consumables)</h3>
-<ol><li>On the Laundry Services list, tap <strong>Consumables</strong> on the service.</li><li>Under <strong>Add Consumable</strong>, choose the inventory item (type part of its name to find it), the quantity one order uses and the unit, then tap <strong>Add Consumable</strong>.</li><li>Repeat for each supply. Each item can be added once per service.</li></ol>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/38-consumables.webp') }}" alt="Service Consumables for Full Service - Regular" loading="lazy"><figcaption>Service Consumables for Full Service - Regular</figcaption></figure>
-<p>The Consumables column shows <strong>configured</strong> or <strong>Not configured</strong>. A service with no consumables still sells, but a yellow <strong>Stock not deducted</strong> alert appears and no supplies come out of stock. A quantity can be edited or removed at any time, and the change applies to new orders only.</p>
+<h3>POS Section / Mode options</h3>
+<p>Under <strong>Inventory Management &rarr; Menu &amp; Services &rarr; Laundry Services</strong>, the <strong>POS Section / Mode</strong> dropdown determines where each service appears on the <strong>New Laundry Load</strong> screen:</p>
+<div class="overflow-x-auto jlc-help-table">
+    <table>
+        <thead><tr><th>POS Section / Mode</th><th>Where it appears</th><th>Example</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Drop Off (Full Service)</strong></td><td>Drop Off service cards</td><td>Regular Wash &amp; Fold</td></tr>
+            <tr><td><strong>Self Service</strong></td><td>Self Service service cards</td><td>Regular Wash</td></tr>
+            <tr><td><strong>Add On (Drop Off &amp; Self Service)</strong></td><td>Add Ons (both modes)</td><td>Detergent</td></tr>
+            <tr><td><strong>Self Service Extra / Add-On</strong></td><td>Self Service extras</td><td>Self Service Detergent</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<h3>Creating or editing a service</h3>
+<ol>
+    <li>Click <strong>+ Add Laundry Service</strong> (or <strong>Edit</strong> on an existing service).</li>
+    <li>Choose the <strong>POS Section / Mode</strong>, then enter the <strong>Service Name</strong> and <strong>Service Price (₱)</strong>.</li>
+    <li>Select one classification card under <strong>Service Classification</strong>: <strong>Count as laundry load</strong> (per-load with optional weight calculation up to your store's configured load limit) or <strong>Count as individual piece</strong> (per-piece pricing). Leave both unchecked for additional add-on services.</li>
+</ol>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/17-laundry-services.png') }}" alt="Laundry Services management" loading="lazy"><figcaption>Laundry Services list showing pricing, types, consumables, and status</figcaption></figure>
+
+<h3>Configuring consumables</h3>
+<p>Click <strong>Consumables</strong> on any service to define which inventory supplies (such as Detergent, Fabcon, or Bleach) are deducted per load, per piece, or per service unit when an order is placed or paid.</p>

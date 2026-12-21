@@ -53,6 +53,9 @@ export default function idleSignOut(minutes) {
 
             if (left <= 0) {
                 clearInterval(this.timer);
+                // Lets the POS skip its "leave this page?" question, which would
+                // otherwise keep an unattended screen signed in.
+                window.jlcIdleSignOut = true;
                 this.$refs.form.submit();
                 return;
             }

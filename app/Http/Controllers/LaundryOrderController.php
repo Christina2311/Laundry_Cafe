@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateLaundryStatusRequest;
 use App\Models\LaundryOrder;
 use App\Models\Order;
 use App\Services\LaundryOrderService;
+use App\Services\OrderActionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -55,5 +56,24 @@ class LaundryOrderController extends Controller
         $number = str_pad((string) $laundryOrder->order_id, 4, '0', STR_PAD_LEFT);
 
         return back()->with('success', "Order #{$number} is now " . LaundryOrderService::label($status) . '.');
+    }
+
+    public function cancel(Request $request, LaundryOrder $laundryOrder, OrderActionService $actions): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:250'],
+            'restore_stock' => ['nullable', 'boolean'],
+        ]);
+
+        $actions->cancelOrder(
+            $request->user(),
+            $laundryOrder->order()->firstOrFail(),
+            $validated['reason'] ?? null,
+            (bool) ($validated['restore_stock'] ?? false)
+        );
+
+        $number = str_pad((string) $laundryOrder->order_id, 4, '0', STR_PAD_LEFT);
+
+        return back()->with('success', "Order #{$number} was cancelled and its basket tag is now free.");
     }
 }

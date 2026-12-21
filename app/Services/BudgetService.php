@@ -13,7 +13,6 @@ class BudgetService
     /**
      * Start and end of the budget period that contains $now.
      * Weekly runs Monday to Sunday; monthly runs the calendar month.
-     * Dates are in the application time zone (Asia/Manila).
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
@@ -28,7 +27,7 @@ class BudgetService
 
     /**
      * Money spent in an area during [$from, $to]: line totals of RECEIVED
-     * purchases, by purchase date, for items whose category is in the area.
+     * purchases, by purchase date, for items whose category belongs to the area.
      */
     public function used(string $area, CarbonImmutable $from, CarbonImmutable $to): string
     {
@@ -45,7 +44,7 @@ class BudgetService
     }
 
     /**
-     * One entry per area: budget, period dates, used and left (can be negative).
+     * One entry per area: budget, period dates, used, and left (negative when over).
      *
      * @return array<string, array<string, mixed>>
      */
@@ -56,24 +55,24 @@ class BudgetService
         foreach (AreaBudget::orderBy('budget_id')->get() as $budget) {
             [$from, $to] = $this->period($budget->period, $now);
 
-            $used = $this->used($budget->area, $from, $to);
-            $amount = (string) $budget->amount;
+            $used = (float) $this->used($budget->area, $from, $to);
+            $amount = (float) $budget->amount;
 
             $summary[$budget->area] = [
                 'area' => $budget->area,
-                'label' => ucfirst($budget->area),
+                'label' => $budget->area === 'cafe' ? 'Café' : ucfirst($budget->area),
                 'period' => $budget->period,
                 'period_label' => $budget->period === 'weekly'
                     ? 'Weekly · ' . $from->format('M j') . ' – ' . $to->format('M j')
                     : 'Monthly · ' . $from->format('F Y'),
-                'amount' => (float) $amount,
-                'used' => (float) $used,
-                'left' => round((float) $amount - (float) $used, 2),
-                'percent' => (float) $amount > 0
-                    ? min(100, round((float) $used / (float) $amount * 100, 1))
+                'amount' => $amount,
+                'used' => $used,
+                'left' => round($amount - $used, 2),
+                'percent' => $amount > 0
+                    ? min(100, round($used / $amount * 100, 1))
                     : 0,
-                'is_over' => (float) $amount > 0 && (float) $used > (float) $amount,
-                'is_set' => (float) $amount > 0,
+                'is_over' => $amount > 0 && $used > $amount,
+                'is_set' => $amount > 0,
             ];
         }
 

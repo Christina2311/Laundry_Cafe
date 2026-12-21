@@ -71,7 +71,13 @@
                             </td>
 
                             <td class="p-3">
-                                {{ ucfirst($category->area) }}
+                                <span @class([
+                                    'text-sm font-semibold',
+                                    'text-[#19374b]' => $category->area === 'cafe',
+                                    'text-[#9b3a20]' => $category->area === 'laundry',
+                                ])>
+                                    {{ $category->area === 'cafe' ? 'Café' : ucfirst($category->area) }}
+                                </span>
                             </td>
 
                             <td class="p-3 text-gray-600">
@@ -111,7 +117,7 @@
             </div>
 
             <div class="mt-6">
-                <x-list-pager :paginator="$categories" />
+                {{ $categories->links() }}
             </div>
         </div>
     </div>

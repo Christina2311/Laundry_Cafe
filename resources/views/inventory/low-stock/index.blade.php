@@ -9,7 +9,10 @@
         <div class="jlc-surface">
 
             <div class="jlc-top-actions">
-                <a href="{{ route('inventory.low-stock.print', request()->query()) }}" target="_blank" rel="noopener" class="jlc-add">
+                <a href="{{ route('purchases.create') }}" class="jlc-add">
+                    + Create Purchase
+                </a>
+                <a href="{{ route('inventory.low-stock.print', request()->query()) }}" target="_blank" rel="noopener" class="jlc-btn-secondary">
                     Download PDF
                 </a>
             </div>
@@ -28,57 +31,71 @@
             @endif
 
             {{-- Summary Cards --}}
-            <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-
+            <section class="jlc-kpi-grid is-four mb-5" aria-label="Stock Status Summary">
                 <a href="{{ route('inventory.low-stock.index') }}"
-                    class="rounded-lg border bg-gray-50 p-5">
-
-                    <p class="text-sm text-gray-600">
-                        Active Items
-                    </p>
-
-                    <p class="mt-2 text-3xl font-bold text-gray-800">
-                        {{ $summary['total'] }}
-                    </p>
+                    @class(['jlc-kpi-link', 'is-active-kpi' => !request('stock_status')])>
+                    <article class="jlc-kpi-card is-slate">
+                        <div class="jlc-kpi-head">
+                            <div>
+                                <span class="jlc-kpi-label">Active Items</span>
+                                <p class="jlc-kpi-sub">Monitored supplies</p>
+                            </div>
+                            <span class="jlc-kpi-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>
+                            </span>
+                        </div>
+                        <div class="jlc-kpi-value">{{ $summary['total'] }}</div>
+                    </article>
                 </a>
 
                 <a href="{{ route('inventory.low-stock.index', ['stock_status' => 'out']) }}"
-                    class="rounded-lg border border-red-200 bg-red-50 p-5">
-
-                    <p class="text-sm text-red-700">
-                        Out of Stock
-                    </p>
-
-                    <p class="mt-2 text-3xl font-bold text-red-700">
-                        {{ $summary['out'] }}
-                    </p>
+                    @class(['jlc-kpi-link', 'is-active-kpi' => request('stock_status') === 'out'])>
+                    <article class="jlc-kpi-card is-rose">
+                        <div class="jlc-kpi-head">
+                            <div>
+                                <span class="jlc-kpi-label">Out of Stock</span>
+                                <p class="jlc-kpi-sub">Needs immediate restock</p>
+                            </div>
+                            <span class="jlc-kpi-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /></svg>
+                            </span>
+                        </div>
+                        <div class="jlc-kpi-value">{{ $summary['out'] }}</div>
+                    </article>
                 </a>
 
                 <a href="{{ route('inventory.low-stock.index', ['stock_status' => 'low']) }}"
-                    class="rounded-lg border border-yellow-200 bg-yellow-50 p-5">
-
-                    <p class="text-sm text-yellow-700">
-                        Low Stock
-                    </p>
-
-                    <p class="mt-2 text-3xl font-bold text-yellow-700">
-                        {{ $summary['low'] }}
-                    </p>
+                    @class(['jlc-kpi-link', 'is-active-kpi' => request('stock_status') === 'low'])>
+                    <article class="jlc-kpi-card is-amber">
+                        <div class="jlc-kpi-head">
+                            <div>
+                                <span class="jlc-kpi-label">Low Stock</span>
+                                <p class="jlc-kpi-sub">At or below reorder level</p>
+                            </div>
+                            <span class="jlc-kpi-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="m3 7 6 6 4-4 8 8M15 17h6v-6" /></svg>
+                            </span>
+                        </div>
+                        <div class="jlc-kpi-value">{{ $summary['low'] }}</div>
+                    </article>
                 </a>
 
                 <a href="{{ route('inventory.low-stock.index', ['stock_status' => 'sufficient']) }}"
-                    class="rounded-lg border border-green-200 bg-green-50 p-5">
-
-                    <p class="text-sm text-green-700">
-                        Sufficient Stock
-                    </p>
-
-                    <p class="mt-2 text-3xl font-bold text-green-700">
-                        {{ $summary['sufficient'] }}
-                    </p>
+                    @class(['jlc-kpi-link', 'is-active-kpi' => request('stock_status') === 'sufficient'])>
+                    <article class="jlc-kpi-card is-emerald">
+                        <div class="jlc-kpi-head">
+                            <div>
+                                <span class="jlc-kpi-label">Sufficient Stock</span>
+                                <p class="jlc-kpi-sub">Above reorder level</p>
+                            </div>
+                            <span class="jlc-kpi-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
+                            </span>
+                        </div>
+                        <div class="jlc-kpi-value">{{ $summary['sufficient'] }}</div>
+                    </article>
                 </a>
-
-            </div>
+            </section>
 
             {{-- Filters --}}
             <form method="GET"
@@ -260,7 +277,7 @@
             </div>
 
             <div class="mt-6">
-                <x-list-pager :paginator="$items" />
+                {{ $items->links() }}
             </div>
 
             <div class="mt-6 rounded-md bg-blue-50 p-4 text-sm text-blue-700">

@@ -66,27 +66,29 @@ return new class extends Migration
             $table->index('movement_reason');
         });
 
-        DB::statement("
-        ALTER TABLE stock_movements
-        ADD CONSTRAINT chk_stock_movement_source
-        CHECK (
-            (
-                (purchase_detail_id IS NOT NULL) +
-                (order_detail_id IS NOT NULL) +
-                (laundry_order_id IS NOT NULL)
-            ) = 1
-        )
-    ");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("
+            ALTER TABLE stock_movements
+            ADD CONSTRAINT chk_stock_movement_source
+            CHECK (
+                (
+                    (purchase_detail_id IS NOT NULL) +
+                    (order_detail_id IS NOT NULL) +
+                    (laundry_order_id IS NOT NULL)
+                ) = 1
+            )
+        ");
 
-        DB::statement("
-        ALTER TABLE stock_movements
-        ADD CONSTRAINT chk_stock_movement_quantity
-        CHECK (
-            (movement_type = 'in' AND quantity_change > 0)
-            OR
-            (movement_type = 'out' AND quantity_change < 0)
-        )
-    ");
+            DB::statement("
+            ALTER TABLE stock_movements
+            ADD CONSTRAINT chk_stock_movement_quantity
+            CHECK (
+                (movement_type = 'in' AND quantity_change > 0)
+                OR
+                (movement_type = 'out' AND quantity_change < 0)
+            )
+        ");
+        }
     }
 
     /**

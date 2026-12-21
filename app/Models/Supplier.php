@@ -15,7 +15,15 @@ class Supplier extends Model
         'supplier_name',
         'contact_number',
         'address',
+        'is_active',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
 
     public function purchases(): HasMany
     {

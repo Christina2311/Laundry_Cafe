@@ -304,7 +304,7 @@
 
             {{-- Pagination --}}
             <div class="mt-6">
-                <x-list-pager :paginator="$movements" />
+                {{ $movements->links() }}
             </div>
 
             {{-- Information --}}

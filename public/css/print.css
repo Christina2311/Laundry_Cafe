@@ -33,6 +33,13 @@ p { margin: 2px 0; }
 .cards div { padding: 8px 10px; border: 1px solid #948577; border-radius: 6px; }
 .cards strong { display: block; margin-top: 8px; font-size: 14px; text-align: right; white-space: nowrap; }
 
+.cards.is-three { grid-template-columns: repeat(3, 1fr); }
+
+.breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; break-inside: avoid; }
+.breakdown .report .money { width: 44%; }
+.breakdown .total td { border-top: 2px solid #19374b; font-weight: 700; }
+.breakdown .note { margin-top: 8px; color: #5f5449; }
+
 h2 { display: flex; justify-content: space-between; margin: 18px 0 6px; font-size: 13px; break-after: avoid; }
 
 /* ---------- Tables ---------- */
@@ -65,13 +72,13 @@ h2 { display: flex; justify-content: space-between; margin: 18px 0 6px; font-siz
 .discounts .col-status { width: 13%; }
 .discounts .col-total { width: 15%; }
 
-.sales .col-order { width: 8%; }
-.sales .col-date { width: 13%; }
-.sales .col-items { width: 30%; }
-.sales .col-payment { width: 10%; }
-.sales .col-discount { width: 15%; }
-.sales .col-status { width: 12%; }
-.sales .col-total { width: 12%; }
+.sales .col-order { width: 10%; }
+.sales .col-date { width: 15%; }
+.sales .col-service { width: 17%; }
+.sales .col-payment { width: 13%; }
+.sales .col-discount { width: 18%; }
+.sales .col-status { width: 14%; }
+.sales .col-total { width: 13%; }
 
 @media print {
     body { background: #fff; }

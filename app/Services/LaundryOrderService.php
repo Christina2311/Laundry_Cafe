@@ -54,6 +54,7 @@ class LaundryOrderService
 
     public const VIEWS = [
         'active' => 'Active',
+        'ready' => 'Ready for Pickup',
         'unpaid' => 'Unpaid',
         'claimed' => 'Claimed',
         'all' => 'All',
@@ -62,6 +63,11 @@ class LaundryOrderService
     public static function label(string $status): string
     {
         return self::STATUS_LABELS[$status] ?? ucfirst(str_replace('_', ' ', $status));
+    }
+
+    public static function shortServiceName(string $name): string
+    {
+        return preg_replace('/^(Full Service|Self Service|Self Add On|Add On)\s*-\s*/i', '', $name) ?? $name;
     }
 
     /** The step after the current one, or null when there is none. */
@@ -93,7 +99,13 @@ class LaundryOrderService
 
     public function listing(array $filters): LengthAwarePaginator
     {
-        $query = LaundryOrder::query()->with(['order.payment', 'order.discount']);
+        $query = LaundryOrder::query()->with([
+            'order.payment.verifiedBy',
+            'order.discount',
+            'order.processedBy',
+            'order.orderDetails.sellableItem',
+            'statusHistories.changedBy',
+        ]);
 
         $term = trim((string) ($filters['search'] ?? ''));
 
@@ -112,6 +124,7 @@ class LaundryOrderService
         }
 
         match ($filters['view'] ?? 'active') {
+            'ready' => $query->where('laundry_status', 'ready_for_pickup'),
             'unpaid' => $query->whereHas(
                 'order',
                 fn ($order) => $order->where('order_status', '!=', 'cancelled')->whereDoesntHave('payment')
@@ -140,6 +153,7 @@ class LaundryOrderService
             'unpaid_total' => (float) (clone $unpaid)->sum('total_amount'),
             'in_progress' => LaundryOrder::whereIn('laundry_status', ['pending', 'washing', 'drying', 'folding'])->count(),
             'ready' => LaundryOrder::where('laundry_status', 'ready_for_pickup')->count(),
+            'active_count' => LaundryOrder::whereNotIn('laundry_status', ['claimed', 'cancelled'])->count(),
         ];
     }
 

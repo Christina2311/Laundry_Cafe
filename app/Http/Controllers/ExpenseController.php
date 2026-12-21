@@ -3,63 +3,38 @@
 namespace App\Http\Controllers;
 
 use App\Models\Expense;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class ExpenseController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function store(Request $request): RedirectResponse
     {
-        //
-    }
+        abort_unless(
+            $request->user()?->isOwner() && $request->user()?->isActive(),
+            403
+        );
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
+        $validated = $request->validateWithBag('expense', [
+            'expense_category_id' => ['required', 'integer', 'exists:expense_categories,expense_category_id'],
+            'expense_description' => ['required', 'string', 'max:1000'],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+            'expense_date' => ['required', 'date'],
+        ], [
+            'expense_category_id.required' => 'Select an expense category.',
+            'expense_description.required' => 'Enter a description for this expense.',
+            'amount.min' => 'Amount must be greater than ₱0.00.',
+        ]);
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
+        Expense::create([
+            'expense_category_id' => (int) $validated['expense_category_id'],
+            'recorded_by' => $request->user()->id,
+            'expense_description' => trim($validated['expense_description']),
+            'amount' => $validated['amount'],
+            'expense_date' => $validated['expense_date'],
+        ]);
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Expense $expense)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Expense $expense)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Expense $expense)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Expense $expense)
-    {
-        //
+        return redirect(route('finance.index') . '#expenses-report')
+            ->with('success', 'Operating expense recorded successfully.');
     }
 }

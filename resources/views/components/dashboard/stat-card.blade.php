@@ -1,4 +1,4 @@
-@props(['icon', 'title', 'subtitle', 'amount'])
+@props(['icon', 'title', 'subtitle', 'amount', 'tone' => 'navy', 'meta' => null])
 
 @php
 $paths = [
@@ -7,14 +7,27 @@ $paths = [
     'wallet' => 'M3 5h18v14H3zM3 10h18M15 15h3',
     'discount' => 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 16l8-8M9 9h.01M15 15h.01',
     'cart' => 'M2 3h3l3 12h11l2-8H6M9 20h.01M18 20h.01',
+    'expense' => 'M12 3v18M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+    'trend' => 'M3 17l6-6 4 4 8-8M14 7h7v7',
 ];
+
+$formatted = ($amount < 0 ? '-' : '') . '₱ ' . number_format(abs((float) $amount), 2);
 @endphp
 
-<article {{ $attributes->merge(['class' => 'jlc-card jlc-stat']) }}>
-    <h2>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $paths[$icon] }}" /></svg>
-        {{ $title }}
-    </h2>
-    <p>{{ $subtitle }}</p>
-    <div class="jlc-amount">{{ $amount < 0 ? '-' : '' }}&#8369; {{ number_format(abs($amount), 2) }}</div>
+<article {{ $attributes->merge(['class' => 'jlc-kpi-card is-' . $tone]) }}>
+    <div class="jlc-kpi-head">
+        <div>
+            <span class="jlc-kpi-label">{{ $title }}</span>
+            <p class="jlc-kpi-sub">{{ $subtitle }}</p>
+        </div>
+        <span class="jlc-kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="{{ $paths[$icon] ?? $paths['peso'] }}" /></svg>
+        </span>
+    </div>
+
+    <div class="jlc-kpi-value">{{ $formatted }}</div>
+
+    @if ($meta)
+        <div class="jlc-kpi-meta">{{ $meta }}</div>
+    @endif
 </article>

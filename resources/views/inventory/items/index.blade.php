@@ -34,8 +34,6 @@
             </div>
             @endif
 
-            @include('inventory.items._budgets')
-
             {{-- Search and Filters --}}
             <form method="GET"
                 action="{{ route('inventory.items.index') }}"
@@ -46,8 +44,8 @@
                 <select name="area" aria-label="Areas"
                     class="rounded-md border-gray-300">
                     <option value="">All Areas</option>
-                    <option value="cafe" @selected(request('area')==='cafe' )>Cafe</option>
-                    <option value="laundry" @selected(request('area')==='laundry' )>Laundry</option>
+                    <option value="cafe" @selected(request('area') === 'cafe')>Café</option>
+                    <option value="laundry" @selected(request('area') === 'laundry')>Laundry</option>
                 </select>
 
                 <select name="category_id" aria-label="Categories"
@@ -138,7 +136,7 @@
                                     'text-[#19374b]' => $item->category->area === 'cafe',
                                     'text-[#9b3a20]' => $item->category->area === 'laundry',
                                 ])>
-                                    {{ ucfirst($item->category->area) }}
+                                    {{ $item->category->area === 'cafe' ? 'Café' : ucfirst($item->category->area) }}
                                 </span>
                             </td>
 
@@ -241,7 +239,7 @@
             </div>
 
             <div class="mt-6">
-                <x-list-pager :paginator="$items" />
+                {{ $items->links() }}
             </div>
         </div>
     </div>

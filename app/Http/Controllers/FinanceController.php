@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ExpenseCategory;
+use App\Models\Order;
 use App\Services\FinanceService;
+use App\Services\OrderActionService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class FinanceController extends Controller
@@ -14,26 +19,85 @@ class FinanceController extends Controller
         [$filters, $errors] = $this->filters($request);
 
         $expenseQuery = $finance->expenses($filters);
+        $summary = $finance->summary($filters);
 
         return view('finance.index', [
             'filters' => $filters,
             'years' => $finance->years(),
             'statuses' => FinanceService::STATUSES,
-            'summary' => $finance->summary($filters),
+            'expenseCategories' => ExpenseCategory::orderBy('category_name')->get(),
+            'summary' => $summary,
+            'breakdown' => $finance->revenueBreakdown($filters, $summary),
+            'expenseCategoryTotals' => $finance->expensesByCategory($filters),
             'expenseTotal' => (float) (clone $expenseQuery)->reorder()->sum('amount'),
             'expenses' => $expenseQuery
                 ->paginate(FinanceService::ROWS, ['*'], 'expenses_page')
                 ->onEachSide(1)
-                ->withQueryString(),
+                ->withQueryString()
+                ->fragment('expenses-report'),
             'sales' => $finance->sales($filters)
                 ->paginate(FinanceService::ROWS, ['*'], 'sales_page')
                 ->onEachSide(1)
-                ->withQueryString(),
+                ->withQueryString()
+                ->fragment('sales-log'),
             'discountLog' => $finance->discounts($filters)
                 ->paginate(FinanceService::ROWS, ['*'], 'discounts_page')
                 ->onEachSide(1)
-                ->withQueryString(),
+                ->withQueryString()
+                ->fragment('discount-log'),
         ])->withErrors($errors);
+    }
+
+    public function cancelOrder(Request $request, Order $order, OrderActionService $actions): RedirectResponse
+    {
+        $validated = $request->validateWithBag('orderAction', [
+            'reason' => ['nullable', 'string', 'max:250'],
+            'restore_stock' => ['nullable', 'boolean'],
+        ]);
+
+        try {
+            $actions->cancelOrder(
+                $request->user(),
+                $order,
+                $validated['reason'] ?? null,
+                (bool) ($validated['restore_stock'] ?? false)
+            );
+        } catch (ValidationException $e) {
+            throw $e->errorBag('orderAction');
+        }
+
+        $number = str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT);
+
+        return back()->with('success', "Order #{$number} cancelled successfully.");
+    }
+
+    public function refundOrder(Request $request, Order $order, OrderActionService $actions): RedirectResponse
+    {
+        $validated = $request->validateWithBag('refund', [
+            'refund_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+            'refund_reason' => ['required', 'string', 'max:500'],
+            'restore_stock' => ['nullable', 'boolean'],
+        ], [
+            'refund_amount.required' => 'Enter the refund amount.',
+            'refund_amount.min' => 'Refund amount must be greater than ₱0.00.',
+            'refund_reason.required' => 'Enter a reason for this refund.',
+        ]);
+
+        try {
+            $actions->refundOrder(
+                $request->user(),
+                $order,
+                $validated['refund_amount'],
+                $validated['refund_reason'],
+                (bool) ($validated['restore_stock'] ?? false)
+            );
+        } catch (ValidationException $e) {
+            throw $e->errorBag('refund');
+        }
+
+        $number = str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT);
+
+        return back()->with('success', "Refund recorded for Order #{$number}.");
     }
 
     /** Printable copy of the whole report, saved as PDF from the browser. */
@@ -42,11 +106,14 @@ class FinanceController extends Controller
         [$filters] = $this->filters($request);
 
         $expenses = $finance->expenses($filters)->get();
+        $summary = $finance->summary($filters);
 
         return view('finance.print', [
             'filters' => $filters,
             'statuses' => FinanceService::STATUSES,
-            'summary' => $finance->summary($filters),
+            'summary' => $summary,
+            'breakdown' => $finance->revenueBreakdown($filters, $summary),
+            'expenseCategoryTotals' => $finance->expensesByCategory($filters),
             'expenses' => $expenses,
             'expenseTotal' => (float) $expenses->sum('amount'),
             'sales' => $finance->sales($filters)->get(),

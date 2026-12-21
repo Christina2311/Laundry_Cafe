@@ -9,14 +9,13 @@
         <div class="jlc-surface">
             @include('inventory._navigation')
 
-            <div class="mt-6">
-
+            <div class="jlc-form-topbar mt-4">
                 <a
                     href="{{ route('inventory.laundry-services.index') }}"
-                    class="text-sm text-blue-600 hover:underline">
-                    &larr; Back to Laundry Services
+                    class="jlc-back-link">
+                    <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                    Back to Laundry Services
                 </a>
-
             </div>
 
             @if(session('success'))

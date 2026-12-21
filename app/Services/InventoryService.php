@@ -316,6 +316,16 @@ class InventoryService
                 'type' => 'out',
                 'source' => 'order_detail_id',
             ],
+
+            'cancellation' => [
+                'type' => 'in',
+                'source' => 'order_detail_id',
+            ],
+
+            'refund' => [
+                'type' => 'in',
+                'source' => 'order_detail_id',
+            ],
         ];
 
         if (
@@ -428,17 +438,6 @@ class InventoryService
                 ->where('item_id', $detail->item_id)
                 ->first();
 
-            $expectedType = $reason === 'sale'
-                ? 'cafe'
-                : 'laundry';
-
-            if (!$sellable || $sellable->item_type !== $expectedType) {
-                throw ValidationException::withMessages([
-                    'source' =>
-                    'The order item does not match the movement reason.',
-                ]);
-            }
-
             $order = DB::table('orders')
                 ->where('order_id', $detail->order_id)
                 ->first();
@@ -448,11 +447,75 @@ class InventoryService
                 ->where('payment_status', 'verified')
                 ->exists();
 
-            if (!$order || $order->order_status !== 'completed' || !$verified) {
-                throw ValidationException::withMessages([
-                    'source' =>
-                    'Stock deductions require a completed and paid order.',
-                ]);
+            if (in_array($reason, ['sale', 'laundry_consumption'], true)) {
+                $expectedType = $reason === 'sale'
+                    ? 'cafe'
+                    : 'laundry';
+
+                if (!$sellable || $sellable->item_type !== $expectedType) {
+                    throw ValidationException::withMessages([
+                        'source' =>
+                        'The order item does not match the movement reason.',
+                    ]);
+                }
+
+                if (!$order || $order->order_status !== 'completed' || !$verified) {
+                    throw ValidationException::withMessages([
+                        'source' =>
+                        'Stock deductions require a completed and paid order.',
+                    ]);
+                }
+            } else {
+                if ($reason === 'cancellation' && (!$order || $order->order_status !== 'cancelled')) {
+                    throw ValidationException::withMessages([
+                        'source' =>
+                        'Order must be cancelled before restoring stock.',
+                    ]);
+                }
+
+                if ($reason === 'refund') {
+                    $hasRefund = DB::table('refunds')
+                        ->join('payments', 'payments.payment_id', '=', 'refunds.payment_id')
+                        ->where('payments.order_id', $detail->order_id)
+                        ->exists();
+
+                    if (!$order || !$verified || !$hasRefund) {
+                        throw ValidationException::withMessages([
+                            'source' =>
+                            'A verified payment and recorded refund are required to restore stock.',
+                        ]);
+                    }
+                }
+
+                $deducted = StockMovement::where('order_detail_id', $detail->order_detail_id)
+                    ->where('inventory_item_id', $item->inventory_item_id)
+                    ->where('movement_type', 'out')
+                    ->whereIn('movement_reason', ['sale', 'laundry_consumption'])
+                    ->lockForUpdate()
+                    ->get();
+
+                $deductedTotal = $deducted->reduce(
+                    fn (BigDecimal $sum, $m) => $sum->plus(BigDecimal::of($m->quantity_change)->abs()),
+                    BigDecimal::zero()
+                );
+
+                $alreadyRestored = StockMovement::where('order_detail_id', $detail->order_detail_id)
+                    ->where('inventory_item_id', $item->inventory_item_id)
+                    ->where('movement_type', 'in')
+                    ->whereIn('movement_reason', ['cancellation', 'refund'])
+                    ->lockForUpdate()
+                    ->get()
+                    ->reduce(
+                        fn (BigDecimal $sum, $m) => $sum->plus(BigDecimal::of($m->quantity_change)),
+                        BigDecimal::zero()
+                    );
+
+                if ($deductedTotal->isZero() || $alreadyRestored->isGreaterThanOrEqualTo($deductedTotal)) {
+                    throw ValidationException::withMessages([
+                        'source' =>
+                        'No remaining deducted stock movement exists to restore for this order item.',
+                    ]);
+                }
             }
         }
 

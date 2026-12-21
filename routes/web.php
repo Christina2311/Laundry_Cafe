@@ -14,6 +14,8 @@ use App\Http\Controllers\InventoryItemController;
 use App\Http\Controllers\UnitConversionController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\LowStockController;
+use App\Http\Controllers\CafeProductSetupController;
+use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\MenuItemController;
 use App\Http\Controllers\SellableItemController;
 use App\Http\Controllers\RecipeController;
@@ -73,6 +75,10 @@ Route::middleware([
         Route::patch('/{laundry_order}/status', [LaundryOrderController::class, 'updateStatus'])
             ->whereNumber('laundry_order')
             ->name('status');
+
+        Route::patch('/{laundry_order}/cancel', [LaundryOrderController::class, 'cancel'])
+            ->whereNumber('laundry_order')
+            ->name('cancel');
     });
 
     // Profile Management
@@ -93,8 +99,37 @@ Route::middleware([
         Route::get('/finance', [FinanceController::class, 'index'])
             ->name('finance.index');
 
+        Route::post('/finance/expenses', [ExpenseController::class, 'store'])
+            ->name('finance.expenses.store');
+
+        Route::patch('/finance/orders/{order}/cancel', [FinanceController::class, 'cancelOrder'])
+            ->whereNumber('order')
+            ->name('finance.orders.cancel');
+
+        Route::post('/finance/orders/{order}/refund', [FinanceController::class, 'refundOrder'])
+            ->whereNumber('order')
+            ->name('finance.orders.refund');
+
         Route::get('/finance/print', [FinanceController::class, 'print'])
             ->name('finance.print');
+
+        // Store & System Settings Modules (Owner only)
+        Route::prefix('settings')->name('settings.')->group(function () {
+            Route::post('/discounts', [SettingsController::class, 'storeDiscount'])
+                ->name('discounts.store');
+            Route::patch('/discounts/{discount}', [SettingsController::class, 'updateDiscount'])
+                ->name('discounts.update');
+            Route::patch('/discounts/{discount}/status', [SettingsController::class, 'toggleDiscountStatus'])
+                ->name('discounts.status');
+
+            Route::post('/expense-categories', [SettingsController::class, 'storeExpenseCategory'])
+                ->name('expense-categories.store');
+            Route::patch('/expense-categories/{expenseCategory}', [SettingsController::class, 'updateExpenseCategory'])
+                ->name('expense-categories.update');
+
+            Route::patch('/business', [SettingsController::class, 'updateBusiness'])
+                ->name('business.update');
+        });
 
         // User Management
         Route::resource('users', UserController::class)
@@ -150,15 +185,15 @@ Route::middleware([
             Route::get('/items/print', [InventoryItemController::class, 'index'])
                 ->name('items.print');
 
-            Route::patch('/budgets/{area}', [
-                \App\Http\Controllers\AreaBudgetController::class,
-                'update',
-            ])->whereIn('area', ['cafe', 'laundry'])->name('budgets.update');
-
             Route::patch('/items/{inventory_item}/status', [
                 InventoryItemController::class,
                 'updateStatus',
             ])->name('items.update-status');
+
+            Route::post('/items/quick-store', [
+                InventoryItemController::class,
+                'quickStore',
+            ])->name('items.quick-store');
             // Unit Conversions
             Route::resource('conversions', UnitConversionController::class)
                 ->parameters([
@@ -186,6 +221,12 @@ Route::middleware([
             )->name('low-stock.index');
             Route::get('/low-stock/print', [LowStockController::class, 'index'])
                 ->name('low-stock.print');
+
+            // One-step Café Product Setup
+            Route::get('/product-setup', [CafeProductSetupController::class, 'create'])
+                ->name('product-setup.create');
+            Route::post('/product-setup', [CafeProductSetupController::class, 'store'])
+                ->name('product-setup.store');
 
             // Menu Item Management
             Route::resource('menu-items', MenuItemController::class)
@@ -351,10 +392,19 @@ Route::middleware([
                         'edit',
                         'update',
                     ]);
+                Route::patch('/suppliers/{supplier}/status', [
+                    SupplierController::class,
+                    'updateStatus',
+                ])->name('suppliers.update-status');
 
                 // Purchase Management
                 Route::get('/', [PurchaseController::class, 'index'])
                     ->name('index');
+
+                Route::patch('/budgets/{area}', [
+                    \App\Http\Controllers\AreaBudgetController::class,
+                    'update',
+                ])->whereIn('area', ['cafe', 'laundry'])->name('budgets.update');
 
                 Route::get('/create', [PurchaseController::class, 'create'])
                     ->name('create');

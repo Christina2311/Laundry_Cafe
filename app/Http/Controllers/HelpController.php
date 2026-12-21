@@ -20,7 +20,7 @@ class HelpController extends Controller
         'inventory'        => ['Inventory Management', true],
         'menu'             => ['Menu, recipes and add-ons', true],
         'laundry-services' => ['Laundry services and consumables', true],
-        'purchases'        => ['Purchases, suppliers and budgets', true],
+        'purchases'        => ['Purchases and suppliers', true],
         'finance'          => ['Finance Report', true],
         'users'            => ['User Management', true],
         'settings'         => ['Settings', false],

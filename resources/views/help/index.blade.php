@@ -1,13 +1,12 @@
 <x-app-layout>
     <x-slot name="header">
         <h1>Help</h1>
-        <p>How to use each screen of the system, step by step.</p>
+        <p>Step-by-step guide for every module in the system.</p>
     </x-slot>
 
     <div class="jlc-page jlc-help" x-data="{
             current: @js($sections->keys()->first()),
             init() {
-                // Highlight the part being read in Contents
                 const watch = new IntersectionObserver((entries) => entries.forEach((entry) => {
                     if (entry.isIntersecting) this.current = entry.target.id;
                 }), { rootMargin: '-20% 0px -70% 0px' });
@@ -21,10 +20,10 @@
             <div>
                 @if ($isOwner)
                     <strong>Full guide (<span class="jlc-help-badge">Owner</span>)</strong>
-                    <p>Parts marked <span class="jlc-help-badge">Owner</span> are hidden from Staff. Staff see only Getting started, Point Of Sale, Laundry, Settings and Messages.</p>
+                    <p>Parts marked <span class="jlc-help-badge">Owner</span> are hidden from Staff. Staff see Getting started, Point Of Sale, Laundry, Settings, and Messages.</p>
                 @else
                     <strong><span class="jlc-help-badge">Staff</span> guide</strong>
-                    <p>This shows the screens you use. Ask the Owner about anything else.</p>
+                    <p>This guide covers the screens assigned to Staff. Contact the Owner for administrative changes.</p>
                 @endif
             </div>
         </div>
@@ -49,8 +48,7 @@
             {{-- Manual --}}
             <article class="jlc-surface jlc-help-body">
                 <p class="jlc-help-intro">
-                    The pictures were taken on a tablet-size screen using test data. Names, order numbers, stock and
-                    totals on your screen will differ. The buttons, fields and messages are the same.
+                    Select any topic from Contents to jump directly to its guide. Names, numbers, and amounts in your live shop may differ from the examples shown below.
                 </p>
 
                 @foreach ($sections as $key => $section)

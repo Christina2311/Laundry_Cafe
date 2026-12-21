@@ -2,312 +2,277 @@
 
     <x-slot name="header">
         <h1>Purchase Management</h1>
-        <p>Manage inventory purchases and receiving.</p>
+        <p>Manage inventory purchases, receiving, and supplier records.</p>
     </x-slot>
 
     <div class="jlc-page">
         <div class="jlc-surface">
+            <div class="jlc-top-actions">
+                <a href="{{ route('purchases.create') }}" class="jlc-add">
+                    + New Purchase
+                </a>
+            </div>
 
-                @include('purchases._navigation')
+            @include('purchases._navigation')
 
-                @if (session('success'))
-                <div class="mb-4 rounded-md bg-green-100 p-4 text-green-700">
-                    {{ session('success') }}
-                </div>
-                @endif
+            @if (session('success'))
+            <div class="jlc-alert-success mb-4">
+                {{ session('success') }}
+            </div>
+            @endif
 
-                <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+            @if ($errors->any())
+            <div class="jlc-alert-danger mb-4">
+                {{ $errors->first() }}
+            </div>
+            @endif
 
-                    <div>
-                        <h3 class="text-lg font-semibold">
-                            Purchase Records
-                        </h3>
+            @include('purchases._budgets')
 
-                        <p class="text-sm text-gray-500">
-                            Manage inventory purchases and receiving.
-                        </p>
+            {{-- Summary KPIs --}}
+            <div class="jlc-kpi-grid mb-5">
+                <div class="jlc-kpi-card is-hero">
+                    <div class="jlc-kpi-head">
+                        <div>
+                            <span class="jlc-kpi-label">Received Value</span>
+                            <p class="jlc-kpi-sub">Filtered total</p>
+                        </div>
+                        <span class="jlc-kpi-icon">
+                            <svg viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        </span>
                     </div>
-
-                    <a href="{{ route('purchases.create') }}"
-                        class="px-4 py-2 bg-gray-800 text-white rounded-md text-sm">
-                        + New Purchase
-                    </a>
-
+                    <strong class="jlc-kpi-value">₱{{ number_format($filteredSummary['received_total'], 2) }}</strong>
+                    <span class="jlc-kpi-meta">Received orders only</span>
                 </div>
 
-                {{-- Summary --}}
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                <a href="{{ route('purchases.index') }}"
+                    class="jlc-kpi-link {{ empty($filters['status']) ? 'is-active-kpi' : '' }}">
+                    <div class="jlc-kpi-card is-blue">
+                        <div class="jlc-kpi-head">
+                            <div>
+                                <span class="jlc-kpi-label">Matching Records</span>
+                                <p class="jlc-kpi-sub">Current view</p>
+                            </div>
+                            <span class="jlc-kpi-icon">
+                                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+                            </span>
+                        </div>
+                        <strong class="jlc-kpi-value">{{ number_format($filteredSummary['count']) }}</strong>
+                        <span class="jlc-kpi-meta">Show all purchases</span>
+                    </div>
+                </a>
 
-                    @foreach ($summary as $status => $count)
+                <a href="{{ route('purchases.index', ['status' => 'pending']) }}"
+                    class="jlc-kpi-link {{ ($filters['status'] ?? '') === 'pending' ? 'is-active-kpi' : '' }}">
+                    <div class="jlc-kpi-card is-amber">
+                        <div class="jlc-kpi-head">
+                            <div>
+                                <span class="jlc-kpi-label">Pending</span>
+                                <p class="jlc-kpi-sub">Awaiting receipt</p>
+                            </div>
+                            <span class="jlc-kpi-icon">
+                                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </span>
+                        </div>
+                        <strong class="jlc-kpi-value">{{ number_format($summary['pending'] ?? 0) }}</strong>
+                        <span class="jlc-kpi-meta">Show pending only</span>
+                    </div>
+                </a>
 
-                    <div class="border rounded-lg p-4">
+                <a href="{{ route('purchases.index', ['status' => 'received']) }}"
+                    class="jlc-kpi-link {{ ($filters['status'] ?? '') === 'received' ? 'is-active-kpi' : '' }}">
+                    <div class="jlc-kpi-card is-emerald">
+                        <div class="jlc-kpi-head">
+                            <div>
+                                <span class="jlc-kpi-label">Received</span>
+                                <p class="jlc-kpi-sub">Stock added</p>
+                            </div>
+                            <span class="jlc-kpi-icon">
+                                <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+                            </span>
+                        </div>
+                        <strong class="jlc-kpi-value">{{ number_format($summary['received'] ?? 0) }}</strong>
+                        <span class="jlc-kpi-meta">Show received only</span>
+                    </div>
+                </a>
 
-                        <p class="text-sm text-gray-500">
+                <a href="{{ route('purchases.index', ['status' => 'cancelled']) }}"
+                    class="jlc-kpi-link {{ ($filters['status'] ?? '') === 'cancelled' ? 'is-active-kpi' : '' }}">
+                    <div class="jlc-kpi-card is-rose">
+                        <div class="jlc-kpi-head">
+                            <div>
+                                <span class="jlc-kpi-label">Cancelled</span>
+                                <p class="jlc-kpi-sub">Voided orders</p>
+                            </div>
+                            <span class="jlc-kpi-icon">
+                                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+                            </span>
+                        </div>
+                        <strong class="jlc-kpi-value">{{ number_format($summary['cancelled'] ?? 0) }}</strong>
+                        <span class="jlc-kpi-meta">Show cancelled only</span>
+                    </div>
+                </a>
+            </div>
+
+            {{-- Filters --}}
+            <form method="GET"
+                action="{{ route('purchases.index') }}"
+                class="jlc-purchase-filters mb-5">
+
+                <div class="jlc-field">
+                    <label for="search" class="jlc-field-label">Search</label>
+                    <input
+                        id="search"
+                        name="search"
+                        type="text"
+                        class="jlc-control"
+                        placeholder="ID, receipt or source"
+                        value="{{ $filters['search'] ?? '' }}">
+                </div>
+
+                <div class="jlc-field">
+                    <label for="status" class="jlc-field-label">Status</label>
+                    <select id="status" name="status" class="jlc-control">
+                        <option value="">All Statuses</option>
+                        @foreach (['pending', 'received', 'cancelled'] as $status)
+                        <option value="{{ $status }}"
+                            @selected(($filters['status'] ?? '') === $status)>
                             {{ ucfirst($status) }}
-                        </p>
-
-                        <p class="text-2xl font-semibold">
-                            {{ $count }}
-                        </p>
-
-                    </div>
-
-                    @endforeach
-
+                        </option>
+                        @endforeach
+                    </select>
                 </div>
-                {{-- Filtered Summary --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
 
-                    <div class="rounded-lg border bg-gray-50 p-4">
-
-                        <p class="text-sm text-gray-500">
-                            Matching Purchase Records
-                        </p>
-
-                        <p class="mt-1 text-xl font-semibold">
-                            {{ number_format($filteredSummary['count']) }}
-                        </p>
-
-                    </div>
-
-                    <div class="rounded-lg border bg-gray-50 p-4">
-
-                        <p class="text-sm text-gray-500">
-                            Received Purchase Value
-                        </p>
-
-                        <p class="mt-1 text-xl font-semibold">
-                            ₱{{ number_format($filteredSummary['received_total'], 2) }}
-                        </p>
-
-                        <p class="mt-1 text-xs text-gray-500">
-                            Excludes pending and cancelled purchases.
-                        </p>
-
-                    </div>
-
+                <div class="jlc-field">
+                    <label for="source_type" class="jlc-field-label">Source Type</label>
+                    <select id="source_type" name="source_type" class="jlc-control">
+                        <option value="">All Sources</option>
+                        @foreach (['supplier', 'store', 'other'] as $source)
+                        <option value="{{ $source }}"
+                            @selected(($filters['source_type'] ?? '') === $source)>
+                            {{ ucfirst($source) }}
+                        </option>
+                        @endforeach
+                    </select>
                 </div>
-                {{-- Filters --}}
-                <form method="GET"
-                    action="{{ route('purchases.index') }}"
-                    class="mb-6">
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-
-                        {{-- Search --}}
-                        <div>
-                            <x-input-label for="search" value="Search" />
-
-                            <x-text-input
-                                id="search"
-                                name="search"
-                                class="mt-1 block w-full"
-                                placeholder="Search ID, receipt or source..."
-                                :value="$filters['search'] ?? ''" />
-                        </div>
-
-                        {{-- Status --}}
-                        <div>
-                            <x-input-label for="status" value="Status" />
-
-                            <select
-                                id="status"
-                                name="status"
-                                class="mt-1 block w-full rounded-md border-gray-300 text-sm">
-
-                                <option value="">All Statuses</option>
-
-                                @foreach (['pending', 'received', 'cancelled'] as $status)
-
-                                <option value="{{ $status }}"
-                                    @selected(($filters['status'] ?? '' )===$status)>
-                                    {{ ucfirst($status) }}
-                                </option>
-
-                                @endforeach
-
-                            </select>
-                        </div>
-
-                        {{-- Source Type --}}
-                        <div>
-                            <x-input-label for="source_type" value="Source Type" />
-
-                            <select
-                                id="source_type"
-                                name="source_type"
-                                class="mt-1 block w-full rounded-md border-gray-300 text-sm">
-
-                                <option value="">All Sources</option>
-
-                                @foreach (['supplier', 'store', 'other'] as $source)
-
-                                <option value="{{ $source }}"
-                                    @selected(($filters['source_type'] ?? '' )===$source)>
-                                    {{ ucfirst($source) }}
-                                </option>
-
-                                @endforeach
-
-                            </select>
-                        </div>
-
-                        {{-- From Date --}}
-                        <div>
-                            <x-input-label for="date_from" value="From Date" />
-
-                            <x-text-input
-                                id="date_from"
-                                name="date_from"
-                                type="date"
-                                class="mt-1 block w-full"
-                                :value="$filters['date_from'] ?? ''" />
-                        </div>
-
-                        {{-- To Date --}}
-                        <div>
-                            <x-input-label for="date_to" value="To Date" />
-
-                            <x-text-input
-                                id="date_to"
-                                name="date_to"
-                                type="date"
-                                class="mt-1 block w-full"
-                                :value="$filters['date_to'] ?? ''" />
-                        </div>
-
-                        {{-- Filter Actions --}}
-                        <div class="flex items-end gap-3">
-
-                            <x-primary-button>
-                                Filter
-                            </x-primary-button>
-
-                            <a href="{{ route('purchases.index') }}"
-                                class="py-2 text-sm text-gray-600 hover:underline">
-                                Reset
-                            </a>
-
-                        </div>
-
-                    </div>
-
-                </form>
-
-                @if ($errors->any())
-                <div class="mb-4 text-sm text-red-600">
-                    {{ $errors->first() }}
+                <div class="jlc-field">
+                    <label for="date_from" class="jlc-field-label">From Date</label>
+                    <input
+                        id="date_from"
+                        name="date_from"
+                        type="date"
+                        class="jlc-control"
+                        value="{{ $filters['date_from'] ?? '' }}">
                 </div>
-                @endif
 
-                {{-- Table --}}
-                <div class="overflow-x-auto">
+                <div class="jlc-field">
+                    <label for="date_to" class="jlc-field-label">To Date</label>
+                    <input
+                        id="date_to"
+                        name="date_to"
+                        type="date"
+                        class="jlc-control"
+                        value="{{ $filters['date_to'] ?? '' }}">
+                </div>
 
-                    <table class="min-w-full divide-y text-sm">
+                <div class="jlc-purchase-filter-actions">
+                    <button type="submit">Filter</button>
+                    <a href="{{ route('purchases.index') }}">Reset</a>
+                </div>
+            </form>
 
-                        <thead class="bg-gray-50 text-left">
-                            <tr>
-                                <th class="p-3">Purchase ID</th>
-                                <th class="p-3">Receipt No.</th>
-                                <th class="p-3">Date</th>
-                                <th class="p-3">Source</th>
-                                <th class="p-3">Items</th>
-                                <th class="p-3">Total Amount</th>
-                                <th class="p-3">Status</th>
-                                <th class="p-3">Actions</th>
-                            </tr>
-                        </thead>
+            {{-- Table --}}
+            <div class="overflow-x-auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Purchase ID</th>
+                            <th>Receipt No.</th>
+                            <th>Date</th>
+                            <th>Source</th>
+                            <th>Items</th>
+                            <th>Total Amount</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
 
-                        <tbody class="divide-y">
+                    <tbody>
+                        @forelse ($purchases as $purchase)
+                        <tr>
+                            <td class="font-semibold font-mono">
+                                #{{ $purchase->purchase_id }}
+                            </td>
 
-                            @forelse ($purchases as $purchase)
+                            <td>
+                                {{ $purchase->receipt_number ?? '—' }}
+                            </td>
 
-                            <tr>
+                            <td class="whitespace-nowrap">
+                                {{ $purchase->purchase_date->format('M d, Y') }}
+                            </td>
 
-                                <td class="p-3 font-medium">
-                                    #{{ $purchase->purchase_id }}
-                                </td>
-
-                                <td class="p-3">
-                                    {{ $purchase->receipt_number ?? '—' }}
-                                </td>
-
-                                <td class="p-3 whitespace-nowrap">
-                                    {{ $purchase->purchase_date->format('M d, Y') }}
-                                </td>
-
-                                <td class="p-3">
+                            <td>
+                                <span class="font-semibold text-slate-900">
                                     {{ $purchase->supplier?->supplier_name
-                                            ?? $purchase->source_name
-                                            ?? '—' }}
+                                        ?? $purchase->source_name
+                                        ?? '—' }}
+                                </span>
+                                <span class="jlc-sub-meta">
+                                    {{ ucfirst($purchase->source_type) }}
+                                </span>
+                            </td>
 
-                                    <div class="text-xs text-gray-500">
-                                        {{ ucfirst($purchase->source_type) }}
-                                    </div>
-                                </td>
+                            <td>
+                                {{ $purchase->purchase_details_count }}
+                            </td>
 
-                                <td class="p-3">
-                                    {{ $purchase->purchase_details_count }}
-                                </td>
+                            <td class="whitespace-nowrap font-semibold">
+                                ₱{{ number_format($purchase->total_amount, 2) }}
+                            </td>
 
-                                <td class="p-3 whitespace-nowrap">
-                                    ₱{{ number_format($purchase->total_amount, 2) }}
-                                </td>
+                            <td>
+                                <span @class([
+                                    'jlc-status',
+                                    'is-waiting' => $purchase->purchase_status === 'pending',
+                                    'is-active' => $purchase->purchase_status === 'received',
+                                ])>
+                                    {{ ucfirst($purchase->purchase_status) }}
+                                </span>
+                            </td>
 
-                                <td class="p-3">
-
-                                    <span @class([ 'text-sm font-semibold' , 'text-yellow-700'=>
-                                        $purchase->purchase_status === 'pending',
-                                        'text-green-700' =>
-                                        $purchase->purchase_status === 'received',
-                                        'text-red-700' =>
-                                        $purchase->purchase_status === 'cancelled',
-                                        ])>
-                                        {{ ucfirst($purchase->purchase_status) }}
-                                    </span>
-
-                                </td>
-
-                                <td class="p-3 whitespace-nowrap">
-
+                            <td class="whitespace-nowrap">
+                                <div class="inline-flex items-center gap-2">
                                     <a href="{{ route('purchases.show', $purchase) }}"
-                                        class="text-blue-600 hover:underline">
+                                        class="text-blue-600">
                                         View
                                     </a>
 
                                     @if ($purchase->purchase_status === 'pending')
-
                                     <a href="{{ route('purchases.edit', $purchase) }}"
-                                        class="ml-3 text-blue-600 hover:underline">
+                                        class="text-blue-600">
                                         Edit
                                     </a>
-
                                     @endif
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="8" class="p-8 text-center text-slate-500">
+                                No purchase records found.
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
 
-                                </td>
+            <div class="mt-5">
+                {{ $purchases->links() }}
+            </div>
 
-                            </tr>
-
-                            @empty
-
-                            <tr>
-                                <td colspan="8"
-                                    class="p-8 text-center text-gray-500">
-                                    No purchase records found.
-                                </td>
-                            </tr>
-
-                            @endforelse
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-                <div class="mt-6">
-                    <x-list-pager :paginator="$purchases" />
-                </div>
         </div>
     </div>
 

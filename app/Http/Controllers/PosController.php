@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePosOrderRequest;
+use App\Models\AppSetting;
 use App\Services\PosService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
@@ -17,6 +18,7 @@ class PosController extends Controller
             'products' => $pos->products(),
             'discounts' => $pos->discounts(),
             'usedTags' => $pos->usedBasketTags(),
+            'maxLoadKg' => max(1, (float) AppSetting::getValue('laundry_max_kg_per_load', 8)),
         ]);
     }
 
@@ -29,7 +31,7 @@ class PosController extends Controller
 
         if (!Cache::add($key, true, now()->addHours(12))) {
             return response()->json([
-                'message' => 'This order was already submitted. Check the Daily Sales Log, then clear the cart.',
+                'message' => 'This order was already submitted. Ask the Owner to check the Sales Log in the Finance Report, then clear the cart.',
             ], 409);
         }
 

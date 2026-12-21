@@ -15,7 +15,7 @@ return new class extends Migration
                 ->after('category_name');
         });
 
-        // Existing categories: everything stays Cafe except these.
+        // Existing categories: everything stays Cafe except Laundry/Cleaning groups.
         DB::table('inventory_categories')
             ->whereIn('category_name', [
                 'Laundry Supplies',

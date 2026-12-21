@@ -8,9 +8,13 @@
     <div class="jlc-page">
         <div class="jlc-surface">
             <div class="jlc-top-actions">
-                <a href="{{ route('inventory.sellable-items.create') }}"
+                <a href="{{ route('inventory.product-setup.create') }}"
                     class="jlc-add">
-                    + Add Product
+                    + Quick Product Setup
+                </a>
+                <a href="{{ route('inventory.sellable-items.create') }}"
+                    class="jlc-btn-secondary">
+                    + Add Variant Only
                 </a>
             </div>
 
@@ -247,7 +251,7 @@
             </div>
 
             <div class="mt-6">
-                <x-list-pager :paginator="$items" />
+                {{ $items->links() }}
             </div>
 
             <div class="mt-6 rounded-md bg-blue-50 p-4 text-sm text-blue-700">

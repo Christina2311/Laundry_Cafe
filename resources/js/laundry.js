@@ -1,10 +1,11 @@
 // Money is compared in centavos to avoid rounding errors.
 const toCents = (value) => Math.round(Number(value || 0) * 100);
 
-// The "Collect Payment" popup on the Laundry page.
+// The "Collect Payment" and "Order Details" popups on the Laundry page.
 export default function laundryPage() {
     return {
         order: null, // { action, number, customer, tag, total }
+        detailOrder: null,
         method: 'cash',
         received: '',
         reference: '',
@@ -18,11 +19,24 @@ export default function laundryPage() {
             this.$dispatch('open-modal', 'collect-payment');
         },
 
+        openDetails(detail) {
+            this.detailOrder = detail;
+            this.$dispatch('open-modal', 'laundry-details');
+        },
+
         setMethod(method) {
             this.method = method;
             this.received = '';
             this.reference = '';
             this.confirmed = false;
+        },
+
+        exactTender() {
+            this.received = (this.totalCents / 100).toFixed(2);
+        },
+
+        quickTender(pesos) {
+            this.received = String(pesos);
         },
 
         cleanReference() {
@@ -37,6 +51,12 @@ export default function laundryPage() {
             if (this.method !== 'cash') return 0;
 
             return Math.max(0, toCents(this.received) - this.totalCents);
+        },
+
+        get cashShortCents() {
+            if (this.method !== 'cash' || this.received === '' || this.received === null) return 0;
+
+            return Math.max(0, this.totalCents - toCents(this.received));
         },
 
         get canSubmit() {

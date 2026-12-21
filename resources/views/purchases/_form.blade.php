@@ -62,6 +62,25 @@ isset($purchase)
                 * Number(unit?.factor || 0);
         },
 
+        unitAbbr(row) {
+            const unit = this.units(row).find(
+                unit => unit.id === String(row.purchase_unit_id)
+            );
+            return unit?.abbr ?? '';
+        },
+
+        costPerBase(row) {
+            const base = this.baseQuantity(row);
+            const tot = this.lineTotal(row);
+            const abbr = this.itemMap[row.inventory_item_id]?.base_unit ?? '';
+            if (base <= 0 || tot <= 0 || !abbr) return '';
+            const per = tot / base;
+            const formatted = per < 1
+                ? per.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+                : per.toFixed(2);
+            return `₱${formatted} / ${abbr}`;
+        },
+
         lineTotal(row) {
             return Math.round(
                 Number(row.quantity_purchased || 0)
@@ -86,8 +105,6 @@ isset($purchase)
                 .reduce((total, row) => total + this.lineTotal(row), 0);
         },
 
-        // Budget periods only count the current week or month, so the
-        // warning shows when this purchase falls in the current period.
         inCurrentPeriod() {
             const date = new Date(this.purchaseDate);
             const now = new Date();
@@ -133,11 +150,11 @@ isset($purchase)
             });
         }
     }"
-    class="space-y-6">
+    class="jlc-form-stack">
 
     @if ($errors->any())
-    <div class="rounded-md bg-red-50 p-4 text-sm text-red-700">
-        <ul class="list-disc pl-5">
+    <div class="jlc-alert-danger">
+        <ul class="list-disc pl-5 space-y-1">
             @foreach ($errors->all() as $error)
             <li>{{ $error }}</li>
             @endforeach
@@ -146,32 +163,34 @@ isset($purchase)
     @endif
 
     {{-- Purchase Information --}}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-        <div>
-            <x-input-label for="source_type" value="Source Type" />
+    <div class="jlc-form-grid is-four">
+        <div class="jlc-field">
+            <label for="source_type" class="jlc-field-label">
+                <span>Source Type <span class="is-req">*</span></span>
+            </label>
 
             <select
                 id="source_type"
                 name="source_type"
                 x-model="sourceType"
-                class="mt-1 block w-full rounded-md border-gray-300">
+                class="jlc-control">
                 <option value="supplier">Supplier</option>
                 <option value="store">Store</option>
                 <option value="other">Other</option>
             </select>
         </div>
 
-        <div x-show="sourceType === 'supplier'">
-
-            <x-input-label for="supplier_id" value="Supplier" />
+        <div class="jlc-field" x-show="sourceType === 'supplier'">
+            <label for="supplier_id" class="jlc-field-label">
+                <span>Supplier <span class="is-req">*</span></span>
+            </label>
 
             <select
                 id="supplier_id"
                 name="supplier_id"
                 :disabled="sourceType !== 'supplier'"
                 :required="sourceType === 'supplier'"
-                class="mt-1 block w-full rounded-md border-gray-300">
+                class="jlc-control">
                 <option value="">Select Supplier</option>
 
                 @foreach ($suppliers as $supplier)
@@ -180,110 +199,109 @@ isset($purchase)
                     @selected(
                     old('supplier_id', $purchase->supplier_id ?? '')
                     == $supplier->supplier_id
-                    )
-                    >
-                    {{ $supplier->supplier_name }}
+                    )>
+                    {{ $supplier->supplier_name }}{{ !$supplier->is_active ? ' (Inactive)' : '' }}
                 </option>
                 @endforeach
             </select>
-
         </div>
 
-        <div x-show="sourceType !== 'supplier'">
+        <div class="jlc-field" x-show="sourceType !== 'supplier'">
+            <label for="source_name" class="jlc-field-label">
+                <span>Source Name <span class="is-req">*</span></span>
+            </label>
 
-            <x-input-label for="source_name" value="Source Name" />
-
-            <x-text-input
+            <input
                 id="source_name"
                 name="source_name"
                 type="text"
                 maxlength="150"
-                :value="old('source_name', $purchase->source_name ?? '')"
+                value="{{ old('source_name', $purchase->source_name ?? '') }}"
                 x-bind:disabled="sourceType === 'supplier'"
                 x-bind:required="sourceType !== 'supplier'"
-                class="mt-1 block w-full" />
-
+                placeholder="e.g. Local Supermarket"
+                class="jlc-control">
         </div>
 
-        <div>
-            <x-input-label for="receipt_number" value="Receipt / Invoice No. (Optional)" />
+        <div class="jlc-field">
+            <label for="receipt_number" class="jlc-field-label">
+                <span>Receipt / Invoice No. (Optional)</span>
+            </label>
 
-            <x-text-input
+            <input
                 id="receipt_number"
                 name="receipt_number"
                 type="text"
                 maxlength="50"
-                :value="old('receipt_number', $purchase->receipt_number ?? '')"
-                class="mt-1 block w-full" />
+                value="{{ old('receipt_number', $purchase->receipt_number ?? '') }}"
+                placeholder="e.g. OR-10234"
+                class="jlc-control">
         </div>
 
-        <div>
-            <x-input-label for="purchase_date" value="Purchase Date" />
+        <div class="jlc-field">
+            <label for="purchase_date" class="jlc-field-label">
+                <span>Purchase Date <span class="is-req">*</span></span>
+            </label>
 
-            <x-text-input
+            <input
                 id="purchase_date"
                 name="purchase_date"
                 type="datetime-local"
-                :value="old(
+                x-model="purchaseDate"
+                value="{{ old(
                     'purchase_date',
                     isset($purchase)
                         ? $purchase->purchase_date->format('Y-m-d\TH:i')
                         : now()->format('Y-m-d\TH:i')
-                )"
-                x-model="purchaseDate"
-                class="mt-1 block w-full"
-                required />
+                ) }}"
+                class="jlc-control"
+                required>
         </div>
-
     </div>
 
     {{-- Purchased Items --}}
-    <div class="border-t pt-6">
-
-        <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-semibold">
-                Purchased Items
-            </h3>
+    <div class="pt-2">
+        <div class="jlc-purchase-items-head">
+            <div>
+                <h3>Purchased Items</h3>
+                <p>Add inventory items, purchase units, and unit costs.</p>
+            </div>
 
             <button
                 type="button"
                 x-on:click="addRow()"
                 :disabled="rows.length >= 100"
-                class="text-sm text-blue-600 font-semibold">
+                class="jlc-btn-secondary">
                 + Add Item
             </button>
         </div>
 
-        <div class="overflow-x-auto">
-
-            <table class="min-w-full text-sm">
-
-                <thead class="bg-gray-50 text-left">
+        <div class="overflow-x-auto jlc-purchase-items-table">
+            <table>
+                <thead>
                     <tr>
-                        <th class="p-3">Inventory Item</th>
-                        <th class="p-3">Area</th>
-                        <th class="p-3">Quantity</th>
-                        <th class="p-3">Unit</th>
-                        <th class="p-3">Base Quantity</th>
-                        <th class="p-3">Unit Cost</th>
-                        <th class="p-3">Total</th>
-                        <th class="p-3">Action</th>
+                        <th>Inventory Item</th>
+                        <th>Area</th>
+                        <th>Quantity</th>
+                        <th>Unit</th>
+                        <th>Base Quantity</th>
+                        <th>Cost per Unit (₱)</th>
+                        <th>Total</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
 
-                <tbody class="divide-y">
-
+                <tbody>
                     <template x-for="(row, index) in rows" :key="row.key">
-
                         <tr>
-
-                            <td class="p-2">
+                            <td>
                                 <select
-                                    :name="`items[${index}][inventory_item_id]`"
                                     x-searchable
+                                    aria-label="Inventory item"
+                                    :name="`items[${index}][inventory_item_id]`"
                                     x-model="row.inventory_item_id"
                                     x-on:change="selectItem(row)"
-                                    class="w-48 rounded-md border-gray-300 text-sm"
+                                    class="jlc-control min-w-[155px]"
                                     required>
                                     <option value="">Select Item</option>
 
@@ -295,16 +313,16 @@ isset($purchase)
                                 </select>
                             </td>
 
-                            <td class="p-2 whitespace-nowrap">
+                            <td class="whitespace-nowrap">
                                 <span x-show="areaOf(row)" x-cloak
-                                    x-text="areaOf(row) === 'cafe' ? 'Cafe' : 'Laundry'"
+                                    x-text="areaOf(row) === 'cafe' ? 'Café' : 'Laundry'"
                                     class="text-sm font-semibold"
                                     :class="areaOf(row) === 'cafe'
                                         ? 'text-[#19374b]'
                                         : 'text-[#9b3a20]'"></span>
                             </td>
 
-                            <td class="p-2">
+                            <td>
                                 <input
                                     type="number"
                                     :name="`items[${index}][quantity_purchased]`"
@@ -312,15 +330,15 @@ isset($purchase)
                                     min="0.0001"
                                     max="99999999999.9999"
                                     step="0.0001"
-                                    class="w-28 rounded-md border-gray-300 text-sm"
+                                    class="jlc-control min-w-[80px]"
                                     required>
                             </td>
 
-                            <td class="p-2">
+                            <td>
                                 <select
                                     :name="`items[${index}][purchase_unit_id]`"
                                     x-model="row.purchase_unit_id"
-                                    class="w-32 rounded-md border-gray-300 text-sm"
+                                    class="jlc-control min-w-[130px]"
                                     required>
                                     <option value="">Select Unit</option>
 
@@ -333,87 +351,77 @@ isset($purchase)
                                 </select>
                             </td>
 
-                            <td class="p-2 whitespace-nowrap">
-                                <span x-text="baseQuantity(row).toLocaleString(
-                                    'en-PH', { maximumFractionDigits: 4 }
-                                )"></span>
-
-                                <span x-text="itemMap[row.inventory_item_id]?.base_unit ?? ''">
-                                </span>
+                            <td class="whitespace-nowrap font-medium text-slate-700">
+                                <span x-text="baseQuantity(row).toLocaleString('en-PH', { maximumFractionDigits: 4 })"></span>
+                                <span x-text="itemMap[row.inventory_item_id]?.base_unit ?? ''"></span>
                             </td>
 
-                            <td class="p-2">
-                                <input
-                                    type="number"
-                                    :name="`items[${index}][unit_cost]`"
-                                    x-model="row.unit_cost"
-                                    min="0"
-                                    max="9999999999.99"
-                                    step="0.01"
-                                    class="w-28 rounded-md border-gray-300 text-sm"
-                                    required>
+                            <td>
+                                <div class="flex items-center gap-1.5">
+                                    <input
+                                        type="number"
+                                        :name="`items[${index}][unit_cost]`"
+                                        x-model="row.unit_cost"
+                                        min="0"
+                                        max="9999999999.99"
+                                        step="0.01"
+                                        class="jlc-control min-w-[85px]"
+                                        required>
+                                    <span x-show="unitAbbr(row)" x-cloak
+                                        class="text-xs font-semibold text-slate-500 whitespace-nowrap"
+                                        x-text="'/ ' + unitAbbr(row)"></span>
+                                </div>
                             </td>
 
-                            <td
-                                class="p-2 whitespace-nowrap font-medium"
-                                x-text="money(lineTotal(row))"></td>
+                            <td class="whitespace-nowrap">
+                                <span class="font-semibold text-slate-900" x-text="money(lineTotal(row))"></span>
+                                <span x-show="costPerBase(row) && unitAbbr(row) !== (itemMap[row.inventory_item_id]?.base_unit ?? '')" x-cloak
+                                    class="block text-xs text-slate-500"
+                                    x-text="costPerBase(row)"></span>
+                            </td>
 
-                            <td class="p-2">
+                            <td>
                                 <button
                                     type="button"
                                     x-on:click="removeRow(index)"
                                     :disabled="rows.length === 1"
-                                    class="text-red-600 disabled:opacity-30">
+                                    class="jlc-remove-row-btn">
                                     Remove
                                 </button>
                             </td>
-
                         </tr>
-
                     </template>
-
                 </tbody>
-
             </table>
-
         </div>
-
     </div>
 
     {{-- Over-budget warning (never blocks saving) --}}
     <template x-for="message in warnings()" :key="message">
-        <div class="rounded-md bg-yellow-100 p-3 text-sm font-semibold text-yellow-800"
+        <div class="jlc-alert-warn font-semibold" role="status"
             x-text="'⚠ ' + message"></div>
     </template>
 
     {{-- Total --}}
-    <div class="flex justify-end border-t pt-6">
-
-        <div class="text-right">
-
-            <p class="text-sm text-gray-500">
-                Total Purchase Amount
-            </p>
-
-            <p
-                class="text-2xl font-bold"
-                x-text="money(total())"></p>
-
+    <div class="jlc-purchase-total-bar">
+        <div>
+            <span>Line Items</span>
+            <small class="text-slate-500 font-medium"
+                x-text="`${rows.length} item(s) in purchase`"></small>
         </div>
-
+        <div class="text-right">
+            <span>Total Purchase Amount</span>
+            <strong x-text="money(total())"></strong>
+        </div>
     </div>
 
-    <div class="flex items-center justify-end gap-4">
-
-        <a href="{{ route('purchases.index') }}"
-            class="text-sm text-gray-600 hover:underline">
+    <div class="jlc-form-actions">
+        <a href="{{ route('purchases.index') }}" class="jlc-btn-secondary">
             Cancel
         </a>
-
-        <x-primary-button>
+        <button type="submit" class="jlc-btn-primary">
             {{ $buttonText ?? 'Save Purchase' }}
-        </x-primary-button>
-
+        </button>
     </div>
 
 </div>

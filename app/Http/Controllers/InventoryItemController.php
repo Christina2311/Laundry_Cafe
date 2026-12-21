@@ -2,31 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\BudgetService;
 use App\Services\DashboardService;
+use App\Services\UnitConversionService;
 use App\Http\Requests\StoreInventoryItemRequest;
 use App\Http\Requests\UpdateInventoryItemRequest;
 use App\Models\InventoryCategory;
 use App\Models\InventoryItem;
 use App\Models\MeasurementUnit;
+use App\Models\UnitConversion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class InventoryItemController extends Controller
 {
-    public function __construct(private BudgetService $budgetService) {}
-
     public function index(Request $request)
     {
         $request->validate([
             'search' => ['nullable', 'string', 'max:150'],
+            'area' => ['nullable', 'in:cafe,laundry'],
             'category_id' => [
                 'nullable',
                 'integer',
                 'exists:inventory_categories,category_id',
             ],
-            'area' => ['nullable', 'in:cafe,laundry'],
             'status' => ['nullable', 'in:0,1'],
             'stock' => ['nullable', 'in:low,available'],
         ]);
@@ -92,7 +91,7 @@ class InventoryItemController extends Controller
                 'title' => 'Inventory Items',
                 'applied' => [
                     'Search' => $request->input('search'),
-                    'Area' => ['cafe' => 'Cafe', 'laundry' => 'Laundry'][$request->input('area')] ?? null,
+                    'Area' => ['cafe' => 'Café', 'laundry' => 'Laundry'][$request->input('area')] ?? null,
                     'Category' => InventoryCategory::find($request->input('category_id'))?->category_name,
                     'Status' => ['1' => 'Active', '0' => 'Inactive'][$request->input('status')] ?? null,
                     'Stock level' => ['low' => 'Low Stock', 'available' => 'Above Reorder Level'][$request->input('stock')] ?? null,
@@ -100,7 +99,7 @@ class InventoryItemController extends Controller
                 'columns' => ['Item Name', 'Area', 'Category', 'Current Stock', 'Reorder Level', 'Stock Level', 'Status'],
                 'rows' => $query->orderBy('item_name')->get()->map(fn ($item) => [
                     $item->item_name,
-                    ucfirst($item->category->area),
+                    $item->category->area === 'cafe' ? 'Café' : ucfirst($item->category->area),
                     $item->category->category_name,
                     $quantity($item->current_stock, $item),
                     $quantity($item->reorder_level, $item),
@@ -118,25 +117,9 @@ class InventoryItemController extends Controller
         $categories = InventoryCategory::orderBy('category_name')
             ->get();
 
-        // Count cards: active records only. Out of Stock is 0 or below,
-        // Low Stock is above 0 and at or below the reorder level.
-        $active = InventoryItem::where('is_active', true);
-
-        $counts = [
-            'total' => (clone $active)->count(),
-            'low' => (clone $active)
-                ->where('current_stock', '>', 0)
-                ->whereColumn('current_stock', '<=', 'reorder_level')
-                ->count(),
-            'out' => (clone $active)->where('current_stock', '<=', 0)->count(),
-            'categories' => InventoryCategory::count(),
-        ];
-
-        $budgets = $this->budgetService->summary();
-
         return view(
             'inventory.items.index',
-            compact('items', 'categories', 'counts', 'budgets')
+            compact('items', 'categories')
         );
     }
 
@@ -156,24 +139,51 @@ class InventoryItemController extends Controller
 
     public function store(StoreInventoryItemRequest $request)
     {
-        $validated = $request->validated();
-
-        $item = new InventoryItem();
-
-        $item->item_name = $validated['item_name'];
-        $item->category_id = $validated['category_id'];
-        $item->base_unit_id = $validated['base_unit_id'];
-        $item->reorder_level = $validated['reorder_level'];
-
-        // New inventory items always start at zero.
-        $item->current_stock = 0;
-        $item->is_active = true;
-
-        $item->save();
+        $this->createItemWithOptionalConversion($request->validated());
 
         return redirect()
             ->route('inventory.items.index')
             ->with('success', 'Inventory item created successfully.');
+    }
+
+    public function quickStore(StoreInventoryItemRequest $request)
+    {
+        $item = $this->createItemWithOptionalConversion($request->validated());
+
+        return response()->json([
+            'id' => $item->inventory_item_id,
+            'name' => $item->item_name,
+            'units' => UnitConversionService::unitOptions($item),
+        ], 201);
+    }
+
+    private function createItemWithOptionalConversion(array $validated): InventoryItem
+    {
+        return DB::transaction(function () use ($validated) {
+            $item = new InventoryItem();
+
+            $item->item_name = $validated['item_name'];
+            $item->category_id = $validated['category_id'];
+            $item->base_unit_id = $validated['base_unit_id'];
+            $item->reorder_level = $validated['reorder_level'];
+
+            // New inventory items always start at zero.
+            $item->current_stock = 0;
+            $item->is_active = true;
+
+            $item->save();
+
+            if (!empty($validated['has_conversion']) && !empty($validated['buying_unit_id']) && !empty($validated['conversion_factor'])) {
+                UnitConversion::create([
+                    'inventory_item_id' => $item->inventory_item_id,
+                    'from_unit_id' => (int) $validated['buying_unit_id'],
+                    'to_unit_id' => (int) $item->base_unit_id,
+                    'conversion_factor' => $validated['conversion_factor'],
+                ]);
+            }
+
+            return $item;
+        });
     }
 
     public function edit(InventoryItem $inventory_item)
@@ -276,6 +286,44 @@ class InventoryItemController extends Controller
                     'is_active' =>
                     'Cannot deactivate an inventory item with remaining stock.',
                 ]);
+            }
+
+            if (!$isActive) {
+                $usedByRecipes = DB::table('recipe_ingredients as ri')
+                    ->join('recipes as r', 'r.recipe_id', '=', 'ri.recipe_id')
+                    ->join('sellable_items as s', 's.item_id', '=', 'r.item_id')
+                    ->where('ri.inventory_item_id', $item->inventory_item_id)
+                    ->where('r.is_active', true)
+                    ->where('s.is_active', true)
+                    ->pluck('s.item_name');
+
+                $usedByModifiers = DB::table('modifier_option_ingredients as moi')
+                    ->join('modifier_options as mo', 'mo.modifier_option_id', '=', 'moi.modifier_option_id')
+                    ->join('modifier_groups as mg', 'mg.modifier_group_id', '=', 'mo.modifier_group_id')
+                    ->join('sellable_items as s', 's.item_id', '=', 'mg.item_id')
+                    ->where('moi.inventory_item_id', $item->inventory_item_id)
+                    ->where('s.is_active', true)
+                    ->pluck('s.item_name');
+
+                $usedByServices = DB::table('service_consumables as sc')
+                    ->join('sellable_items as s', 's.item_id', '=', 'sc.item_id')
+                    ->where('sc.inventory_item_id', $item->inventory_item_id)
+                    ->where('s.is_active', true)
+                    ->pluck('s.item_name');
+
+                $usedBy = $usedByRecipes
+                    ->merge($usedByModifiers)
+                    ->merge($usedByServices)
+                    ->unique()
+                    ->values();
+
+                if ($usedBy->isNotEmpty()) {
+                    $preview = $usedBy->take(3)->implode(', ') . ($usedBy->count() > 3 ? ' (+' . ($usedBy->count() - 3) . ' more)' : '');
+                    throw ValidationException::withMessages([
+                        'is_active' =>
+                        "Cannot archive {$item->item_name} because it is used in active product(s): {$preview}. Deactivate or update those recipes/services first.",
+                    ]);
+                }
             }
 
             $item->is_active = $isActive;

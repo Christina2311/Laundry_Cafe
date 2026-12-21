@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Purchase;
+use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\InventoryItem;
 use App\Http\Requests\StorePurchaseRequest;
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use App\Services\PurchaseReceivingService;
 use App\Services\PurchaseCancellationService;
-use App\Models\StockMovement;
+use App\Services\UnitConversionService;
 
 class PurchaseController extends Controller
 {
@@ -53,10 +54,6 @@ class PurchaseController extends Controller
                         'source_name',
                         'like',
                         "%{$search}%"
-                    )->orWhere(
-                        'receipt_number',
-                        'like',
-                        "%{$search}%"
                     )->orWhereHas(
                         'supplier',
                         fn($supplier) => $supplier->where(
@@ -64,7 +61,7 @@ class PurchaseController extends Controller
                             'like',
                             "%{$search}%"
                         )
-                    );
+                    )->orWhere('receipt_number', 'like', "%{$search}%");
 
                     if (ctype_digit($search)) {
                         $query->orWhere('purchase_id', $search);
@@ -122,6 +119,8 @@ class PurchaseController extends Controller
 
         return view('purchases.index', [
             'purchases' => $purchases,
+
+            'budgets' => $this->budgetService->summary(),
 
             'filters' => $filters,
 
@@ -226,7 +225,7 @@ class PurchaseController extends Controller
         $purchase->load('purchaseDetails');
 
         return view('purchases.edit', array_merge(
-            $this->formData(),
+            $this->formData($purchase),
             ['purchase' => $purchase]
         ));
     }
@@ -353,9 +352,15 @@ class PurchaseController extends Controller
         }
     }
 
-    private function formData(): array
+    private function formData(?Purchase $purchase = null): array
     {
-        $suppliers = Supplier::orderBy('supplier_name')->get();
+        $suppliers = Supplier::where('is_active', true)
+            ->when(
+                $purchase?->supplier_id,
+                fn ($query, $id) => $query->orWhere('supplier_id', $id)
+            )
+            ->orderBy('supplier_name')
+            ->get();
 
         $inventoryItems = InventoryItem::where('is_active', true)
             ->with([
@@ -369,32 +374,13 @@ class PurchaseController extends Controller
         $itemMap = [];
 
         foreach ($inventoryItems as $item) {
-            $units = [
-                [
-                    'id' => (string) $item->base_unit_id,
-                    'label' => $item->baseUnit->unit_name
-                        . ' (' . $item->baseUnit->abbreviation . ')',
-                    'factor' => '1',
+            $units = array_map(
+                fn (array $unit) => [
+                    ...$unit,
+                    'id' => (string) $unit['id'],
                 ],
-            ];
-
-            foreach ($item->unitConversions as $conversion) {
-                if (
-                    (int) $conversion->to_unit_id
-                    !== (int) $item->base_unit_id
-                ) {
-                    continue;
-                }
-
-                $units[] = [
-                    'id' => (string) $conversion->from_unit_id,
-
-                    'label' => $conversion->fromUnit->unit_name
-                        . ' (' . $conversion->fromUnit->abbreviation . ')',
-
-                    'factor' => $conversion->conversion_factor,
-                ];
-            }
+                UnitConversionService::unitOptions($item)
+            );
 
             $itemMap[(string) $item->inventory_item_id] = [
                 'name' => $item->item_name,
@@ -404,7 +390,7 @@ class PurchaseController extends Controller
             ];
         }
 
-        // Budget room left per area for the current period (for the warning).
+        // Budget room left per area for the current period (for live warning).
         $budgets = collect($this->budgetService->summary())
             ->map(fn ($budget) => [
                 'label' => $budget['label'],

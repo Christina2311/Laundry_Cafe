@@ -1,113 +1,133 @@
-<div class="space-y-6">
+@php
+    $rawName = (string) old('item_name', $service->item_name ?? '');
+    $detectedGroup = match (true) {
+        str_starts_with($rawName, 'Self Add On - ') => 'self_extra',
+        str_starts_with($rawName, 'Self Service - ') => 'self_service',
+        str_starts_with($rawName, 'Add On - ') => 'add_on',
+        default => 'drop_off',
+    };
+    $selectedGroup = old('service_group', $detectedGroup);
+    $displayServiceName = preg_replace('/^(Full Service|Self Service|Self Add On|Add On)\s*-\s*/i', '', $rawName) ?? $rawName;
+    $maxKg = rtrim(rtrim(number_format((float) \App\Models\AppSetting::getValue('laundry_max_kg_per_load', 8), 2, '.', ''), '0'), '.');
+@endphp
 
-    <div>
-        <x-input-label
-            for="item_name"
-            value="Service Name" />
+<div class="jlc-form-stack">
 
-        <x-text-input
-            id="item_name"
-            name="item_name"
-            type="text"
-            class="mt-1 block w-full"
-            :value="old('item_name', $service->item_name ?? '')"
-            required
-            maxlength="150" />
-
-        <x-input-error
-            :messages="$errors->get('item_name')"
-            class="mt-2" />
-    </div>
-
-    <div>
-        <x-input-label
-            for="current_price"
-            value="Service Price (PHP)" />
-
-        <x-text-input
-            id="current_price"
-            name="current_price"
-            type="number"
-            step="0.01"
-            min="0.01"
-            class="mt-1 block w-full"
-            :value="old('current_price', $service->current_price ?? '')"
-            required />
-
-        <x-input-error
-            :messages="$errors->get('current_price')"
-            class="mt-2" />
-    </div>
-
-    <div>
-        <x-input-label value="Service Classification" />
-
-        <div class="mt-3 space-y-3">
-
-            <input
-                type="hidden"
-                name="counts_as_load"
-                value="0">
-
-            <label class="flex items-center gap-2">
-                <input
-                    type="checkbox"
-                    name="counts_as_load"
-                    value="1"
-                    class="rounded border-gray-300"
-                    @checked(old('counts_as_load', $service->counts_as_load ?? false))
-                >
-
-                <span class="text-sm text-gray-700">
-                    Count as laundry load
-                </span>
+    <div class="jlc-form-grid">
+        <div class="jlc-field">
+            <label for="service_group" class="jlc-field-label">
+                <span>POS Section / Mode <span class="is-req">*</span></span>
             </label>
 
-            <input
-                type="hidden"
-                name="counts_as_piece"
-                value="0">
+            <select id="service_group" name="service_group" class="jlc-control" required>
+                <option value="drop_off" @selected($selectedGroup === 'drop_off')>Drop Off (Full Service)</option>
+                <option value="self_service" @selected($selectedGroup === 'self_service')>Self Service</option>
+                <option value="add_on" @selected($selectedGroup === 'add_on')>Add On (Drop Off &amp; Self Service)</option>
+                <option value="self_extra" @selected($selectedGroup === 'self_extra')>Self Service Extra / Add-On</option>
+            </select>
 
-            <label class="flex items-center gap-2">
-                <input
-                    type="checkbox"
-                    name="counts_as_piece"
-                    value="1"
-                    class="rounded border-gray-300"
-                    @checked(old('counts_as_piece', $service->counts_as_piece ?? false))
-                >
+            <p class="jlc-field-hint">Determines which section this service appears under on POS.</p>
 
-                <span class="text-sm text-gray-700">
-                    Count as individual piece
-                </span>
-            </label>
-
+            @error('service_group')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
         </div>
 
-        <p class="mt-2 text-sm text-gray-500">
-            Select only one classification. Leave both
-            unchecked for additional services.
-        </p>
+        <div class="jlc-field">
+            <label for="item_name" class="jlc-field-label">
+                <span>Service Name <span class="is-req">*</span></span>
+            </label>
 
-        <x-input-error
-            :messages="$errors->get('counts_as_load')"
-            class="mt-2" />
+            <input
+                id="item_name"
+                name="item_name"
+                type="text"
+                class="jlc-control"
+                value="{{ $displayServiceName }}"
+                placeholder="e.g. Regular Wash & Fold"
+                required
+                maxlength="135">
 
-        <x-input-error
-            :messages="$errors->get('counts_as_piece')"
-            class="mt-2" />
+            @error('item_name')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="jlc-field is-full">
+            <label for="current_price" class="jlc-field-label">
+                <span>Service Price (₱) <span class="is-req">*</span></span>
+            </label>
+
+            <input
+                id="current_price"
+                name="current_price"
+                type="number"
+                step="0.01"
+                min="0.01"
+                class="jlc-control"
+                value="{{ old('current_price', $service->current_price ?? '') }}"
+                placeholder="0.00"
+                required>
+
+            @error('current_price')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="jlc-field is-full">
+            <span class="jlc-field-label">Service Classification</span>
+
+            <div class="jlc-choice-grid">
+                <input type="hidden" name="counts_as_load" value="0">
+                <label class="jlc-choice-card">
+                    <input
+                        type="checkbox"
+                        name="counts_as_load"
+                        value="1"
+                        @checked(old('counts_as_load', $service->counts_as_load ?? false))>
+                    <span>
+                        <strong>Count as laundry load</strong>
+                        <small>Billed per machine load (up to {{ $maxKg }} kg per load).</small>
+                    </span>
+                </label>
+
+                <input type="hidden" name="counts_as_piece" value="0">
+                <label class="jlc-choice-card">
+                    <input
+                        type="checkbox"
+                        name="counts_as_piece"
+                        value="1"
+                        @checked(old('counts_as_piece', $service->counts_as_piece ?? false))>
+                    <span>
+                        <strong>Count as individual piece</strong>
+                        <small>Billed per item or comforter piece.</small>
+                    </span>
+                </label>
+            </div>
+
+            <p class="jlc-field-hint">
+                Select only one classification. Leave both unchecked for additional add-on services.
+            </p>
+
+            @error('counts_as_load')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
+
+            @error('counts_as_piece')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
+        </div>
     </div>
 
-    <div class="flex items-center gap-4">
-        <x-primary-button>
-            {{ isset($service) ? 'Save Changes' : 'Create Service' }}
-        </x-primary-button>
-
+    <div class="jlc-form-actions">
         <a
             href="{{ route('inventory.laundry-services.index') }}"
-            class="text-sm text-gray-600 hover:underline">
+            class="jlc-btn-secondary">
             Cancel
         </a>
+        <button type="submit" class="jlc-btn-primary">
+            {{ isset($service) ? 'Save Changes' : 'Create Service' }}
+        </button>
     </div>
 
 </div>

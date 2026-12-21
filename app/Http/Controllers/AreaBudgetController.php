@@ -20,8 +20,10 @@ class AreaBudgetController extends Controller
             'updated_by' => $request->user()->id,
         ]);
 
+        $label = $area === 'cafe' ? 'Café' : ucfirst($area);
+
         return redirect()
-            ->route('inventory.items.index')
-            ->with('success', ucfirst($area) . ' budget updated successfully.');
+            ->route('purchases.index')
+            ->with('success', $label . ' budget updated successfully.');
     }
 }

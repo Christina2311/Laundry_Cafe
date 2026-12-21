@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InventoryItem;
 use App\Models\SellableItem;
 use App\Models\ServiceConsumable;
+use App\Services\PosService;
 use App\Services\UnitConversionService;
 use App\Http\Requests\StoreServiceConsumableRequest;
 use App\Http\Requests\UpdateServiceConsumableRequest;
@@ -15,7 +16,8 @@ use Illuminate\Validation\ValidationException;
 class ServiceConsumableController extends Controller
 {
     public function __construct(
-        private UnitConversionService $conversionService
+        private UnitConversionService $conversionService,
+        private PosService $posService
     ) {}
 
     public function index(SellableItem $laundry_service)
@@ -82,6 +84,8 @@ class ServiceConsumableController extends Controller
             );
 
             $service->serviceConsumables()->create($data);
+
+            $this->posService->assertCommitmentsCoveredForItem($service->item_id, 'quantity_required');
         });
 
         return redirect()
@@ -150,6 +154,8 @@ class ServiceConsumableController extends Controller
             );
 
             $consumable->update($data);
+
+            $this->posService->assertCommitmentsCoveredForItem($service->item_id, 'quantity_required');
         });
 
         return redirect()

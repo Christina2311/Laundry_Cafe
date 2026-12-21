@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ \App\Models\AppSetting::getValue('business_name', config('app.name', "Junior's Laundry Cafe")) }}</title>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -17,7 +17,7 @@
     <body class="font-sans antialiased">
         <div class="jlc-shell"
             x-data="{
-                collapsed: window.innerWidth <= 1000,
+                collapsed: window.innerWidth <= 1100,
                 init() {
                     try {
                         const saved = localStorage.getItem('jlc-sidebar');
@@ -31,7 +31,9 @@
             }"
             :class="{ 'is-collapsed': collapsed }">
 
-            @include('layouts.navigation')
+            @if ($sidebar)
+                @include('layouts.navigation')
+            @endif
 
             <div class="jlc-content">
                 <!-- Page Heading -->
@@ -47,6 +49,8 @@
                 </main>
             </div>
 
+            @include('layouts._logout-modal')
+
             <!-- Alert messages -->
             <div class="jlc-alerts">
                 @stack('alerts')
@@ -54,7 +58,8 @@
                 <div class="jlc-alert jlc-alert-info" role="status" x-cloak
                     x-data="{ message: '', timer: null }"
                     x-show="message"
-                    x-on:unavailable.window="message = $event.detail + ' has not been set up yet.'; clearTimeout(timer); timer = setTimeout(() => message = '', 5000)">
+                    x-transition.opacity.duration.250ms
+                    x-on:unavailable.window="message = $event.detail + ' has not been set up yet.'; clearTimeout(timer); timer = setTimeout(() => message = '', 3000)">
                     <div>
                         <strong>Not available yet</strong>
                         <p x-text="message"></p>
@@ -83,6 +88,7 @@
                         <input type="hidden" name="reason" value="idle">
                     </form>
                 </div>
+
             </div>
         </div>
     </body>

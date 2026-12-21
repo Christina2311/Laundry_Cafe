@@ -1,14 +1,39 @@
 <h3>Logging in</h3>
-<ol><li>Open the system's address in the browser. The login page says <strong>Welcome back!</strong></li><li>Type your <strong>Email</strong> and <strong>Password</strong>, then tap <strong>Log In</strong>.</li><li>The Owner lands on the <strong>Dashboard</strong>. Staff land on <strong>Point Of Sale</strong>.</li></ol>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/01-login.webp') }}" alt="The login page" loading="lazy"><figcaption>The login page</figcaption></figure>
-<p>If the email or password is wrong, the page says so under the Email field. After 5 wrong tries in a row, the page asks you to wait 1 minute before trying again. There is no Forgot Password link. Ask the Owner to set a new password for you.</p>
-<h3>The left menu</h3>
-<div class="overflow-x-auto jlc-help-table"><table><thead><tr><th>Menu</th><th>Who sees it</th><th>What it is for</th></tr></thead><tbody><tr><td>Dashboard</td><td>Owner</td><td>Today's sales, best sellers, stock and low-stock alerts</td></tr><tr><td>Point Of Sale</td><td>Owner, Staff</td><td>Take café and laundry orders</td></tr><tr><td>Laundry</td><td>Owner, Staff</td><td>Collect Pay Later payments and move laundry to the next stage</td></tr><tr><td>Inventory Management</td><td>Owner</td><td>Stock, menu, recipes, add-ons, laundry services</td></tr><tr><td>Purchase Management</td><td>Owner</td><td>Supplies bought, suppliers, receiving goods</td></tr><tr><td>Finance Report</td><td>Owner</td><td>Revenue, expenses, discounts, PDF download</td></tr><tr><td>User Management</td><td>Owner</td><td>Accounts for the Owner and Staff</td></tr><tr><td>Settings</td><td>Owner, Staff</td><td>Your own profile and password</td></tr><tr><td>Help</td><td>Owner, Staff</td><td>This manual. Staff see only the parts they use</td></tr></tbody></table></div>
-<p>The ☰ button beside the logo folds the menu down to icons, which leaves more room on a tablet. Tap it again to open the menu.</p>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/02-pos-staff.webp') }}" alt="Point Of Sale as Staff see it. The left menu shows only Point Of Sale, Laundry, Settings and Help" loading="lazy"><figcaption>Point Of Sale as Staff see it. The left menu shows only Point Of Sale, Laundry, Settings and Help</figcaption></figure>
+<ol>
+    <li>Open the system in your browser. The login page shows the <strong>Welcome back!</strong> sign-in panel.</li>
+    <li>Enter your <strong>Email</strong> and <strong>Password</strong>, then click <strong>Log In</strong>.</li>
+    <li>Owners land on the <strong>Dashboard</strong>. Staff accounts land directly on <strong>Point Of Sale</strong>.</li>
+</ol>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/01-login.png') }}" alt="Login page" loading="lazy"><figcaption>Login screen</figcaption></figure>
+<p>If your email or password is incorrect, an error appears below the Email field. If you forget your password, ask the Owner to reset it under <strong>User Management</strong>. There is no Forgot Password link. After 5 wrong tries in a row, the page asks you to wait 1 minute before trying again.</p>
+
+<h3>The left sidebar</h3>
+<div class="overflow-x-auto jlc-help-table">
+    <table>
+        <thead><tr><th>Menu</th><th>Who sees it</th><th>What it does</th></tr></thead>
+        <tbody>
+            <tr><td>Dashboard</td><td>Owner</td><td>Revenue, expenses, and trends for the date range you pick, finance snapshot, best sellers, sales mix, and stock overview</td></tr>
+            <tr><td>Point Of Sale</td><td>Owner, Staff</td><td>Take café orders and add Drop Off or Self Service laundry loads</td></tr>
+            <tr><td>Laundry</td><td>Owner, Staff</td><td>Track active loads, view order details, collect Pay Later payments, and mark orders claimed</td></tr>
+            <tr><td>Inventory Management</td><td>Owner</td><td>Manage items, categories, units, conversions, stock history, low stock, menu, recipes, modifiers, and laundry services</td></tr>
+            <tr><td>Purchase Management</td><td>Owner</td><td>Record purchases, receive incoming stock, and manage suppliers</td></tr>
+            <tr><td>Finance Report</td><td>Owner</td><td>Analyze revenue, cash vs. digital collections, expenses, discounts, and export PDFs</td></tr>
+            <tr><td>User Management</td><td>Owner</td><td>Create, edit, reset passwords for, and archive Owner or Staff accounts</td></tr>
+            <tr><td>Settings</td><td>Owner, Staff</td><td>Update your profile and password; Owners also configure POS discounts, expense categories, and store settings</td></tr>
+            <tr><td>Help</td><td>Owner, Staff</td><td>This user manual (Staff see only the screens they use)</td></tr>
+        </tbody>
+    </table>
+</div>
+<p>Click the ☰ button next to the shop logo at the top-left to collapse or expand the sidebar for extra screen space. The sidebar is not shown on <strong>Point Of Sale</strong>, which has its own links at the top.</p>
+
 <h3>Logging out</h3>
-<ol><li>Tap your name and initials at the bottom of the left menu.</li><li>Tap <strong>Log Out</strong>.</li><li>In the <strong>Log out?</strong> box, tap <strong>Log Out</strong> again. Tap <strong>Cancel</strong> to stay.</li></ol>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/04-logout-confirm.webp') }}" alt="The Log out? box" loading="lazy"><figcaption>The Log out? box</figcaption></figure>
-<h3>Automatic sign-out</h3>
-<p>After 15 minutes with no taps or typing, the system signs you out. One minute before, a yellow <strong>Still there?</strong> alert counts down the seconds. Tap <strong>Stay signed in</strong> to keep working. After a sign-out, the login page says you were signed out after 15 minutes with no activity. Log in again. An order that was not yet placed is lost, so finish or place an order before stepping away.</p>
-<figure class="jlc-help-shot"><img src="{{ asset('manual/05-idle-warning.webp') }}" alt="The Still there? alert with the Stay signed in button" loading="lazy"><figcaption>The Still there? alert with the Stay signed in button</figcaption></figure>
+<ol>
+    <li>Click your name and avatar badge at the bottom of the left sidebar. On <strong>Point Of Sale</strong>, click your initials at the top-right instead.</li>
+    <li>Click <strong>Log Out</strong>.</li>
+    <li>In the <strong>Log out?</strong> confirmation dialog, click <strong>Log Out</strong> again to sign out, or <strong>Cancel</strong> to stay.</li>
+</ol>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/26-logout-confirm.png') }}" alt="Logout confirmation dialog" loading="lazy"><figcaption>Log out confirmation modal</figcaption></figure>
+
+<h3>When the screen is left unattended</h3>
+<p>After {{ config('system.idle_minutes') }} minutes with no taps, clicks or typing, the system signs you out so nobody else can use your account. One minute before, a <strong>Still there?</strong> alert counts down the seconds. Click <strong>Stay signed in</strong> to keep working. An order that was not yet placed is lost, so finish or place it before stepping away.</p>
+<figure class="jlc-help-shot"><img src="{{ asset('manual/27-idle-warning.png') }}" alt="The Still there? alert with the Stay signed in button" loading="lazy"><figcaption>The Still there? alert with the Stay signed in button</figcaption></figure>

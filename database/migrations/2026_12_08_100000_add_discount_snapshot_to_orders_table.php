@@ -19,12 +19,27 @@ return new class extends Migration
         });
 
         // Fill in the orders that already used a discount.
-        DB::table('orders')
-            ->join('discounts', 'discounts.discount_id', '=', 'orders.discount_id')
-            ->update([
-                'orders.discount_name' => DB::raw('discounts.discount_name'),
-                'orders.discount_percentage' => DB::raw('discounts.discount_percentage'),
-            ]);
+        if (DB::getDriverName() === 'sqlite') {
+            DB::table('orders')
+                ->whereNotNull('discount_id')
+                ->orderBy('order_id')
+                ->each(function ($order) {
+                    $discount = DB::table('discounts')->where('discount_id', $order->discount_id)->first();
+                    if ($discount) {
+                        DB::table('orders')->where('order_id', $order->order_id)->update([
+                            'discount_name' => $discount->discount_name,
+                            'discount_percentage' => $discount->discount_percentage,
+                        ]);
+                    }
+                });
+        } else {
+            DB::table('orders')
+                ->join('discounts', 'discounts.discount_id', '=', 'orders.discount_id')
+                ->update([
+                    'orders.discount_name' => DB::raw('discounts.discount_name'),
+                    'orders.discount_percentage' => DB::raw('discounts.discount_percentage'),
+                ]);
+        }
     }
 
     public function down(): void

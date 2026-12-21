@@ -1,4 +1,4 @@
-<x-app-layout>
+﻿<x-app-layout>
 
     <x-slot name="header">
         <h1>Create Recipe</h1>
@@ -6,34 +6,48 @@
     </x-slot>
 
     <div class="jlc-page">
-        <div class="jlc-surface jlc-surface-narrow">
-            @if ($products->isEmpty())
+        <div class="jlc-surface">
 
-            <div class="rounded-md bg-yellow-50 p-4 text-sm text-yellow-700">
+            <div class="jlc-form-shell">
+                <div class="jlc-form-topbar">
+                    <a href="{{ route('inventory.recipes.index') }}" class="jlc-back-link">
+                        <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                        Back to Recipes
+                    </a>
+                    <span class="jlc-mode-badge is-create">New Recipe</span>
+                </div>
 
-                Create a café product first.
+                @if ($products->isEmpty())
+                <div class="jlc-alert-warn">
+                    Create a café product first.
+                    <a href="{{ route('inventory.sellable-items.index') }}" class="font-semibold underline ml-1">
+                        Manage Café Products
+                    </a>
+                </div>
+                @else
+                <div class="jlc-form-card">
+                    <div class="jlc-form-card-head">
+                        <div>
+                            <h2>New Recipe</h2>
+                            <p>Select a café product and name its recipe before adding ingredients.</p>
+                        </div>
+                    </div>
 
-                <a href="{{ route('inventory.sellable-items.index') }}"
-                    class="font-semibold underline">
-                    Manage Café Products
-                </a>
+                    <form method="POST"
+                        action="{{ route('inventory.recipes.store') }}"
+                        class="jlc-form-body">
 
+                        @csrf
+
+                        @include('inventory.recipes._form', [
+                        'buttonText' => 'Create Recipe',
+                        ])
+
+                    </form>
+                </div>
+                @endif
             </div>
-
-            @else
-
-            <form method="POST"
-                action="{{ route('inventory.recipes.store') }}">
-
-                @csrf
-
-                @include('inventory.recipes._form', [
-                'buttonText' => 'Create Recipe',
-                ])
-
-            </form>
-
-            @endif
         </div>
     </div>
+
 </x-app-layout>

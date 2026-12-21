@@ -25,7 +25,18 @@ class StorePurchaseRequest extends FormRequest
                 'exclude_unless:source_type,supplier',
                 'required',
                 'integer',
-                'exists:suppliers,supplier_id',
+                Rule::exists('suppliers', 'supplier_id')->where(function ($query) {
+                    $existingSupplierId = $this->route('purchase')?->supplier_id;
+
+                    if ($existingSupplierId) {
+                        $query->where(function ($q) use ($existingSupplierId) {
+                            $q->where('is_active', true)
+                                ->orWhere('supplier_id', $existingSupplierId);
+                        });
+                    } else {
+                        $query->where('is_active', true);
+                    }
+                }),
             ],
 
             'source_name' => [

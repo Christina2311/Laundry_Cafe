@@ -1,5 +1,5 @@
 <div
-    class="space-y-6"
+    class="jlc-form-stack"
     x-data="{
         inventoryItemId: @js((string) old(
             'inventory_item_id',
@@ -24,108 +24,95 @@
         }
     }">
 
-    <div>
-        <x-input-label value="Inventory Item" />
+    <div class="jlc-form-grid">
+        <div class="jlc-field is-full">
+            <label class="jlc-field-label">
+                <span>Inventory Item @empty($consumable)<span class="is-req">*</span>@endempty</span>
+            </label>
 
-        @if(isset($consumable))
+            @if(isset($consumable))
+            <div class="jlc-readonly">
+                <span>{{ $consumable->inventoryItem->item_name }}</span>
+                <span class="jlc-lock-pill">Locked</span>
+            </div>
 
-        <div class="mt-1 rounded-md border border-gray-200 bg-gray-50 p-3 text-sm">
-            {{ $consumable->inventoryItem->item_name }}
+            <p class="jlc-field-hint">
+                The inventory item cannot be changed.
+            </p>
+            @else
+            <select
+                x-searchable
+                name="inventory_item_id"
+                x-model="inventoryItemId"
+                @change="updateUnits()"
+                class="jlc-control"
+                required>
+                <option value="">Select inventory item</option>
+
+                @foreach($inventoryItems as $item)
+                <option value="{{ $item->inventory_item_id }}">
+                    {{ $item->item_name }} ({{ $item->baseUnit->abbreviation }})
+                </option>
+                @endforeach
+            </select>
+            @endif
+
+            @error('inventory_item_id')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
         </div>
 
-        <p class="mt-2 text-xs text-gray-500">
-            The inventory item cannot be changed.
-        </p>
+        <div class="jlc-field">
+            <label for="quantity_required" class="jlc-field-label">
+                <span>Quantity Required <span class="is-req">*</span></span>
+            </label>
 
-        @else
-
-        <select
-            name="inventory_item_id"
-            x-searchable
-            x-model="inventoryItemId"
-            @change="updateUnits()"
-            class="mt-1 block w-full rounded-md border-gray-300"
-            required>
-            <option value="">
-                Select inventory item
-            </option>
-
-            @foreach($inventoryItems as $item)
-            <option value="{{ $item->inventory_item_id }}">
-                {{ $item->item_name }}
-                ({{ $item->baseUnit->abbreviation }})
-            </option>
-            @endforeach
-
-        </select>
-
-        @endif
-
-        <x-input-error
-            :messages="$errors->get('inventory_item_id')"
-            class="mt-2" />
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-        <div>
-            <x-input-label
-                for="quantity_required"
-                value="Quantity Required" />
-
-            <x-text-input
+            <input
                 id="quantity_required"
                 name="quantity_required"
                 type="number"
                 step="0.0001"
                 min="0.0001"
-                class="mt-1 block w-full"
-                :value="old(
+                class="jlc-control"
+                value="{{ old(
                     'quantity_required',
                     $consumable->quantity_required ?? ''
-                )"
-                required />
+                ) }}"
+                required>
 
-            <x-input-error
-                :messages="$errors->get('quantity_required')"
-                class="mt-2" />
+            @error('quantity_required')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
         </div>
 
-        <div>
-            <x-input-label
-                for="unit_id"
-                value="Measurement Unit" />
+        <div class="jlc-field">
+            <label for="unit_id" class="jlc-field-label">
+                <span>Measurement Unit <span class="is-req">*</span></span>
+            </label>
 
             <select
                 id="unit_id"
                 name="unit_id"
                 x-model="unitId"
-                class="mt-1 block w-full rounded-md border-gray-300"
+                class="jlc-control"
                 required>
-                <option value="">
-                    Select unit
-                </option>
+                <option value="">Select unit</option>
 
                 <template
                     x-for="unit in availableUnits"
                     :key="unit.id">
-                    <option
-                        :value="unit.id"
-                        x-text="unit.label"></option>
+                    <option :value="unit.id" x-text="unit.label"></option>
                 </template>
-
             </select>
 
-            <x-input-error
-                :messages="$errors->get('unit_id')"
-                class="mt-2" />
+            @error('unit_id')
+            <p class="jlc-field-error">{{ $message }}</p>
+            @enderror
         </div>
-
     </div>
 
-    <p class="text-sm text-gray-500">
+    <p class="jlc-field-hint">
         Enter the amount consumed per
-
         @if($service->counts_as_load)
         laundry load.
         @elseif($service->counts_as_piece)
@@ -135,23 +122,21 @@
         @endif
     </p>
 
-    <div class="flex items-center gap-4">
-
-        <x-primary-button>
-            {{ isset($consumable) ? 'Save Changes' : 'Add Consumable' }}
-        </x-primary-button>
-
+    <div class="jlc-form-actions">
         @if(isset($consumable))
         <a
             href="{{ route(
                     'inventory.laundry-services.consumables.index',
                     $service
                 ) }}"
-            class="text-sm text-gray-600 hover:underline">
+            class="jlc-btn-secondary">
             Cancel
         </a>
         @endif
 
+        <button type="submit" class="jlc-btn-primary">
+            {{ isset($consumable) ? 'Save Changes' : 'Add Consumable' }}
+        </button>
     </div>
 
 </div>
