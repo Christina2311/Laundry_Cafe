@@ -76,7 +76,7 @@
                     <div class="jlc-kpi-head">
                         <div>
                             <span class="jlc-kpi-label">To Collect</span>
-                            <p class="jlc-kpi-sub">Unpaid balance</p>
+                            <p class="jlc-kpi-sub">Unpaid Pay Later balance</p>
                         </div>
                         <span class="jlc-kpi-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M7 21V3h6a5 5 0 0 1 0 10H7M4 7h16M4 10h16" /></svg>
@@ -92,7 +92,7 @@
                     <div class="jlc-kpi-head">
                         <div>
                             <span class="jlc-kpi-label">In Progress</span>
-                            <p class="jlc-kpi-sub">Being processed</p>
+                            <p class="jlc-kpi-sub">Currently being processed</p>
                         </div>
                         <span class="jlc-kpi-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M3 6h18v14H3zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg>
@@ -108,7 +108,7 @@
                     <div class="jlc-kpi-head">
                         <div>
                             <span class="jlc-kpi-label">Ready for Pickup</span>
-                            <p class="jlc-kpi-sub">Waiting for claim</p>
+                            <p class="jlc-kpi-sub">Waiting for customer claim</p>
                         </div>
                         <span class="jlc-kpi-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
