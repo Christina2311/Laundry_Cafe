@@ -145,6 +145,7 @@
                                 value="Inventory Item" />
 
                             <select
+                                x-searchable
                                 id="inventory_item_id"
                                 name="inventory_item_id"
                                 x-model="selectedItem"

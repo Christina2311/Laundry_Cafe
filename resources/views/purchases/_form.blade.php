@@ -163,7 +163,7 @@ isset($purchase)
     @endif
 
     {{-- Purchase Information --}}
-    <div class="jlc-form-grid is-three">
+    <div class="jlc-form-grid is-four">
         <div class="jlc-field">
             <label for="source_type" class="jlc-field-label">
                 <span>Source Type <span class="is-req">*</span></span>
@@ -220,6 +220,21 @@ isset($purchase)
                 x-bind:disabled="sourceType === 'supplier'"
                 x-bind:required="sourceType !== 'supplier'"
                 placeholder="e.g. Local Supermarket"
+                class="jlc-control">
+        </div>
+
+        <div class="jlc-field">
+            <label for="receipt_number" class="jlc-field-label">
+                <span>Receipt / Invoice No. (Optional)</span>
+            </label>
+
+            <input
+                id="receipt_number"
+                name="receipt_number"
+                type="text"
+                maxlength="50"
+                value="{{ old('receipt_number', $purchase->receipt_number ?? '') }}"
+                placeholder="e.g. OR-10234"
                 class="jlc-control">
         </div>
 
@@ -281,6 +296,8 @@ isset($purchase)
                         <tr>
                             <td>
                                 <select
+                                    x-searchable
+                                    aria-label="Inventory item"
                                     :name="`items[${index}][inventory_item_id]`"
                                     x-model="row.inventory_item_id"
                                     x-on:change="selectItem(row)"
@@ -321,7 +338,7 @@ isset($purchase)
                                 <select
                                     :name="`items[${index}][purchase_unit_id]`"
                                     x-model="row.purchase_unit_id"
-                                    class="jlc-control min-w-[110px]"
+                                    class="jlc-control min-w-[130px]"
                                     required>
                                     <option value="">Select Unit</option>
 
@@ -389,9 +406,8 @@ isset($purchase)
     <div class="jlc-purchase-total-bar">
         <div>
             <span>Line Items</span>
-            <small class="text-slate-500 font-medium">
-                <span class="inline font-semibold text-slate-700" x-text="rows.length"></span> item(s) in purchase
-            </small>
+            <small class="text-slate-500 font-medium"
+                x-text="`${rows.length} item(s) in purchase`"></small>
         </div>
         <div class="text-right">
             <span>Total Purchase Amount</span>

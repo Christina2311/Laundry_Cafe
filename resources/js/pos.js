@@ -66,7 +66,7 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
 
             // Warn before leaving with an unfinished order.
             window.addEventListener('beforeunload', (event) => {
-                if (this.cart.length) {
+                if (this.cart.length && !window.jlcIdleSignOut) {
                     event.preventDefault();
                     event.returnValue = '';
                 }
@@ -98,15 +98,13 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
             return name;
         },
 
-        categoryCount(name) {
-            if (name === 'Laundry') {
-                return this.products.filter((p) => p.laundry).length;
-            }
-            if (name === 'All') {
-                return this.products.filter((p) => !p.laundry).length;
-            }
-            const target = name.toLowerCase();
-            return this.products.filter((p) => !p.laundry && String(p.category || '').trim().toLowerCase() === target).length;
+        get hasFilters() {
+            return !this.isLaundry && (this.search !== '' || this.category !== 'All');
+        },
+
+        resetFilters() {
+            this.search = '';
+            this.selectCategory('All');
         },
 
         icon(category) {
@@ -166,6 +164,7 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
 
         goTo(number) {
             this.page = Math.min(Math.max(number, 1), this.totalPages);
+            if (this.$refs.grid) this.$refs.grid.scrollTop = 0;
         },
 
         // ---------- Choice popup ----------
@@ -347,6 +346,7 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
 
             this.lastCategory = this.isLaundry ? this.lastCategory : this.category;
             this.category = 'Laundry';
+            this.$nextTick(() => { this.$refs.laundryForm.scrollTop = 0; });
         },
 
         leaveLaundry() {
@@ -700,6 +700,7 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
             this.savedLoad = null;
             this.load = blankLoad();
             this.fixPayment();
+            this.refreshLoadForm();
         },
 
         get itemCount() {
@@ -786,10 +787,27 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
             this.load = blankLoad();
             this.savedLoad = null;
             this.token = newToken();
+            this.refreshLoadForm();
+        },
+
+        /** The laundry form stays open beside the order, so a cleared load needs a new tag. */
+        refreshLoadForm() {
+            if (this.isLaundry) this.openLaundry();
         },
 
         async placeOrder() {
             if (this.saving) return;
+
+            // The laundry form and the order are on one screen, so an unfinished load is easy to miss.
+            if (this.isLaundry && this.selectedServiceCount > 0) {
+                this.notify(
+                    'warning',
+                    'Laundry load not added yet',
+                    'Add or update the laundry load first, or press Cancel, then place the order.',
+                    4000,
+                );
+                return;
+            }
 
             if (this.problem) {
                 this.notify('warning', 'Check the order', this.problem);
@@ -879,7 +897,7 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
                 return response.data.message;
             }
 
-            return 'Something went wrong while saving. Check the Daily Sales Log before trying again.';
+            return 'Something went wrong while saving. Ask the Owner to check the Sales Log in the Finance Report before trying again.';
         },
 
         // ---------- Alerts ----------

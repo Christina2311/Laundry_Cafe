@@ -41,6 +41,7 @@
             </p>
             @else
             <select
+                x-searchable
                 name="inventory_item_id"
                 x-model="inventoryItemId"
                 @change="updateUnits()"

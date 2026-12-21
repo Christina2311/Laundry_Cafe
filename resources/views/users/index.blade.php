@@ -39,7 +39,7 @@
                             </div>
                             <strong class="jlc-kpi-value">{{ $roleCounts->get($role->role_id, 0) }}</strong>
                             <span class="jlc-kpi-meta">
-                                {{ $isRoleActive ? 'Showing this position · Click to clear' : 'Click to filter by position' }}
+                                {{ $isRoleActive ? 'Click to show all' : 'Click to filter by position' }}
                             </span>
                         </article>
                     </a>

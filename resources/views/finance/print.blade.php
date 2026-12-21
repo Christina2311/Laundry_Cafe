@@ -1,5 +1,4 @@
 @php
-    use App\Services\DashboardService;
     use App\Services\FinanceService;
 
     $methods = ['cash' => 'Cash', 'gcash' => 'GCash', 'maya' => 'Maya', 'bank_transfer' => 'Bank Transfer'];
@@ -51,14 +50,82 @@
                     @php
                         $digitalSales = (float) ($summary['gcash'] ?? 0) + (float) ($summary['maya'] ?? 0) + (float) ($summary['bank_transfer'] ?? 0);
                     @endphp
-                    <div class="cards">
+                    <div class="cards is-three">
                         <div>Total Revenue <strong>{{ $money($summary['revenue']) }}</strong></div>
-                        <div>Cash Sales <strong>{{ $money($summary['cash']) }}</strong></div>
-                        <div>Digital Sales <strong>{{ $money($digitalSales) }}</strong></div>
-                        <div>Discounts Given <strong>{{ $money($summary['discounts']) }}</strong></div>
+                        <div>Total Expenses <strong>{{ $money($expenseTotal) }}</strong></div>
+                        <div>Net Cash Flow <strong>{{ $money($summary['revenue'] - $expenseTotal) }}</strong></div>
                     </div>
 
-                    <h2><span>Expenses Report</span> <span>Total: {{ $money($expenseTotal) }}</span></h2>
+                    <div class="breakdown">
+                        <div>
+                            <h2>Revenue Breakdown</h2>
+                            <table class="report">
+                                <tr><td>Café Sales</td><td class="money">{{ $money($breakdown['cafe']) }}</td></tr>
+                                <tr><td>Laundry Sales</td><td class="money">{{ $money($breakdown['laundry']) }}</td></tr>
+                                <tr><td>Less: Discounts</td><td class="money">{{ $money(-$breakdown['discounts']) }}</td></tr>
+                                <tr><td>Less: Refunds</td><td class="money">{{ $money(-$breakdown['refunds']) }}</td></tr>
+                                <tr class="total"><td>Total Revenue</td><td class="money">{{ $money($breakdown['total']) }}</td></tr>
+                            </table>
+                        </div>
+                        <div>
+                            <h2>Payments Received</h2>
+                            <table class="report">
+                                <tr><td>Cash</td><td class="money">{{ $money($summary['cash']) }}</td></tr>
+                                <tr><td>Digital</td><td class="money">{{ $money($digitalSales) }}</td></tr>
+                            </table>
+                            <p class="note">No VAT is applied. The business is not VAT-registered.</p>
+                        </div>
+                        <div>
+                            <h2>Expenses by Category</h2>
+                            <table class="report">
+                                @forelse ($expenseCategoryTotals as $row)
+                                    <tr><td>{{ $row->category }}</td><td class="money">{{ $money($row->total) }}</td></tr>
+                                @empty
+                                    <tr><td>No expenses found.</td></tr>
+                                @endforelse
+                            </table>
+                        </div>
+                    </div>
+
+                    <h2>Sales Log</h2>
+                    <table class="report sales">
+                        <colgroup>
+                            <col class="col-order">
+                            <col class="col-date">
+                            <col class="col-service">
+                            <col class="col-payment">
+                            <col class="col-discount">
+                            <col class="col-status">
+                            <col class="col-total">
+                        </colgroup>
+                        <thead>
+                            <tr><th>Order #</th><th>Date</th><th>Service</th><th>Payment</th><th>Discount</th><th>Status</th><th class="money">Total</th></tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($sales as $order)
+                                <tr>
+                                    <td>{{ str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT) }}</td>
+                                    <td>{{ ($order->payment?->payment_date ?? $order->order_datetime)->format('M j, Y') }}</td>
+                                    <td>{{ FinanceService::service($order) }}</td>
+                                    <td>{{ $order->payment ? ($methods[$order->payment->payment_method] ?? ucfirst($order->payment->payment_method)) : '—' }}</td>
+                                    <td>
+                                    @if ($order->discount_amount > 0)
+                                        {{ $order->discount_name ?? $order->discount?->discount_name ?? 'Discount' }}
+                                        <span class="nowrap">({{ $money($order->discount_amount) }})</span>
+                                    @else
+                                        &mdash;
+                                    @endif
+                                </td>
+                                    <td>{{ FinanceService::status($order) }}</td>
+                                    <td class="money">{{ $money($order->total_amount) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="7">No sales found.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+
+                    <h2><span>Expenses</span> <span>Total: {{ $money($expenseTotal) }}</span></h2>
                     <table class="report expenses">
                         <colgroup>
                             <col class="col-date">
@@ -115,48 +182,6 @@
                                 </tr>
                             @empty
                                 <tr><td colspan="6">No discounts given.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-
-                    <h2>Daily Sales Log</h2>
-                    <table class="report sales">
-                        <colgroup>
-                            <col class="col-order">
-                            <col class="col-date">
-                            <col class="col-items">
-                            <col class="col-payment">
-                            <col class="col-discount">
-                            <col class="col-status">
-                            <col class="col-total">
-                        </colgroup>
-                        <thead>
-                            <tr><th>Order #</th><th>Date</th><th>Items</th><th>Payment</th><th>Discount</th><th>Status</th><th class="money">Total</th></tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($sales as $order)
-                                <tr>
-                                    <td>{{ str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT) }}</td>
-                                    <td>{{ ($order->payment?->payment_date ?? $order->order_datetime)->format('M j, Y') }}</td>
-                                    <td>
-                                        {{ $order->orderDetails
-                                            ->map(fn ($detail) => DashboardService::quantity($detail->quantity) . '× ' . ($detail->sellableItem?->item_name ?? 'Item'))
-                                            ->implode(', ') }}
-                                    </td>
-                                    <td>{{ $order->payment ? ($methods[$order->payment->payment_method] ?? ucfirst($order->payment->payment_method)) : '—' }}</td>
-                                    <td>
-                                    @if ($order->discount_amount > 0)
-                                        {{ $order->discount_name ?? $order->discount?->discount_name ?? 'Discount' }}
-                                        <span class="nowrap">({{ $money($order->discount_amount) }})</span>
-                                    @else
-                                        &mdash;
-                                    @endif
-                                </td>
-                                    <td>{{ FinanceService::status($order) }}</td>
-                                    <td class="money">{{ $money($order->total_amount) }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="7">No sales found.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

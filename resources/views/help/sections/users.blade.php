@@ -8,7 +8,7 @@
 <ol>
     <li>Click <strong>+ Add New User</strong> (or the pencil <strong>Edit</strong> button on a user row).</li>
     <li>Enter <strong>Full Name</strong>, <strong>Email Address</strong>, and choose the <strong>Position / Role</strong> (Owner or Staff).</li>
-    <li>Enter a password (at least 10 characters with uppercase, lowercase letters, and numbers). When editing, leave the password blank to keep the existing password; entering a new password or changing a role signs the user out of other active sessions.</li>
+    <li>Enter a password (at least 10 characters with uppercase, lowercase letters, and numbers). When editing, leave the password blank to keep the existing password; entering a new password or changing a role signs the user out of other active sessions. This is also how a forgotten password is fixed.</li>
 </ol>
 <figure class="jlc-help-shot"><img src="{{ asset('manual/23-user-create.png') }}" alt="Create User form" loading="lazy"><figcaption>Create User form with password visibility toggle</figcaption></figure>
 

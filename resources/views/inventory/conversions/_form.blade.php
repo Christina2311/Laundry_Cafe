@@ -71,6 +71,7 @@ $unit->unit_id => $unit->abbreviation,
             </div>
             @else
             <select
+                x-searchable
                 id="inventory_item_id"
                 name="inventory_item_id"
                 x-model="itemId"

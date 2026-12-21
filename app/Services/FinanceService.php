@@ -9,6 +9,7 @@ use App\Models\Refund;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -78,6 +79,76 @@ class FinanceService
             'refunds_total' => $refundsTotal,
             'discounts' => (float) $row->discounts,
         ];
+    }
+
+    /**
+     * How Total Revenue is made up: café and laundry sales, less discounts and
+     * refunds. The total always equals the "revenue" figure of summary().
+     *
+     * @return array{cafe: float, laundry: float, discounts: float, refunds: float, total: float}
+     */
+    public function revenueBreakdown(array $filters, array $summary): array
+    {
+        $lines = Order::query()
+            ->join('payments', 'payments.order_id', '=', 'orders.order_id')
+            ->join('order_details', 'order_details.order_id', '=', 'orders.order_id')
+            ->join('sellable_items', 'sellable_items.item_id', '=', 'order_details.item_id')
+            ->where('orders.order_status', '!=', 'cancelled')
+            ->where('payments.payment_status', 'verified');
+
+        $sales = $this->period($lines, 'payments.payment_date', $filters)
+            ->groupBy('sellable_items.item_type')
+            ->selectRaw('sellable_items.item_type, COALESCE(SUM(order_details.line_total), 0) AS total')
+            ->pluck('total', 'item_type');
+
+        return [
+            'cafe' => (float) $sales->get('cafe', 0),
+            'laundry' => (float) $sales->get('laundry', 0),
+            'discounts' => $summary['discounts'],
+            'refunds' => $summary['refunds_total'],
+            'total' => $summary['revenue'],
+        ];
+    }
+
+    /** Expense totals per category, biggest first. */
+    public function expensesByCategory(array $filters): Collection
+    {
+        return $this->expenses($filters)
+            ->reorder()
+            ->groupBy('category')
+            ->selectRaw('category, SUM(amount) AS total, COUNT(*) AS entries')
+            ->orderByDesc('total')
+            ->orderBy('category')
+            ->get();
+    }
+
+    /**
+     * Revenue, expenses and net cash flow only. The dashboard uses this, so
+     * its figures always match the Finance Report.
+     *
+     * @return array{revenue: float, expenses: float, net: float, order_count: int}
+     */
+    public function snapshot(array $filters): array
+    {
+        $summary = $this->summary($filters);
+        $expenses = (float) $this->expenses($filters)->reorder()->sum('amount');
+
+        return [
+            'revenue' => $summary['revenue'],
+            'expenses' => $expenses,
+            'net' => $summary['revenue'] - $expenses,
+            'order_count' => $summary['order_count'],
+        ];
+    }
+
+    /** "Café", "Laundry" or "Café + Laundry". The logs show this, not the item names. */
+    public static function service(Order $order): string
+    {
+        return $order->orderDetails
+            ->map(fn ($detail) => $detail->sellableItem?->item_type === 'laundry' ? 'Laundry' : 'Café')
+            ->unique()
+            ->sort()
+            ->implode(' + ') ?: '—';
     }
 
     /** Recorded expenses and received purchases as one list. */

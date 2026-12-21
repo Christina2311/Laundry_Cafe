@@ -42,6 +42,14 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
+        // Signed out by the idle timer on a shared tablet or laptop.
+        if ($request->input('reason') === 'idle') {
+            return redirect()->route('login')->with(
+                'status',
+                'You were signed out after ' . config('system.idle_minutes') . ' minutes with no activity. Log in again to continue.'
+            );
+        }
+
         return redirect('/');
     }
 }

@@ -42,7 +42,7 @@
                         </span>
                     </div>
                     <strong class="jlc-kpi-value">₱{{ number_format($filteredSummary['received_total'], 2) }}</strong>
-                    <span class="jlc-kpi-meta">Excludes pending &amp; cancelled</span>
+                    <span class="jlc-kpi-meta">Received orders only</span>
                 </div>
 
                 <a href="{{ route('purchases.index') }}"
@@ -58,7 +58,7 @@
                             </span>
                         </div>
                         <strong class="jlc-kpi-value">{{ number_format($filteredSummary['count']) }}</strong>
-                        <span class="jlc-kpi-meta">Click to clear status filter</span>
+                        <span class="jlc-kpi-meta">Show all purchases</span>
                     </div>
                 </a>
 
@@ -75,7 +75,7 @@
                             </span>
                         </div>
                         <strong class="jlc-kpi-value">{{ number_format($summary['pending'] ?? 0) }}</strong>
-                        <span class="jlc-kpi-meta">Filter pending orders</span>
+                        <span class="jlc-kpi-meta">Show pending only</span>
                     </div>
                 </a>
 
@@ -92,7 +92,7 @@
                             </span>
                         </div>
                         <strong class="jlc-kpi-value">{{ number_format($summary['received'] ?? 0) }}</strong>
-                        <span class="jlc-kpi-meta">Filter received orders</span>
+                        <span class="jlc-kpi-meta">Show received only</span>
                     </div>
                 </a>
 
@@ -109,7 +109,7 @@
                             </span>
                         </div>
                         <strong class="jlc-kpi-value">{{ number_format($summary['cancelled'] ?? 0) }}</strong>
-                        <span class="jlc-kpi-meta">Filter cancelled orders</span>
+                        <span class="jlc-kpi-meta">Show cancelled only</span>
                     </div>
                 </a>
             </div>
@@ -126,7 +126,7 @@
                         name="search"
                         type="text"
                         class="jlc-control"
-                        placeholder="Search ID or source..."
+                        placeholder="ID, receipt or source"
                         value="{{ $filters['search'] ?? '' }}">
                 </div>
 
@@ -188,6 +188,7 @@
                     <thead>
                         <tr>
                             <th>Purchase ID</th>
+                            <th>Receipt No.</th>
                             <th>Date</th>
                             <th>Source</th>
                             <th>Items</th>
@@ -202,6 +203,10 @@
                         <tr>
                             <td class="font-semibold font-mono">
                                 #{{ $purchase->purchase_id }}
+                            </td>
+
+                            <td>
+                                {{ $purchase->receipt_number ?? '—' }}
                             </td>
 
                             <td class="whitespace-nowrap">
@@ -255,7 +260,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="7" class="p-8 text-center text-slate-500">
+                            <td colspan="8" class="p-8 text-center text-slate-500">
                                 No purchase records found.
                             </td>
                         </tr>

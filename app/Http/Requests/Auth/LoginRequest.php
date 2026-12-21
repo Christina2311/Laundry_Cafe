@@ -46,7 +46,7 @@ class LoginRequest extends FormRequest
             $this->only('email', 'password') + ['is_active' => true],
             $this->boolean('remember')
         )) {
-            RateLimiter::hit($this->throttleKey());
+            $this->recordFailure();
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
@@ -62,7 +62,7 @@ class LoginRequest extends FormRequest
         )) {
             Auth::logout();
 
-            RateLimiter::hit($this->throttleKey());
+            $this->recordFailure();
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
@@ -70,6 +70,7 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+        RateLimiter::clear($this->accountThrottleKey());
     }
 
     /**
@@ -79,13 +80,27 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        // The system is online, so three limits apply:
+        // - 5 wrong tries for one email from one device (the usual case),
+        // - 20 wrong tries for one email from anywhere (many devices guessing one account),
+        // - 30 wrong tries from one device across all emails (guessing many accounts).
+        $limits = [
+            $this->throttleKey() => 5,
+            $this->accountThrottleKey() => 20,
+            $this->deviceThrottleKey() => 30,
+        ];
+
+        $blocked = collect($limits)
+            ->filter(fn (int $max, string $key) => RateLimiter::tooManyAttempts($key, $max))
+            ->keys();
+
+        if ($blocked->isEmpty()) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = $blocked->map(fn (string $key) => RateLimiter::availableIn($key))->max();
 
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [
@@ -93,6 +108,27 @@ class LoginRequest extends FormRequest
                 'minutes' => ceil($seconds / 60),
             ]),
         ]);
+    }
+
+    /**
+     * Counts a wrong try against all three limits. The wider limits lock
+     * for 15 minutes; the usual one for 1 minute.
+     */
+    private function recordFailure(): void
+    {
+        RateLimiter::hit($this->throttleKey());
+        RateLimiter::hit($this->accountThrottleKey(), 900);
+        RateLimiter::hit($this->deviceThrottleKey(), 900);
+    }
+
+    private function accountThrottleKey(): string
+    {
+        return 'login-account|' . Str::transliterate(Str::lower($this->string('email')));
+    }
+
+    private function deviceThrottleKey(): string
+    {
+        return 'login-device|' . $this->ip();
     }
 
     /**

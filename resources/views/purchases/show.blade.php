@@ -88,17 +88,17 @@
                         {{-- Purchase Information --}}
                         <div class="jlc-detail-grid-4">
                             <div class="jlc-detail-card">
-                                <span>Source Type</span>
-                                <strong>{{ ucfirst($purchase->source_type) }}</strong>
-                            </div>
-
-                            <div class="jlc-detail-card">
-                                <span>Source</span>
+                                <span>Source ({{ ucfirst($purchase->source_type) }})</span>
                                 <strong>
                                     {{ $purchase->supplier?->supplier_name
                                         ?? $purchase->source_name
                                         ?? '—' }}
                                 </strong>
+                            </div>
+
+                            <div class="jlc-detail-card">
+                                <span>Receipt / Invoice No.</span>
+                                <strong>{{ $purchase->receipt_number ?? '—' }}</strong>
                             </div>
 
                             <div class="jlc-detail-card">
@@ -188,6 +188,58 @@
                         @elseif ($purchase->purchase_status === 'cancelled')
                         <div class="jlc-alert-danger">
                             This purchase has been cancelled and can no longer be modified or received.
+                        </div>
+                        @endif
+
+                        {{-- Stock changes made by this purchase --}}
+                        @if ($stockMovements->isNotEmpty())
+                        <div>
+                            <div class="jlc-purchase-items-head">
+                                <div>
+                                    <h3>Stock Movements</h3>
+                                    <p>Stock added or removed by this purchase.</p>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Inventory Item</th>
+                                            <th>Type</th>
+                                            <th>Quantity</th>
+                                            <th>Recorded By</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        @foreach ($stockMovements as $movement)
+                                        @php $isStockIn = $movement->movement_type === 'in'; @endphp
+                                        <tr>
+                                            <td class="whitespace-nowrap">
+                                                {{ $movement->movement_date->format('M d, Y h:i A') }}
+                                            </td>
+
+                                            <td>{{ $movement->inventoryItem?->item_name ?? 'Unknown Item' }}</td>
+
+                                            <td>
+                                                <span @class(['jlc-status', 'is-active' => $isStockIn])>
+                                                    {{ $isStockIn ? 'Stock In' : 'Stock Out' }}
+                                                </span>
+                                            </td>
+
+                                            <td class="whitespace-nowrap font-semibold">
+                                                {{ $isStockIn ? '+' : '-' }}{{ rtrim(rtrim(ltrim($movement->quantity_change, '-'), '0'), '.') }}
+                                                {{ $movement->inventoryItem?->baseUnit?->abbreviation }}
+                                            </td>
+
+                                            <td>{{ $movement->recordedBy?->name ?? 'Unknown User' }}</td>
+                                        </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                         @endif
 

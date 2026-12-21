@@ -60,7 +60,7 @@
                     <div class="jlc-kpi-head">
                         <div>
                             <span class="jlc-kpi-label">Unpaid Orders</span>
-                            <p class="jlc-kpi-sub">Pay Later orders waiting for payment</p>
+                            <p class="jlc-kpi-sub">Pay Later, not yet paid</p>
                         </div>
                         <span class="jlc-kpi-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M12 8v4l3 3M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z" /></svg>
@@ -139,7 +139,7 @@
                     <label class="jlc-pos-search-wrap">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
                         <input type="search" name="search" value="{{ $filters['search'] }}"
-                            placeholder="Search customer, #tag, or order #..." aria-label="Search laundry orders">
+                            placeholder="Name, tag or order" aria-label="Search laundry orders">
                     </label>
                     <button type="submit" class="jlc-btn-primary">Search</button>
                     @if ($filters['search'] !== '')
@@ -157,12 +157,12 @@
                         <h2>{{ $views[$filters['view']] ?? 'Active' }} Laundry Orders</h2>
                         <span class="jlc-pill is-neutral">{{ $orders->total() }} {{ Str::plural('order', $orders->total()) }}</span>
                     </div>
-                    <p>Pay Later orders can be settled here. Drop-off orders can only be claimed after payment is collected.</p>
+                    <p>Click an order number to see its details or cancel it. Drop-off orders can only be claimed after payment is collected.</p>
                 </div>
             </header>
 
             <div class="jlc-table-scroll">
-                <table class="jlc-modern-table">
+                <table class="jlc-modern-table jlc-laundry-list">
                     <thead>
                         <tr>
                             <th>Order</th>
@@ -185,6 +185,7 @@
                                 $unpaid = LaundryOrderService::isUnpaid($order);
                                 $next = $cancelled ? null : LaundryOrderService::next($laundry);
                                 $status = $laundry->laundry_status;
+                                $canCancel = ! $cancelled && $status !== 'claimed' && ($unpaid || auth()->user()->isOwner());
 
                                 $statusClass = match ($status) {
                                     'claimed' => 'is-success',
@@ -209,6 +210,7 @@
                                     'loads' => $laundry->total_loads,
                                     'pieces' => $laundry->total_pieces,
                                     'status' => LaundryOrderService::label($status),
+                                    'status_class' => $statusClass,
                                     'notes' => $laundry->special_instructions,
                                     'created_at' => $order->order_datetime?->format('M j, Y g:i A'),
                                     'created_by' => $order->processedBy?->name ?? 'System',
@@ -225,6 +227,7 @@
                                                 . ($order->payment?->reference_number ? ' (Ref: ' . $order->payment->reference_number . ')' : ''))),
                                     'payment_date' => $order->payment?->payment_date?->format('M j, Y g:i A'),
                                     'verified_by' => $order->payment?->verifiedBy?->name,
+                                    'cancel_modal' => $canCancel ? 'cancel-' . $laundry->laundry_order_id : null,
                                     'lines' => $order->orderDetails->map(fn ($d) => [
                                         'name' => LaundryOrderService::shortServiceName($d->sellableItem?->item_name ?? 'Service'),
                                         'qty' => DashboardService::quantity($d->quantity),
@@ -244,10 +247,13 @@
 
                             <tr>
                                 <td class="whitespace-nowrap">
-                                    <button type="button" class="jlc-order-id-btn" x-on:click="openDetails(@js($detailPayload))">
+                                    <button type="button" class="jlc-order-id-btn" title="View order details"
+                                        aria-label="View details of order #{{ $number }}"
+                                        x-on:click="openDetails(@js($detailPayload))">
                                         #{{ $number }}
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
                                     </button>
-                                    <small class="jlc-sub-meta">{{ $order->order_datetime?->format('M j, g:i A') }}</small>
+                                    <small class="jlc-sub-meta"><span>{{ $order->order_datetime?->format('M j,') }}</span> <span>{{ $order->order_datetime?->format('g:i A') }}</span></small>
                                 </td>
 
                                 <td>
@@ -300,12 +306,8 @@
 
                                 <td class="is-right whitespace-nowrap">
                                     <div class="jlc-row-btn-group">
-                                        <button type="button" class="jlc-row-action is-ghost"
-                                            x-on:click="openDetails(@js($detailPayload))">
-                                            Details
-                                        </button>
                                         @if (! $unpaid && ! $next)
-                                            <span class="jlc-muted-dash">{{ $cancelled ? 'Cancelled' : 'Done' }}</span>
+                                            <span class="jlc-muted-dash">{!! $cancelled ? '&mdash;' : 'Done' !!}</span>
                                         @else
                                             @if ($unpaid)
                                                 <button type="button" class="jlc-row-action is-primary"
@@ -373,12 +375,8 @@
                                                 </form>
                                             @endif
 
-                                            @if (! $cancelled && $status !== 'claimed' && ($unpaid || auth()->user()->isOwner()))
-                                                <button type="button" class="jlc-row-action is-ghost text-red-600"
-                                                    x-on:click="$dispatch('open-modal', 'cancel-{{ $laundry->laundry_order_id }}')">
-                                                    Cancel
-                                                </button>
-
+                                            @if ($canCancel)
+                                                {{-- Opened by Cancel Order in the details window --}}
                                                 <x-modal :name="'cancel-' . $laundry->laundry_order_id" maxWidth="sm">
                                                     <form method="POST" action="{{ route('laundry.cancel', $laundry) }}"
                                                         class="whitespace-normal p-6 text-left"
@@ -535,7 +533,7 @@
                             <div>
                                 <div class="jlc-head-title-row">
                                     <h2 x-text="'Order #' + detailOrder.number"></h2>
-                                    <span class="jlc-pill is-sky" x-text="detailOrder.status"></span>
+                                    <span class="jlc-pill" :class="detailOrder.status_class" x-text="detailOrder.status"></span>
                                 </div>
                                 <p x-text="detailOrder.customer + ' · ' + detailOrder.mode + (detailOrder.tag ? ' · ' + detailOrder.tag : '')"></p>
                             </div>
@@ -628,6 +626,8 @@
                         </div>
 
                         <footer class="jlc-modal-foot">
+                            <button type="button" class="jlc-btn-danger jlc-foot-start" x-show="detailOrder.cancel_modal"
+                                x-on:click="const target = detailOrder.cancel_modal; $dispatch('close'); $nextTick(() => $dispatch('open-modal', target))">Cancel Order</button>
                             <button type="button" class="jlc-btn-secondary" x-on:click="$dispatch('close')">Close</button>
                         </footer>
                     </div>

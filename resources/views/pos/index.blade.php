@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-app-layout :sidebar="false">
     @php
         $config = [
             'products' => $products,
@@ -13,41 +13,25 @@
     <div class="jlc-pos-workspace" x-data="posPage(@js($config))"
         x-on:keydown.escape.window="picking ? picking = null : cartOpen = false">
 
+        @include('pos._topbar')
+
         {{-- Split-Screen POS (Menu + Live Order Summary) --}}
-        <div class="jlc-pos-split" x-show="!isLaundry">
+        <div class="jlc-pos-split">
 
             {{-- Left: Catalog Pane --}}
             <div class="jlc-pos-main">
-                <header class="jlc-pos-top">
-                    <div>
-                        <h1>Point of Sale</h1>
-                    </div>
-
-                    <div class="jlc-pos-top-actions">
-                        <a href="{{ route('laundry.index') }}" class="jlc-btn-secondary">Laundry Queue</a>
-                        <button type="button" class="jlc-btn-primary jlc-pos-mobile-cart-btn" x-on:click="cartOpen = true">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" /></svg>
-                            <span>Order</span>
-                            <span class="jlc-pos-count-badge" x-show="itemCount" x-text="itemCount" x-cloak></span>
-                        </button>
-                    </div>
-                </header>
-
                 <section class="jlc-modern-card jlc-pos-catalog">
-                    {{-- Search Bar & Quick Laundry Button --}}
+                    {{-- Search Bar --}}
                     <div class="jlc-pos-toolbar-modern">
                         <label class="jlc-pos-search-wrap">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
                             <input type="search" placeholder="Search café items, flavors, or sizes..." aria-label="Search products"
-                                x-model="search" x-on:input="page = 1">
+                                x-model="search" x-on:input="page = 1; if (isLaundry) category = 'All'">
                             <button type="button" class="jlc-search-clear" aria-label="Clear search"
                                 x-show="search" x-cloak x-on:click="search = ''; page = 1">&times;</button>
                         </label>
-
-                        <button type="button" class="jlc-btn-laundry" x-on:click="openLaundry()">
-                            <img src="{{ asset('icons/icons_laundry.png') }}" alt="">
-                            <span x-text="savedLoad ? 'Edit Laundry' : 'Laundry'">Laundry</span>
-                        </button>
+                        <button type="button" class="jlc-btn-secondary jlc-reset-filters"
+                            :disabled="!hasFilters" x-on:click="resetFilters()">Reset filters</button>
                     </div>
 
                     {{-- Category Chips --}}
@@ -60,48 +44,48 @@
                                 x-on:click="selectCategory(name)">
                                 <img :src="icon(name)" alt="">
                                 <span x-text="categoryLabel(name)"></span>
-                                <small class="jlc-chip-count" x-text="categoryCount(name)"></small>
                             </button>
                         </template>
                     </div>
 
-                    {{-- Product Grid --}}
-                    <div class="jlc-pos-grid" x-show="visible.length">
-                        <template x-for="product in visible" :key="product.key">
-                            <button type="button" class="jlc-pos-item" x-on:click="select(product)">
-                                <div class="jlc-pos-item-top">
-                                    <span class="jlc-pos-item-icon">
-                                        <img :src="icon(product.category)" alt="">
-                                    </span>
-                                    <span class="jlc-pill is-neutral" x-text="product.category"></span>
-                                </div>
-
-                                <div class="jlc-pos-item-body">
-                                    <strong x-text="product.name"></strong>
-                                    <small x-text="product.description || 'Tap to add to order'"></small>
-                                </div>
-
-                                <div class="jlc-pos-item-prices">
-                                    <template x-for="variant in product.variants" :key="variant.id">
-                                        <span class="jlc-price-tag">
-                                            <em x-show="product.variants.length > 1" x-text="variant.label"></em>
-                                            <b x-text="peso(Math.round(variant.price * 100))"></b>
+                    {{-- Café products --}}
+                    <div class="jlc-pos-scroll" x-show="!isLaundry" x-ref="grid">
+                        {{-- Product Grid --}}
+                        <div class="jlc-pos-grid" x-show="visible.length">
+                            <template x-for="product in visible" :key="product.key">
+                                <button type="button" class="jlc-pos-item" x-on:click="select(product)">
+                                    <div class="jlc-pos-item-top">
+                                        <span class="jlc-pos-item-icon">
+                                            <img :src="icon(product.category)" alt="">
                                         </span>
-                                    </template>
-                                </div>
-                            </button>
-                        </template>
-                    </div>
+                                        <span class="jlc-pill is-neutral" x-text="product.category"></span>
+                                    </div>
 
-                    <div class="jlc-empty-state" x-show="!filtered.length" x-cloak>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
-                        <p x-text="products.length ? 'No products match your search or category.' : 'No active products yet. Add café products under Inventory Management.'"></p>
-                        <button type="button" class="jlc-text-link" x-show="search || category !== 'All'"
-                            x-on:click="search = ''; category = 'All'; page = 1">Reset filters &rarr;</button>
+                                    <div class="jlc-pos-item-body">
+                                        <strong x-text="product.name"></strong>
+                                        <small x-text="product.description || 'Tap to add to order'"></small>
+                                    </div>
+
+                                    <div class="jlc-pos-item-prices">
+                                        <template x-for="variant in product.variants" :key="variant.id">
+                                            <span class="jlc-price-tag">
+                                                <em x-show="product.variants.length > 1" x-text="variant.label"></em>
+                                                <b x-text="peso(Math.round(variant.price * 100))"></b>
+                                            </span>
+                                        </template>
+                                    </div>
+                                </button>
+                            </template>
+                        </div>
+
+                        <div class="jlc-empty-state" x-show="!filtered.length" x-cloak>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
+                            <p x-text="products.length ? 'No products match your search or category.' : 'No active products yet. Add café products under Inventory Management.'"></p>
+                        </div>
                     </div>
 
                     {{-- Pagination --}}
-                    <div class="jlc-card-foot" x-show="totalPages > 1" x-cloak>
+                    <div class="jlc-card-foot" x-show="!isLaundry && totalPages > 1" x-cloak>
                         <nav class="jlc-pager" aria-label="Menu pagination">
                             <span class="jlc-pager-info" x-text="'Page ' + page + ' of ' + totalPages + ' (' + filtered.length + ' items)'"></span>
                             <div class="jlc-pager-controls">
@@ -128,6 +112,9 @@
                             </div>
                         </nav>
                     </div>
+
+                    {{-- Laundry load form, in the same screen beside the current order --}}
+                    @include('pos._laundry')
                 </section>
             </div>
 
@@ -135,19 +122,8 @@
             <div class="jlc-pos-cart-backdrop" :class="{ 'is-open': cartOpen }" x-on:click.self="cartOpen = false">
                 <aside class="jlc-pos-cart-pane" aria-label="Order summary">
                     <div class="jlc-cart-head">
-                        <div>
-                            <div class="jlc-head-title-row">
-                                <h2>Current Order</h2>
-                                <span class="jlc-pill is-sky" x-show="itemCount" x-text="itemCount + (itemCount === 1 ? ' item' : ' items')" x-cloak></span>
-                            </div>
-                            <p x-text="cart.length ? 'Review items and process payment' : 'Select products to start an order'"></p>
-                        </div>
-
-                        <div class="jlc-cart-head-actions">
-                            <button type="button" class="jlc-cart-clear-btn" x-show="cart.length" x-cloak
-                                :disabled="saving" x-on:click="resetCart()">Clear</button>
-                            <button type="button" class="jlc-cart-close-btn" aria-label="Close cart" x-on:click="cartOpen = false">&times;</button>
-                        </div>
+                        <h2>Current Order</h2>
+                        <button type="button" class="jlc-cart-close-btn" aria-label="Close cart" x-on:click="cartOpen = false">&times;</button>
                     </div>
 
                     <div class="jlc-cart-body">
@@ -171,7 +147,7 @@
                         {{-- Empty Cart State --}}
                         <div class="jlc-empty-state is-compact" x-show="!cart.length">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" /></svg>
-                            <p>Cart is empty. Tap any product or add a laundry load.</p>
+                            <p>Cart is empty. Tap a product to start.</p>
                         </div>
 
                         {{-- Cart Lines --}}
@@ -196,6 +172,9 @@
                                     <b class="jlc-cart-line-total" x-text="peso(line.unitCents * line.quantity)"></b>
                                 </div>
                             </template>
+
+                            <button type="button" class="jlc-cart-clear-btn"
+                                :disabled="saving" x-on:click="resetCart()">Clear</button>
                         </div>
                     </div>
 
@@ -252,7 +231,7 @@
 
                         {{-- Cash Fields --}}
                         <div class="jlc-pay-box" x-show="paymentMethod === 'cash'">
-                            <label class="jlc-field">
+                            <label class="jlc-field is-inline">
                                 <span>Amount Received</span>
                                 <input type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"
                                     x-model="amountReceived" x-on:keydown.enter="placeOrder()">
@@ -274,8 +253,8 @@
 
                         {{-- GCash Fields --}}
                         <div class="jlc-pay-box" x-show="paymentMethod === 'gcash'" x-cloak>
-                            <label class="jlc-field">
-                                <span>GCash Reference (last 4 digits)</span>
+                            <label class="jlc-field is-inline">
+                                <span>GCash Ref. (last 4 digits)</span>
                                 <input type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"
                                     x-model="gcashReference"
                                     x-on:input="gcashReference = $event.target.value.replace(/\D/g, '').slice(0, 4)"
@@ -296,9 +275,6 @@
                 </aside>
             </div>
         </div>
-
-        {{-- New Laundry View --}}
-        @include('pos._laundry')
 
         {{-- Product Customization Modal --}}
         <div class="jlc-overlay jlc-overlay-center" x-show="picking" x-cloak x-on:click.self="picking = null">

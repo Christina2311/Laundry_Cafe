@@ -6,261 +6,183 @@ use App\Models\InventoryItem;
 use App\Models\Order;
 use App\Models\OrderDetail;
 use App\Models\Refund;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 /**
- * Today's figures for the dashboard.
+ * Figures for the dashboard, for the date range picked at the top of the page.
  *
  * A "sale" is an order that is not cancelled and has a verified payment
- * dated today.
+ * dated within the range.
  */
 class DashboardService
 {
     public const LIST_ROWS = 4;
-    public const LOG_ROWS = 5;
-
-    public function summary(): array
-    {
-        $sales = Order::query()
-            ->join('payments', 'payments.order_id', '=', 'orders.order_id');
-
-        $row = $this->onlyTodaysSales($sales)
-            ->selectRaw("
-                COUNT(*) AS order_count,
-                COALESCE(SUM(orders.total_amount), 0) AS revenue,
-                COALESCE(SUM(CASE WHEN payments.payment_method = 'cash' THEN orders.total_amount ELSE 0 END), 0) AS cash,
-                COALESCE(SUM(CASE WHEN payments.payment_method = 'gcash' THEN orders.total_amount ELSE 0 END), 0) AS gcash,
-                COALESCE(SUM(CASE WHEN payments.payment_method = 'maya' THEN orders.total_amount ELSE 0 END), 0) AS maya,
-                COALESCE(SUM(CASE WHEN payments.payment_method = 'bank_transfer' THEN orders.total_amount ELSE 0 END), 0) AS bank_transfer,
-                COALESCE(SUM(orders.discount_amount), 0) AS discounts
-            ")
-            ->first();
-
-        // Refunds given today are deducted from the method originally used.
-        $refunds = Refund::query()
-            ->join('payments', 'payments.payment_id', '=', 'refunds.payment_id')
-            ->join('orders', 'orders.order_id', '=', 'payments.order_id')
-            ->where('orders.order_status', '!=', 'cancelled')
-            ->where('payments.payment_status', 'verified')
-            ->whereBetween('refunds.refund_date', $this->today())
-            ->groupBy('payments.payment_method')
-            ->selectRaw('payments.payment_method, SUM(refunds.refund_amount) AS refunded')
-            ->pluck('refunded', 'payment_method');
-
-        $count = (int) $row->order_count;
-        $refundsTotal = (float) $refunds->sum();
-
-        return [
-            'order_count' => $count,
-            'revenue' => max(0.0, (float) $row->revenue - $refundsTotal),
-            'cash' => max(0.0, (float) $row->cash - (float) $refunds->get('cash', 0)),
-            'gcash' => max(0.0, (float) $row->gcash - (float) $refunds->get('gcash', 0)),
-            'maya' => max(0.0, (float) $row->maya - (float) $refunds->get('maya', 0)),
-            'bank_transfer' => max(0.0, (float) $row->bank_transfer - (float) $refunds->get('bank_transfer', 0)),
-            'refunds_total' => $refundsTotal,
-            'discounts' => (float) $row->discounts,
-            // Average order size, before refunds.
-            'average' => $count > 0 ? (float) $row->revenue / $count : 0.0,
-        ];
-    }
-
-    public function bestSellers(): Collection
-    {
-        $query = OrderDetail::query()
-            ->join('orders', 'orders.order_id', '=', 'order_details.order_id')
-            ->join('payments', 'payments.order_id', '=', 'orders.order_id')
-            ->join('sellable_items', 'sellable_items.item_id', '=', 'order_details.item_id');
-
-        return $this->excludeFullyRefunded($this->onlyTodaysSales($query))
-            ->groupBy('sellable_items.item_id', 'sellable_items.item_name')
-            ->selectRaw('sellable_items.item_name, SUM(order_details.quantity) AS sold')
-            ->orderByDesc('sold')
-            ->orderBy('sellable_items.item_name')
-            ->limit(self::LIST_ROWS)
-            ->get();
-    }
 
     /**
-     * Daily net revenue and order counts for the past N days (including today).
+     * Net revenue and paid orders for the bar chart. The bars are hours for
+     * Today, days for 7 Days and This Month, and months for This Year. All Time
+     * uses months, or years once there is more than a year of sales.
      *
-     * @return array{days: array<int, array<string, mixed>>, total: float, average: float, max: float}
+     * @return array{bars: array<int, array<string, mixed>>, unit: string, average: float, max: float, best: ?array<string, mixed>}
      */
-    public function revenueTrend(int $days = 7): array
+    public function revenueTrend(DashboardRange $range): array
     {
-        $start = now()->subDays($days - 1)->startOfDay();
-        $end = now()->endOfDay();
+        [$unit, $start, $end] = $this->chartScale($range);
 
-        $salesByDay = Order::query()
-            ->join('payments', 'payments.order_id', '=', 'orders.order_id')
-            ->where('orders.order_status', '!=', 'cancelled')
-            ->where('payments.payment_status', 'verified')
-            ->whereBetween('payments.payment_date', [$start, $end])
-            ->selectRaw('DATE(payments.payment_date) AS day, COUNT(*) AS order_count, COALESCE(SUM(orders.total_amount), 0) AS revenue')
-            ->groupByRaw('DATE(payments.payment_date)')
-            ->get()
-            ->keyBy('day');
+        // Dates are grouped here, not in SQL, so MySQL and SQLite act the same.
+        [$keyFormat, $step] = match ($unit) {
+            'hour' => ['Y-m-d H', 'addHour'],
+            'day' => ['Y-m-d', 'addDay'],
+            'month' => ['Y-m', 'addMonth'],
+            'year' => ['Y', 'addYear'],
+        };
 
-        $refundsByDay = Refund::query()
-            ->join('payments', 'payments.payment_id', '=', 'refunds.payment_id')
-            ->join('orders', 'orders.order_id', '=', 'payments.order_id')
-            ->where('orders.order_status', '!=', 'cancelled')
-            ->where('payments.payment_status', 'verified')
-            ->whereBetween('refunds.refund_date', [$start, $end])
-            ->selectRaw('DATE(refunds.refund_date) AS day, COALESCE(SUM(refunds.refund_amount), 0) AS refunded')
-            ->groupByRaw('DATE(refunds.refund_date)')
-            ->pluck('refunded', 'day');
+        $revenue = [];
+        $orders = [];
 
-        $series = [];
+        $this->salesPoints($start, $end, $unit === 'hour')->each(function ($row) use (&$revenue, &$orders, $keyFormat) {
+            $key = Carbon::parse($row->at)->format($keyFormat);
+            $revenue[$key] = ($revenue[$key] ?? 0.0) + (float) $row->revenue;
+            $orders[$key] = ($orders[$key] ?? 0) + (int) $row->order_count;
+        });
+
+        $this->refundPoints($start, $end, $unit === 'hour')->each(function ($row) use (&$revenue, $keyFormat) {
+            $key = Carbon::parse($row->at)->format($keyFormat);
+            $revenue[$key] = ($revenue[$key] ?? 0.0) - (float) $row->refunded;
+        });
+
+        if ($unit === 'hour') {
+            // Usual shop hours, wider when there were sales outside them.
+            $hours = collect(array_keys($revenue))->map(fn ($key) => (int) substr($key, -2))->push(8, 19, now()->hour);
+            $start = $start->copy()->setTime($hours->min(), 0);
+            $end = $end->copy()->setTime($hours->max(), 0);
+        }
+
+        // The average starts at the first sale ever, so months before the shop
+        // used this system do not pull it down.
+        $firstKey = (DashboardRange::firstSale() ?? now())->format($keyFormat);
+
+        $bars = [];
+        $elapsed = 0;
         $total = 0.0;
-        $max = 0.0;
 
-        for ($i = $days - 1; $i >= 0; $i--) {
-            $date = now()->subDays($i);
-            $key = $date->toDateString();
-            $saleRow = $salesByDay->get($key);
-            $gross = $saleRow ? (float) $saleRow->revenue : 0.0;
-            $refunded = (float) $refundsByDay->get($key, 0);
-            $net = max(0.0, $gross - $refunded);
-            $orders = $saleRow ? (int) $saleRow->order_count : 0;
+        for ($at = $start->copy(), $i = 0; $at->lessThanOrEqualTo($end); $at->{$step}(), $i++) {
+            $key = $at->format($keyFormat);
+            $net = round($revenue[$key] ?? 0.0, 2);
 
-            $total += $net;
-            $max = max($max, $net);
+            if ($at->lessThanOrEqualTo(now()) && $key >= $firstKey) {
+                $elapsed++;
+                $total += $net;
+            }
 
-            $series[] = [
+            $bars[] = $this->barLabels($unit, $range, $at, $i) + [
                 'date' => $key,
-                'short' => $i === 0 ? 'Today' : $date->format('D'),
-                'label' => $date->format('M j'),
-                'revenue' => round($net, 2),
-                'orders' => $orders,
-                'isToday' => $i === 0,
-            ];
-        }
-
-        return [
-            'days' => $series,
-            'total' => round($total, 2),
-            'average' => $days > 0 ? round($total / $days, 2) : 0.0,
-            'max' => round($max, 2),
-        ];
-    }
-
-    /**
-     * All-time monthly net revenue trend and overall total/average.
-     *
-     * @return array{months: array<int, array<string, mixed>>, total: float, average: float, max: float, orders: int}
-     */
-    public function allTimeRevenueTrend(): array
-    {
-        $salesByDay = Order::query()
-            ->join('payments', 'payments.order_id', '=', 'orders.order_id')
-            ->where('orders.order_status', '!=', 'cancelled')
-            ->where('payments.payment_status', 'verified')
-            ->selectRaw('DATE(payments.payment_date) AS day, COUNT(*) AS order_count, COALESCE(SUM(orders.total_amount), 0) AS revenue')
-            ->groupByRaw('DATE(payments.payment_date)')
-            ->get();
-
-        $refundsByDay = Refund::query()
-            ->join('payments', 'payments.payment_id', '=', 'refunds.payment_id')
-            ->join('orders', 'orders.order_id', '=', 'payments.order_id')
-            ->where('orders.order_status', '!=', 'cancelled')
-            ->where('payments.payment_status', 'verified')
-            ->selectRaw('DATE(refunds.refund_date) AS day, COALESCE(SUM(refunds.refund_amount), 0) AS refunded')
-            ->groupByRaw('DATE(refunds.refund_date)')
-            ->get();
-
-        $monthlyRevenue = [];
-        $monthlyOrders = [];
-        $totalGross = 0.0;
-        $totalRefunds = 0.0;
-        $totalOrders = 0;
-        $firstDay = null;
-
-        foreach ($salesByDay as $row) {
-            $day = (string) $row->day;
-            $ym = substr($day, 0, 7);
-            $rev = (float) $row->revenue;
-            $cnt = (int) $row->order_count;
-
-            $monthlyRevenue[$ym] = ($monthlyRevenue[$ym] ?? 0.0) + $rev;
-            $monthlyOrders[$ym] = ($monthlyOrders[$ym] ?? 0) + $cnt;
-            $totalGross += $rev;
-            $totalOrders += $cnt;
-
-            if ($firstDay === null || $day < $firstDay) {
-                $firstDay = $day;
-            }
-        }
-
-        foreach ($refundsByDay as $row) {
-            $ym = substr((string) $row->day, 0, 7);
-            $ref = (float) $row->refunded;
-            $monthlyRevenue[$ym] = ($monthlyRevenue[$ym] ?? 0.0) - $ref;
-            $totalRefunds += $ref;
-        }
-
-        $allTimeTotal = max(0.0, $totalGross - $totalRefunds);
-
-        $endMonth = now()->startOfMonth();
-        $defaultStart = $endMonth->copy()->subMonths(5);
-        $firstMonth = $firstDay
-            ? \Carbon\Carbon::parse($firstDay)->startOfMonth()
-            : $defaultStart;
-
-        $startMonth = $firstMonth->lessThan($defaultStart) ? $firstMonth : $defaultStart;
-        $earliestAllowed = $endMonth->copy()->subMonths(11);
-        if ($startMonth->lessThan($earliestAllowed)) {
-            $startMonth = $earliestAllowed;
-        }
-
-        $series = [];
-        $max = 0.0;
-        $seriesTotal = 0.0;
-        $seriesOrders = 0;
-        $activeMonths = 0;
-        $cursor = $startMonth->copy();
-
-        while ($cursor->lessThanOrEqualTo($endMonth)) {
-            $ym = $cursor->format('Y-m');
-            $net = round(max(0.0, (float) ($monthlyRevenue[$ym] ?? 0.0)), 2);
-            $orders = (int) ($monthlyOrders[$ym] ?? 0);
-            $max = max($max, $net);
-            $seriesTotal += $net;
-            $seriesOrders += $orders;
-            if ($net > 0) {
-                $activeMonths++;
-            }
-
-            $series[] = [
-                'date' => $ym,
-                'short' => $cursor->format('M'),
-                'label' => $cursor->format('M Y'),
                 'revenue' => $net,
-                'orders' => $orders,
-                'isToday' => $cursor->isSameMonth($endMonth),
+                'orders' => $orders[$key] ?? 0,
+                'isCurrent' => $key === now()->format($keyFormat),
+                'isFuture' => $at->isFuture(),
             ];
-
-            $cursor->addMonth();
         }
 
-        $activeMonths = max(1, $activeMonths);
+        $best = collect($bars)->sortByDesc('revenue')->first();
 
         return [
-            'months' => $series,
-            'total' => round($seriesTotal, 2),
-            'average' => round($seriesTotal / $activeMonths, 2),
-            'max' => round($max, 2),
-            'orders' => $seriesOrders,
+            'bars' => $bars,
+            'unit' => $unit,
+            'average' => $elapsed > 0 ? round($total / $elapsed, 2) : 0.0,
+            'max' => max(0.0, (float) ($best['revenue'] ?? 0.0)),
+            'best' => $best && $best['revenue'] > 0 ? $best : null,
         ];
     }
 
+    /** @return array{0: string, 1: Carbon, 2: Carbon} */
+    private function chartScale(DashboardRange $range): array
+    {
+        if ($range->key !== 'all') {
+            $unit = match ($range->key) {
+                'today' => 'hour',
+                'week', 'month' => 'day',
+                'year' => 'month',
+            };
+
+            return [$unit, $range->start, $range->end];
+        }
+
+        $first = DashboardRange::firstSale() ?? now();
+        $end = now()->endOfMonth();
+
+        if ($first->copy()->startOfMonth()->lessThan(now()->startOfMonth()->subMonths(11))) {
+            return ['year', $first->copy()->startOfYear(), now()->endOfYear()];
+        }
+
+        // Show at least 6 months, so a new shop does not see a single bar.
+        return ['month', $first->copy()->startOfMonth()->min(now()->startOfMonth()->subMonths(5)), $end];
+    }
+
+    /** "short" and "sub" go under the bar, "label" in its tooltip. */
+    private function barLabels(string $unit, DashboardRange $range, Carbon $at, int $index): array
+    {
+        return match (true) {
+            $unit === 'hour' => [
+                'short' => $index % 2 === 0 ? $at->format('g A') : '',
+                'sub' => '',
+                'label' => $at->format('g A') . ' – ' . $at->copy()->addHour()->format('g A'),
+            ],
+            $range->key === 'week' => [
+                'short' => $at->isToday() ? 'Today' : $at->format('D'),
+                'sub' => $at->format('M j'),
+                'label' => $at->format('M j'),
+            ],
+            $unit === 'day' => [
+                'short' => $at->day === 1 || $at->day % 5 === 0 ? $at->format('j') : '',
+                'sub' => '',
+                'label' => $at->format('M j'),
+            ],
+            $unit === 'month' => [
+                'short' => $at->format('M'),
+                'sub' => $at->format('Y'),
+                'label' => $at->format('F Y'),
+            ],
+            default => ['short' => $at->format('Y'), 'sub' => '', 'label' => $at->format('Y')],
+        };
+    }
+
+    /** Paid sales per day, or per payment when the chart shows hours. */
+    private function salesPoints(Carbon $start, Carbon $end, bool $exact): Collection
+    {
+        $query = $this->onlySales(
+            Order::query()->join('payments', 'payments.order_id', '=', 'orders.order_id')
+        )->whereBetween('payments.payment_date', [$start, $end]);
+
+        return $exact
+            ? $query->selectRaw('payments.payment_date AS at, 1 AS order_count, orders.total_amount AS revenue')->toBase()->get()
+            : $query->selectRaw('DATE(payments.payment_date) AS at, COUNT(*) AS order_count, SUM(orders.total_amount) AS revenue')
+                ->groupByRaw('DATE(payments.payment_date)')->toBase()->get();
+    }
+
+    private function refundPoints(Carbon $start, Carbon $end, bool $exact): Collection
+    {
+        $query = $this->onlySales(
+            Refund::query()
+                ->join('payments', 'payments.payment_id', '=', 'refunds.payment_id')
+                ->join('orders', 'orders.order_id', '=', 'payments.order_id')
+        )->whereBetween('refunds.refund_date', [$start, $end]);
+
+        return $exact
+            ? $query->selectRaw('refunds.refund_date AS at, refunds.refund_amount AS refunded')->toBase()->get()
+            : $query->selectRaw('DATE(refunds.refund_date) AS at, SUM(refunds.refund_amount) AS refunded')
+                ->groupByRaw('DATE(refunds.refund_date)')->toBase()->get();
+    }
+
     /**
-     * Product sales share for pie/donut chart over the last N days (1 = today, null = all time).
+     * Best sellers for the donut chart and ranking table in the range.
      *
      * @return array{items: array<int, array<string, mixed>>, total_sold: float, total_sold_label: string, total_revenue: float}
      */
-    public function topProductsShare(?int $days = 1, int $limit = 5): array
+    public function topProductsShare(DashboardRange $range, int $limit = 5): array
     {
         $query = $this->excludeFullyRefunded(
             OrderDetail::query()
@@ -271,15 +193,13 @@ class DashboardService
                 ->where('payments.payment_status', 'verified')
         );
 
-        if ($days !== null) {
-            $start = now()->subDays(max(0, $days - 1))->startOfDay();
-            $end = now()->endOfDay();
-            $query->whereBetween('payments.payment_date', [$start, $end]);
+        if ($range->start) {
+            $query->whereBetween('payments.payment_date', [$range->start, $range->end]);
         }
 
         $rows = $query
-            ->groupBy('sellable_items.item_id', 'sellable_items.item_name')
-            ->selectRaw('sellable_items.item_name, SUM(order_details.quantity) AS sold, SUM(order_details.line_total) AS revenue')
+            ->groupBy('sellable_items.item_id', 'sellable_items.item_name', 'sellable_items.item_type')
+            ->selectRaw('sellable_items.item_name, sellable_items.item_type, SUM(order_details.quantity) AS sold, SUM(order_details.line_total) AS revenue')
             ->orderByDesc('sold')
             ->orderBy('sellable_items.item_name')
             ->get();
@@ -296,6 +216,7 @@ class DashboardService
             $sold = (float) $row->sold;
             $items[] = [
                 'name' => $row->item_name,
+                'type' => $row->item_type === 'laundry' ? 'Laundry' : 'Café',
                 'sold' => $sold,
                 'sold_label' => self::quantity($sold),
                 'revenue' => round((float) $row->revenue, 2),
@@ -309,6 +230,7 @@ class DashboardService
             $otherRev = (float) $rest->sum('revenue');
             $items[] = [
                 'name' => 'Other Items (' . $rest->count() . ')',
+                'type' => null,
                 'sold' => $otherSold,
                 'sold_label' => self::quantity($otherSold),
                 'revenue' => round($otherRev, 2),
@@ -326,11 +248,11 @@ class DashboardService
     }
 
     /**
-     * Today's gross line sales split between Café and Laundry items.
+     * Gross line sales split between Café and Laundry items.
      *
      * @return array{cafe: float, laundry: float, total: float, cafe_pct: float, laundry_pct: float}
      */
-    public function channelBreakdown(): array
+    public function channelBreakdown(DashboardRange $range): array
     {
         $rows = $this->excludeFullyRefunded(
             OrderDetail::query()
@@ -339,7 +261,7 @@ class DashboardService
                 ->join('sellable_items', 'sellable_items.item_id', '=', 'order_details.item_id')
                 ->where('orders.order_status', '!=', 'cancelled')
                 ->where('payments.payment_status', 'verified')
-                ->whereBetween('payments.payment_date', $this->today())
+                ->when($range->start, fn ($query) => $query->whereBetween('payments.payment_date', [$range->start, $range->end]))
         )
             ->groupBy('sellable_items.item_type')
             ->selectRaw('sellable_items.item_type, COALESCE(SUM(order_details.line_total), 0) AS total')
@@ -387,22 +309,6 @@ class DashboardService
             ->count();
     }
 
-    public function salesLog(): LengthAwarePaginator
-    {
-        $query = Order::query()
-            ->select('orders.*')
-            ->join('payments', 'payments.order_id', '=', 'orders.order_id');
-
-        return $this->onlyTodaysSales($query)
-            ->with(['payment.refunds', 'discount', 'orderDetails.sellableItem'])
-            ->orderByDesc('payments.payment_date')
-            ->orderByDesc('orders.order_id')
-            ->paginate(self::LOG_ROWS, ['*'], 'sales_page')
-            ->onEachSide(1)
-            ->withQueryString()
-            ->fragment('sales-log-panel');
-    }
-
     /** Shows 5.0000 as "5" and 2.5000 as "2.5". */
     public static function quantity(string|int|float $value): string
     {
@@ -410,11 +316,10 @@ class DashboardService
     }
 
     /** The query must already include the orders and payments tables. */
-    private function onlyTodaysSales(Builder $query): Builder
+    private function onlySales(Builder $query): Builder
     {
         return $query->where('orders.order_status', '!=', 'cancelled')
-            ->where('payments.payment_status', 'verified')
-            ->whereBetween('payments.payment_date', $this->today());
+            ->where('payments.payment_status', 'verified');
     }
 
     private function excludeFullyRefunded(Builder $query): Builder
@@ -422,10 +327,5 @@ class DashboardService
         return $query->whereRaw(
             'orders.total_amount > COALESCE((SELECT SUM(r.refund_amount) FROM refunds r WHERE r.payment_id = payments.payment_id), 0)'
         );
-    }
-
-    private function today(): array
-    {
-        return [now()->startOfDay(), now()->endOfDay()];
     }
 }

@@ -19,13 +19,16 @@ class FinanceController extends Controller
         [$filters, $errors] = $this->filters($request);
 
         $expenseQuery = $finance->expenses($filters);
+        $summary = $finance->summary($filters);
 
         return view('finance.index', [
             'filters' => $filters,
             'years' => $finance->years(),
             'statuses' => FinanceService::STATUSES,
             'expenseCategories' => ExpenseCategory::orderBy('category_name')->get(),
-            'summary' => $finance->summary($filters),
+            'summary' => $summary,
+            'breakdown' => $finance->revenueBreakdown($filters, $summary),
+            'expenseCategoryTotals' => $finance->expensesByCategory($filters),
             'expenseTotal' => (float) (clone $expenseQuery)->reorder()->sum('amount'),
             'expenses' => $expenseQuery
                 ->paginate(FinanceService::ROWS, ['*'], 'expenses_page')
@@ -103,11 +106,14 @@ class FinanceController extends Controller
         [$filters] = $this->filters($request);
 
         $expenses = $finance->expenses($filters)->get();
+        $summary = $finance->summary($filters);
 
         return view('finance.print', [
             'filters' => $filters,
             'statuses' => FinanceService::STATUSES,
-            'summary' => $finance->summary($filters),
+            'summary' => $summary,
+            'breakdown' => $finance->revenueBreakdown($filters, $summary),
+            'expenseCategoryTotals' => $finance->expensesByCategory($filters),
             'expenses' => $expenses,
             'expenseTotal' => (float) $expenses->sum('amount'),
             'sales' => $finance->sales($filters)->get(),

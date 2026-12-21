@@ -283,6 +283,8 @@
                                                         <tr>
                                                             <td>
                                                                 <select
+                                                                    x-searchable
+                                                                    aria-label="Ingredient"
                                                                     :name="`variants[${vIdx}][ingredients][${iIdx}][inventory_item_id]`"
                                                                     x-model="ing.inventory_item_id"
                                                                     x-on:change="onIngredientChange(ing)"

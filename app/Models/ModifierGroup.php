@@ -37,4 +37,13 @@ class ModifierGroup extends Model
             'modifier_group_id'
         );
     }
+
+    /**
+     * Same options, under the name Laravel looks for when it checks that the
+     * option in the address belongs to this group.
+     */
+    public function modifierOptions()
+    {
+        return $this->options();
+    }
 }

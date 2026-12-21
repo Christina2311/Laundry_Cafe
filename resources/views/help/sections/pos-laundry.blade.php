@@ -1,9 +1,9 @@
-<p>Laundry orders start from the <strong>Laundry</strong> button (or the <strong>Laundry</strong> category pill) on Point Of Sale, and can be combined with café items and paid now or saved as Pay Later.</p>
+<p>Laundry orders start from the <strong>Laundry</strong> category on Point Of Sale, and can be combined with café items and paid now or saved as Pay Later.</p>
 
 <h3>Adding a laundry load</h3>
 <ol>
-    <li>Click <strong>Laundry</strong> (or tap the <strong>Laundry</strong> category pill).</li>
-    <li>Select the mode at the top-right: <strong>Drop Off</strong> (full service: wash, dry, fold) or <strong>Self Service</strong> (customer uses machines; standard 4–8 kg per load, where weights under 4 kg count as 1 load and self-service enforces the store's max kg-per-load limit, 8 kg by default).</li>
+    <li>Tap the <strong>Laundry</strong> category below the search bar. To change a load already in the order, tap it again or click <strong>Edit</strong> in Current Order.</li>
+    <li>Select the mode at the top of the form: <strong>Drop Off</strong> (full service: wash, dry, fold) or <strong>Self Service</strong> (customer uses machines; standard 4–8 kg per load, where weights under 4 kg count as 1 load and self-service enforces the store's max kg-per-load limit, 8 kg by default).</li>
     <li>Optionally enter the <strong>Customer Name</strong> and assign a <strong>Basket Tag</strong> (click <strong>Assign Tag</strong> to auto-fill the next available tag such as <code>#0001</code>; required for Drop Off, optional for Self Service).</li>
     <li>Select one or more services under <strong>Full Service Options</strong> or <strong>Self Service Options</strong> (for example, Regular + Bedsheet + Comforter):
         <ul>
@@ -15,7 +15,7 @@
     <li>Select any <strong>Add Ons</strong> (such as Bleach, Detergent, Fabcon) or Self Service extras, and enter optional <strong>Special Notes</strong>.</li>
     <li>Choose how to proceed from the footer:
         <ul>
-            <li>Click <strong>Add &amp; Pay Now</strong> (or <strong>Add Laundry to Order</strong> when café items are already in the cart) to return to Current Order and take Cash or GCash payment.</li>
+            <li>Click <strong>Add &amp; Pay Now</strong> (or <strong>Add Laundry to Order</strong> when café items are already in the cart) to add it to <strong>Current Order</strong> on the right, then take Cash or GCash payment.</li>
             <li>Click <strong>Pay Later (Unpaid)</strong> when the customer will pay for the order (including any café items added to it) at pickup.</li>
         </ul>
     </li>

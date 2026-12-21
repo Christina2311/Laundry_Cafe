@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Purchase;
+use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\InventoryItem;
 use App\Http\Requests\StorePurchaseRequest;
@@ -60,7 +61,7 @@ class PurchaseController extends Controller
                             'like',
                             "%{$search}%"
                         )
-                    );
+                    )->orWhere('receipt_number', 'like', "%{$search}%");
 
                     if (ctype_digit($search)) {
                         $query->orWhere('purchase_id', $search);
@@ -169,6 +170,8 @@ class PurchaseController extends Controller
 
                 'source_name' => $data['source_name'] ?? null,
 
+                'receipt_number' => $data['receipt_number'] ?? null,
+
                 'purchase_date' => $data['purchase_date'],
 
                 'purchase_status' => 'pending',
@@ -197,8 +200,21 @@ class PurchaseController extends Controller
             'purchaseDetails.purchaseUnit',
         ]);
 
+        $stockMovements = StockMovement::whereIn(
+            'purchase_detail_id',
+            $purchase->purchaseDetails->pluck('purchase_detail_id')
+        )
+            ->with([
+                'inventoryItem.baseUnit',
+                'recordedBy',
+            ])
+            ->orderBy('movement_date')
+            ->orderBy('movement_id')
+            ->get();
+
         return view('purchases.show', [
             'purchase' => $purchase,
+            'stockMovements' => $stockMovements,
         ]);
     }
 
@@ -238,6 +254,8 @@ class PurchaseController extends Controller
                 'source_type' => $data['source_type'],
 
                 'source_name' => $data['source_name'] ?? null,
+
+                'receipt_number' => $data['receipt_number'] ?? null,
 
                 'purchase_date' => $data['purchase_date'],
 

@@ -2,38 +2,15 @@
     use App\Services\DashboardService;
 
     $digitalTotal = (float) ($summary['gcash'] ?? 0) + (float) ($summary['maya'] ?? 0) + (float) ($summary['bank_transfer'] ?? 0);
-    $mayaAmount = (float) ($summary['maya'] ?? 0);
     $orderCount = (int) ($summary['order_count'] ?? 0);
     $refundsTotal = (float) ($summary['refunds_total'] ?? 0);
     $lowOnlyCount = max(0, $lowStock->total() - $outOfStock);
 
-    $todayLabel = now()->format('M j, Y');
-    $weekDays = $revenueTrend['days'] ?? [];
-    $weekStart = ! empty($weekDays) ? \Carbon\Carbon::parse($weekDays[0]['date']) : now()->subDays(6);
-    $weekEnd = ! empty($weekDays) ? \Carbon\Carbon::parse($weekDays[count($weekDays) - 1]['date']) : now();
-    $weekRangeLabel = $weekStart->year === $weekEnd->year
-        ? ($weekStart->month === $weekEnd->month
-            ? $weekStart->format('M j') . '–' . $weekEnd->format('j, Y')
-            : $weekStart->format('M j') . ' – ' . $weekEnd->format('M j, Y'))
-        : $weekStart->format('M j, Y') . ' – ' . $weekEnd->format('M j, Y');
-
-    $monthEntries = $allTimeRevenue['months'] ?? [];
-    $monthRangeLabel = count($monthEntries) >= 2
-        ? $monthEntries[0]['label'] . ' – ' . $monthEntries[count($monthEntries) - 1]['label']
-        : ($monthEntries[0]['label'] ?? now()->format('M Y'));
-
-    $digitalMeta = $mayaAmount > 0
-        ? 'Today · GCash ₱ ' . number_format($summary['gcash'], 2) . ' · Maya ₱ ' . number_format($mayaAmount, 2)
-        : 'Today · GCash, Maya & e-wallets';
-
     $revenueMeta = $orderCount . ' ' . Str::plural('paid order', $orderCount)
-        . ($refundsTotal > 0 ? ' · Net of ₱ ' . number_format($refundsTotal, 2) . ' refunded today' : ' today');
+        . ($refundsTotal > 0 ? ' · Net of ₱ ' . number_format($refundsTotal, 2) . ' refunded' : '');
 
-    $methods = [
-        'cash' => ['label' => 'Cash', 'class' => 'is-cash'],
-        'gcash' => ['label' => 'GCash', 'class' => 'is-gcash'],
-        'maya' => ['label' => 'Maya', 'class' => 'is-maya'],
-    ];
+    // Average order size, before refunds.
+    $averageOrder = $orderCount > 0 ? ((float) $summary['revenue'] + $refundsTotal) / $orderCount : 0.0;
 
     $paymentTotal = max(0.0, (float) ($summary['cash'] ?? 0) + $digitalTotal);
     $paymentSlices = collect([
@@ -51,8 +28,8 @@
         return '₱' . (string) round($val);
     };
 
-    // Compute Revenue Bar Chart geometry for both 7 Days and All Time.
-    $chartLeft = 52;
+    // Compute the Revenue Bar Chart geometry.
+    $chartLeft = 64;
     $buildBarChart = function (array $entries, float $rawMax) use ($shortPeso, $chartLeft): array {
         if ($rawMax <= 0) {
             $scaleMax = 1000.0;
@@ -64,9 +41,9 @@
         }
 
         $chartTop = 14;
-        $chartHeight = 112;
+        $chartHeight = 160;
         $chartBottom = $chartTop + $chartHeight;
-        $chartWidth = 576;
+        $chartWidth = 564;
 
         $yTicks = collect([1, 0.75, 0.5, 0.25, 0])->map(fn ($ratio) => [
             'y' => $chartTop + (1 - $ratio) * $chartHeight,
@@ -90,11 +67,13 @@
                 'index' => $idx,
                 'date' => $entry['date'],
                 'short' => $entry['short'],
+                'sub' => $entry['sub'],
                 'label' => $entry['label'],
                 'revenue' => $rev,
                 'formattedRevenue' => '₱ ' . number_format($rev, 2),
                 'orders' => (int) ($entry['orders'] ?? 0),
-                'isToday' => (bool) ($entry['isToday'] ?? false),
+                'isToday' => (bool) ($entry['isCurrent'] ?? false),
+                'isFuture' => (bool) ($entry['isFuture'] ?? false),
                 'cx' => round($cx, 1),
                 'x' => round($x, 1),
                 'y' => round($y, 1),
@@ -105,7 +84,9 @@
             ];
         }
 
+        // The line stops at the current bar.
         $polyline = collect($bars)
+            ->reject(fn ($b) => $b['isFuture'])
             ->map(fn ($b) => $b['cx'] . ',' . $b['y'])
             ->implode(' ');
 
@@ -117,21 +98,11 @@
         ];
     };
 
-    $weekChart = $buildBarChart($revenueTrend['days'] ?? [], (float) ($revenueTrend['max'] ?? 0));
-    $allTimeChart = $buildBarChart($allTimeRevenue['months'] ?? [], (float) ($allTimeRevenue['max'] ?? 0));
+    $chart = $buildBarChart($revenueTrend['bars'], (float) $revenueTrend['max']);
+    $unitWord = $revenueTrend['unit'];
+    $currentWord = ['hour' => 'Now', 'day' => 'Today', 'month' => 'This Month', 'year' => 'This Year'][$unitWord];
 
-    $revenueViews = [
-        'week' => [
-            'chart' => $weekChart,
-            'aria' => '7-day revenue bar chart',
-        ],
-        'all' => [
-            'chart' => $allTimeChart,
-            'aria' => 'Monthly revenue bar chart',
-        ],
-    ];
-
-    // Compute Donut / Pie segments in PHP for both Today and 7 Days.
+    // Compute the Best Sellers donut segments.
     $buildPie = function (array $share): array {
         $items = $share['items'] ?? [];
         $total = collect($items)->sum('sold');
@@ -146,6 +117,7 @@
             $segments[] = [
                 'index' => $idx,
                 'name' => $item['name'],
+                'type' => $item['type'],
                 'sold_label' => $item['sold_label'],
                 'revenue' => (float) $item['revenue'],
                 'formattedRevenue' => '₱ ' . number_format((float) $item['revenue'], 2),
@@ -161,30 +133,7 @@
         return $segments;
     };
 
-    $todaySegments = $buildPie($topProductsToday);
-    $weekSegments = $buildPie($topProductsWeek);
-    $allSegments = $buildPie($topProductsAllTime);
-
-    $pieViews = [
-        'today' => [
-            'segments' => $todaySegments,
-            'summary' => $topProductsToday,
-            'empty' => 'No products sold yet today.',
-            'aria' => 'Most sold products today donut chart',
-        ],
-        'week' => [
-            'segments' => $weekSegments,
-            'summary' => $topProductsWeek,
-            'empty' => 'No products sold in the last 7 days.',
-            'aria' => 'Most sold products last 7 days donut chart',
-        ],
-        'all' => [
-            'segments' => $allSegments,
-            'summary' => $topProductsAllTime,
-            'empty' => 'No products sold yet.',
-            'aria' => 'Most sold products all time donut chart',
-        ],
-    ];
+    $segments = $buildPie($topProducts);
 
     $toJsItems = fn (array $segments) => collect($segments)->map(fn ($s) => [
         'name' => $s['name'],
@@ -202,72 +151,45 @@
     ])->values()->all();
 
     $chartConfig = [
-        'todayCount' => count($todaySegments),
-        'weekCount' => count($weekSegments),
-        'allCount' => count($allSegments),
-        'weekRevMax' => (float) ($revenueTrend['max'] ?? 0),
-        'allRevTotal' => (float) ($allTimeRevenue['total'] ?? 0),
-        'days' => $toJsBars($weekChart['bars']),
-        'months' => $toJsBars($allTimeChart['bars']),
-        'todayItems' => $toJsItems($todaySegments),
-        'weekItems' => $toJsItems($weekSegments),
-        'allItems' => $toJsItems($allSegments),
+        'bars' => $toJsBars($chart['bars']),
+        'items' => $toJsItems($segments),
+        'current' => $currentWord,
     ];
+
+    // Finance Snapshot: the range beside the period before it.
+    $snapshotMax = max(
+        $finance['revenue'], $finance['expenses'],
+        $financeBefore['revenue'] ?? 0, $financeBefore['expenses'] ?? 0,
+        1.0
+    );
+    $snapshotRows = [
+        ['label' => 'Revenue', 'key' => 'revenue', 'fill' => 'is-navy'],
+        ['label' => 'Expenses', 'key' => 'expenses', 'fill' => 'is-rose'],
+    ];
+    $snapshotBar = fn (float $value) => round(max(0.0, min(100.0, ($value / $snapshotMax) * 100)), 1);
+    $peso = fn (float $value) => ($value < 0 ? '-' : '') . '₱ ' . number_format(abs($value), 2);
 @endphp
 
 <x-app-layout>
-    <div class="jlc-modern-dash" x-data="dashboardCharts(@js($chartConfig))">
+    <div class="jlc-modern-dash" x-data="dashboardRange(@js(['range' => $range->key, 'url' => route('dashboard')]))">
 
-        {{-- Compact Top Bar --}}
+        {{-- Title and the one date range for the whole page --}}
         <header class="jlc-dash-top">
             <div>
                 <h1>{{ $greeting }}, {{ auth()->user()->name }}</h1>
                 <p>{{ now()->format('l, F j, Y') }}</p>
             </div>
+
+            <nav class="jlc-seg-toggle jlc-range-toggle" aria-label="Dashboard date range">
+                @foreach (\App\Services\DashboardRange::OPTIONS as $key => $label)
+                    <a href="{{ route('dashboard', ['range' => $key]) }}"
+                        @class(['is-active' => $range->key === $key])
+                        :class="{ 'is-active': range === '{{ $key }}' }"
+                        :aria-current="range === '{{ $key }}' ? 'true' : null"
+                        x-on:click="pick($event, '{{ $key }}')">{{ $label }}</a>
+                @endforeach
+            </nav>
         </header>
-
-        {{-- Data Timeframe Indicator Strip --}}
-        <section class="jlc-tf-bar" aria-label="Dashboard data timeframes">
-            <div class="jlc-tf-item is-today">
-                <span class="jlc-tf-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                </span>
-                <div class="jlc-tf-text">
-                    <span class="jlc-tf-kicker">KPIs &amp; Sales Log</span>
-                    <strong class="jlc-tf-val">Today &middot; {{ $todayLabel }}</strong>
-                </div>
-            </div>
-
-            <div class="jlc-tf-item is-chart">
-                <span class="jlc-tf-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>
-                </span>
-                <div class="jlc-tf-text">
-                    <span class="jlc-tf-kicker">Revenue Overview</span>
-                    <strong class="jlc-tf-val" x-text="revenueRange === 'all' ? 'Monthly · {{ $monthRangeLabel }}' : '7 Days · {{ $weekRangeLabel }}'">7 Days &middot; {{ $weekRangeLabel }}</strong>
-                </div>
-            </div>
-
-            <div class="jlc-tf-item is-products">
-                <span class="jlc-tf-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
-                </span>
-                <div class="jlc-tf-text">
-                    <span class="jlc-tf-kicker">Most Sold Products</span>
-                    <strong class="jlc-tf-val" x-text="productRange === 'all' ? 'All Time (All Orders)' : (productRange === 'week' ? '7 Days · {{ $weekRangeLabel }}' : 'Today · {{ $todayLabel }}')">7 Days &middot; {{ $weekRangeLabel }}</strong>
-                </div>
-            </div>
-
-            <div class="jlc-tf-item is-live">
-                <span class="jlc-tf-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                </span>
-                <div class="jlc-tf-text">
-                    <span class="jlc-tf-kicker">Inventory &amp; Alerts</span>
-                    <strong class="jlc-tf-val"><span class="jlc-live-dot" aria-hidden="true"></span> Live Stock Balance</strong>
-                </div>
-            </div>
-        </section>
 
         {{-- Actionable Inline Status Banner --}}
         @if ($loadError)
@@ -301,31 +223,34 @@
             </div>
         @endif
 
+        {{-- Everything below follows the date range. Picking a range swaps this part only. --}}
+        <div class="jlc-dash-live" data-dash-live x-data="dashboardCharts(@js($chartConfig))">
+
         {{-- KPI Summary Strip --}}
-        <section class="jlc-kpi-grid" aria-label="Today's Key Metrics">
+        <section class="jlc-kpi-grid" aria-label="Key metrics, {{ $range->name() }}">
             <x-dashboard.stat-card
                 tone="hero"
                 icon="peso"
-                title="Daily Revenue"
+                title="Revenue"
                 subtitle="Net verified sales"
                 :amount="$summary['revenue']"
                 :meta="$revenueMeta" />
 
             <x-dashboard.stat-card
-                tone="blue"
-                icon="cash"
-                title="Cash Sales"
-                subtitle="Collected in drawer"
-                :amount="$summary['cash']"
-                meta="Today · After cash refunds" />
+                tone="rose"
+                icon="expense"
+                title="Expenses"
+                subtitle="Expenses & received stock"
+                :amount="$finance['expenses']"
+                :meta="$range->name()" />
 
             <x-dashboard.stat-card
-                tone="emerald"
-                icon="wallet"
-                title="Digital Sales"
-                subtitle="GCash, Maya & e-wallets"
-                :amount="$digitalTotal"
-                :meta="$digitalMeta" />
+                :tone="$finance['net'] >= 0 ? 'emerald' : 'rose'"
+                icon="trend"
+                title="Net Cash Flow"
+                subtitle="Revenue minus expenses"
+                :amount="$finance['net']"
+                :meta="$finance['net'] >= 0 ? 'Net surplus' : 'Net deficit'" />
 
             <x-dashboard.stat-card
                 tone="amber"
@@ -333,85 +258,72 @@
                 title="Discounts Given"
                 subtitle="Senior · PWD · Promos"
                 :amount="$summary['discounts']"
-                meta="Applied on today's orders" />
+                :meta="$range->name()" />
 
             <x-dashboard.stat-card
                 tone="slate"
                 icon="cart"
-                title="Avg. Order Value"
+                title="Average Order"
                 subtitle="Gross revenue per order"
-                :amount="$summary['average']"
-                :meta="$orderCount > 0 ? 'Today · Across ' . $orderCount . ' ' . Str::plural('order', $orderCount) : 'No orders today'" />
+                :amount="$averageOrder"
+                :meta="$orderCount > 0 ? 'Across ' . $orderCount . ' ' . Str::plural('order', $orderCount) : 'No orders yet'" />
         </section>
 
         {{-- Analytics Charts Row --}}
         <section class="jlc-charts-grid" aria-label="Sales Analytics">
 
-            {{-- Revenue Bar & Trend Chart (7 Days / Monthly) --}}
+            {{-- Revenue Bar & Trend Chart --}}
             <article class="jlc-modern-card jlc-chart-card">
                 <header class="jlc-card-head">
                     <div>
                         <h2>Revenue Overview</h2>
-                        <p x-text="revenueRange === 'all' ? 'Net monthly sales ({{ $monthRangeLabel }})' : 'Net daily sales ({{ $weekRangeLabel }})'"></p>
+                        <p>Net sales per {{ $unitWord }} &middot; {{ $range->dates() }}</p>
                     </div>
-                    <div class="jlc-chart-head-right">
-                        <div class="jlc-chart-summary" x-show="revenueRange === 'week'">
-                            <span class="jlc-pill is-neutral">7-Day Total: <strong>&#8369; {{ number_format((float) ($revenueTrend['total'] ?? 0), 2) }}</strong></span>
-                            <span class="jlc-pill is-sky">Avg/Day: <strong>&#8369; {{ number_format((float) ($revenueTrend['average'] ?? 0), 2) }}</strong></span>
+                    @if ($revenueTrend['best'])
+                        <div class="jlc-chart-summary">
+                            <span class="jlc-pill is-neutral">Best {{ $unitWord }}: <strong>{{ $revenueTrend['best']['label'] }}</strong></span>
+                            @if ($unitWord !== 'hour')
+                                <span class="jlc-pill is-sky">Avg/{{ ucfirst($unitWord) }}: <strong>&#8369; {{ number_format($revenueTrend['average'], 2) }}</strong></span>
+                            @endif
                         </div>
-                        <div class="jlc-chart-summary" x-show="revenueRange === 'all'" x-cloak>
-                            <span class="jlc-pill is-neutral">Total: <strong>&#8369; {{ number_format((float) ($allTimeRevenue['total'] ?? 0), 2) }}</strong></span>
-                            <span class="jlc-pill is-sky">Avg/Month: <strong>&#8369; {{ number_format((float) ($allTimeRevenue['average'] ?? 0), 2) }}</strong></span>
-                        </div>
-                        <div class="jlc-seg-toggle" role="tablist" aria-label="Revenue period">
-                            <button type="button" role="tab"
-                                :aria-selected="revenueRange === 'week'"
-                                :class="{ 'is-active': revenueRange === 'week' }"
-                                x-on:click="revenueRange = 'week'; hoveredDay = null">7 Days</button>
-                            <button type="button" role="tab"
-                                :aria-selected="revenueRange === 'all'"
-                                :class="{ 'is-active': revenueRange === 'all' }"
-                                x-on:click="revenueRange = 'all'; hoveredDay = null">Monthly</button>
-                        </div>
-                    </div>
+                    @endif
                 </header>
 
                 <div class="jlc-chart-body">
                     <div class="jlc-bar-chart-wrap" x-on:mouseleave="hoveredDay = null">
-                        @foreach ($revenueViews as $revKey => $revView)
-                            <div x-show="revenueRange === '{{ $revKey }}'" x-cloak>
-                                <svg class="jlc-bar-svg" viewBox="0 0 640 162" role="img" aria-label="{{ $revView['aria'] }}">
+                            <div>
+                                <svg class="jlc-bar-svg" viewBox="0 0 640 226" role="img" aria-label="Net sales per {{ $unitWord }}, {{ $range->dates() }}">
                                     {{-- Subtle Hover Column Highlights (drawn behind gridlines & trend line) --}}
-                                    @foreach ($revView['chart']['bars'] as $item)
+                                    @foreach ($chart['bars'] as $item)
                                         <rect
                                             x-show="hoveredDay === {{ $item['index'] }}"
                                             x-cloak
                                             x="{{ $item['slotX'] + 4 }}"
                                             y="12"
                                             width="{{ max(0, $item['slotW'] - 8) }}"
-                                            height="118"
+                                            height="166"
                                             rx="8"
                                             class="jlc-bar-backdrop" />
                                     @endforeach
 
                                     {{-- Gridlines & Y-Axis Labels --}}
-                                    @foreach ($revView['chart']['yTicks'] as $tick)
+                                    @foreach ($chart['yTicks'] as $tick)
                                         <line x1="{{ $chartLeft }}" x2="628" y1="{{ $tick['y'] }}" y2="{{ $tick['y'] }}" class="jlc-grid-line" />
-                                        <text x="44" y="{{ $tick['y'] + 4 }}" text-anchor="end" class="jlc-axis-label">{{ $tick['label'] }}</text>
+                                        <text x="56" y="{{ $tick['y'] + 6 }}" text-anchor="end" class="jlc-axis-label">{{ $tick['label'] }}</text>
                                     @endforeach
 
                                     {{-- Trend Polyline --}}
-                                    @if ($revView['chart']['hasData'])
-                                        <polyline points="{{ $revView['chart']['polyline'] }}" class="jlc-trend-line" />
+                                    @if ($chart['hasData'])
+                                        <polyline points="{{ $chart['polyline'] }}" class="jlc-trend-line" />
                                     @endif
 
                                     {{-- Bars & Interactive Columns --}}
-                                    @foreach ($revView['chart']['bars'] as $item)
+                                    @foreach ($chart['bars'] as $item)
                                         <g class="jlc-bar-group"
                                             tabindex="0"
                                             x-on:mouseenter="hoveredDay = {{ $item['index'] }}"
                                             x-on:focus="hoveredDay = {{ $item['index'] }}">
-                                            <rect x="{{ $item['slotX'] }}" y="10" width="{{ $item['slotW'] }}" height="122" fill="transparent" />
+                                            <rect x="{{ $item['slotX'] }}" y="10" width="{{ $item['slotW'] }}" height="170" fill="transparent" />
 
                                             <rect
                                                 x="{{ $item['x'] }}"
@@ -438,26 +350,25 @@
 
                                             <text
                                                 x="{{ $item['cx'] }}"
-                                                y="143"
+                                                y="197"
                                                 text-anchor="middle"
                                                 @class(['jlc-axis-label', 'is-today-label' => $item['isToday']])>{{ $item['short'] }}</text>
                                             <text
                                                 x="{{ $item['cx'] }}"
-                                                y="156"
+                                                y="218"
                                                 text-anchor="middle"
-                                                class="jlc-axis-sub">{{ $item['label'] }}</text>
+                                                class="jlc-axis-sub">{{ $item['sub'] }}</text>
                                         </g>
                                     @endforeach
                                 </svg>
                             </div>
-                        @endforeach
 
                         {{-- Interactive Tooltip --}}
                         <div class="jlc-chart-tooltip" x-show="activeDay" x-cloak
                             :style="activeDay ? `left: ${Math.min(84, Math.max(16, (activeDay.cx / 640) * 100))}%` : ''">
                             <template x-if="activeDay">
                                 <div>
-                                    <strong x-text="activeDay.label + (activeDay.isToday ? (revenueRange === 'all' ? ' (This Month)' : ' (Today)') : '')"></strong>
+                                    <strong x-text="activeDay.label + (activeDay.isToday ? ` (${current})` : '')"></strong>
                                     <span x-text="activeDay.formattedRevenue"></span>
                                     <small x-text="activeDay.orders + ' ' + (activeDay.orders === 1 ? 'order' : 'orders')"></small>
                                 </div>
@@ -467,98 +378,46 @@
                 </div>
             </article>
 
-            {{-- Most Sold Products Pie / Donut Chart --}}
-            <article class="jlc-modern-card jlc-chart-card">
+            {{-- Finance Snapshot: this range beside the one before it, details are in the Finance Report --}}
+            <article class="jlc-modern-card" id="finance-snapshot">
                 <header class="jlc-card-head">
                     <div>
-                        <h2>Most Sold Products</h2>
-                        <p x-text="productRange === 'all' ? 'Share of units sold (all recorded sales)' : (productRange === 'week' ? 'Share of units sold ({{ $weekRangeLabel }})' : 'Share of units sold today ({{ $todayLabel }})')"></p>
-                    </div>
-
-                    <div class="jlc-seg-toggle" role="tablist" aria-label="Product sales period">
-                        <button type="button" role="tab"
-                            :aria-selected="productRange === 'today'"
-                            :class="{ 'is-active': productRange === 'today' }"
-                            x-on:click="productRange = 'today'; hoveredSlice = null">Today</button>
-                        <button type="button" role="tab"
-                            :aria-selected="productRange === 'week'"
-                            :class="{ 'is-active': productRange === 'week' }"
-                            x-on:click="productRange = 'week'; hoveredSlice = null">7 Days</button>
-                        <button type="button" role="tab"
-                            :aria-selected="productRange === 'all'"
-                            :class="{ 'is-active': productRange === 'all' }"
-                            x-on:click="productRange = 'all'; hoveredSlice = null">All Time</button>
+                        <h2>Finance Snapshot</h2>
+                        <p>{{ $range->name() }}{{ $financeBefore ? ' vs. ' . $range->previousDates() : ' · ' . $range->dates() }}</p>
                     </div>
                 </header>
 
-                <div class="jlc-chart-body jlc-pie-body">
-                    @foreach ($pieViews as $rangeKey => $pie)
-                        <div x-show="productRange === '{{ $rangeKey }}'" x-cloak>
-                            @if (empty($pie['segments']))
-                                <div class="jlc-empty-state is-compact">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83M22 12A10 10 0 0 0 12 2v10z" /></svg>
-                                    <p>{{ $pie['empty'] }}</p>
-                                    @if ($rangeKey !== 'all' && ! empty($allSegments))
-                                        <button type="button" class="jlc-text-link" x-on:click="productRange = 'all'; hoveredSlice = null">
-                                            View all-time top products &rarr;
-                                        </button>
-                                    @endif
+                <div class="jlc-fin-body">
+                    @foreach ($snapshotRows as $row)
+                        <div class="jlc-fin-metric-row">
+                            <div class="jlc-fin-metric-head">
+                                <span>{{ $row['label'] }}</span>
+                                <strong>{{ $peso($finance[$row['key']]) }}</strong>
+                            </div>
+                            <div class="jlc-fin-track">
+                                <div class="jlc-fin-fill {{ $row['fill'] }}" style="width: {{ $snapshotBar($finance[$row['key']]) }}%"></div>
+                            </div>
+                            @if ($financeBefore)
+                                <div class="jlc-fin-track is-before">
+                                    <div class="jlc-fin-fill" style="width: {{ $snapshotBar($financeBefore[$row['key']]) }}%"></div>
                                 </div>
-                            @else
-                                <div class="jlc-pie-layout" x-on:mouseleave="hoveredSlice = null">
-                                    <div class="jlc-donut-wrap">
-                                        <svg viewBox="0 0 180 180" class="jlc-donut-svg" role="img" aria-label="{{ $pie['aria'] }}">
-                                            <circle cx="90" cy="90" r="66" fill="none" stroke="#f1f5f9" stroke-width="26" />
-                                            <g transform="rotate(-90 90 90)">
-                                                @foreach ($pie['segments'] as $seg)
-                                                    <circle
-                                                        cx="90"
-                                                        cy="90"
-                                                        r="{{ $seg['radius'] }}"
-                                                        fill="none"
-                                                        stroke="{{ $seg['color'] }}"
-                                                        stroke-width="26"
-                                                        :stroke-width="hoveredSlice === {{ $seg['index'] }} ? 31 : 26"
-                                                        stroke-dasharray="{{ $seg['dashArray'] }}"
-                                                        stroke-dashoffset="{{ $seg['dashOffset'] }}"
-                                                        :opacity="hoveredSlice === null || hoveredSlice === {{ $seg['index'] }} ? 1 : 0.35"
-                                                        class="jlc-donut-slice"
-                                                        x-on:mouseenter="hoveredSlice = {{ $seg['index'] }}" />
-                                                @endforeach
-                                            </g>
-                                        </svg>
-
-                                        <div class="jlc-donut-center">
-                                            <div x-show="activeSliceData" x-cloak>
-                                                <strong x-text="activeSliceData?.percent + '%'"></strong>
-                                                <span x-text="(activeSliceData?.sold_label ?? '') + ' sold'"></span>
-                                                <small x-text="activeSliceData?.name" :title="activeSliceData?.name"></small>
-                                            </div>
-                                            <div x-show="!activeSliceData">
-                                                <strong>{{ $pie['summary']['total_sold_label'] }}</strong>
-                                                <span>Total Sold</span>
-                                                <small>&#8369; {{ number_format((float) $pie['summary']['total_revenue'], 2) }}</small>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <ul class="jlc-pie-legend">
-                                        @foreach ($pie['segments'] as $seg)
-                                            <li :class="{ 'is-active': hoveredSlice === {{ $seg['index'] }} }"
-                                                x-on:mouseenter="hoveredSlice = {{ $seg['index'] }}">
-                                                <span class="jlc-legend-dot" style="background: {{ $seg['color'] }}"></span>
-                                                <div class="jlc-legend-text">
-                                                    <strong title="{{ $seg['name'] }}">{{ $seg['name'] }}</strong>
-                                                    <small>{{ $seg['sold_label'] }} sold &middot; {{ $seg['formattedRevenue'] }}</small>
-                                                </div>
-                                                <span class="jlc-legend-pct">{{ $seg['percent'] }}%</span>
-                                            </li>
-                                        @endforeach
-                                    </ul>
+                                <div class="jlc-fin-metric-head is-before">
+                                    <span>Before</span>
+                                    <span>{{ $peso($financeBefore[$row['key']]) }}</span>
                                 </div>
                             @endif
                         </div>
                     @endforeach
+
+                    <div class="jlc-fin-net-foot">
+                        <span>Net Cash Flow</span>
+                        <strong @class([$finance['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700'])>{{ $peso($finance['net']) }}</strong>
+                    </div>
+                </div>
+
+                <div class="jlc-snapshot-links">
+                    <a href="{{ route('finance.index', $range->filters()) }}" class="jlc-btn-primary">View Finance Report</a>
+                    <a href="{{ route('finance.index', $range->filters()) }}#sales-log" class="jlc-btn-secondary">Sales Log</a>
                 </div>
             </article>
         </section>
@@ -570,8 +429,8 @@
             <section class="jlc-modern-card" id="sales-mix-panel">
                 <header class="jlc-card-head">
                     <div>
-                        <h2>Today&rsquo;s Sales Mix</h2>
-                        <p>Café vs. Laundry &amp; payment methods &middot; {{ $todayLabel }}</p>
+                        <h2>Sales Mix</h2>
+                        <p>Café vs. Laundry &amp; payment methods &middot; {{ $range->name() }}</p>
                     </div>
                     <span class="jlc-pill is-neutral">{{ $orderCount }} {{ Str::plural('order', $orderCount) }}</span>
                 </header>
@@ -606,7 +465,7 @@
                                 </div>
                             </div>
                         @else
-                            <p class="jlc-mix-empty">No channel sales recorded today.</p>
+                            <p class="jlc-mix-empty">No café or laundry sales in this date range.</p>
                         @endif
                     </div>
 
@@ -635,7 +494,7 @@
                                 @endforeach
                             </div>
                         @else
-                            <p class="jlc-mix-empty">No verified payments collected today.</p>
+                            <p class="jlc-mix-empty">No payments received in this date range.</p>
                         @endif
                     </div>
                 </div>
@@ -646,7 +505,7 @@
                 <header class="jlc-card-head">
                     <div>
                         <h2>Low-Stock Alerts</h2>
-                        <p>Items at or below reorder level</p>
+                        <p>At or below reorder level</p>
                     </div>
                     <a href="{{ route('inventory.low-stock.index') }}" class="jlc-text-link">Manage &rarr;</a>
                 </header>
@@ -698,7 +557,7 @@
                 <header class="jlc-card-head">
                     <div>
                         <h2>Current Inventory</h2>
-                        <p>Active stock balances</p>
+                        <p>Live stock balances</p>
                     </div>
                     <a href="{{ route('inventory.items.index') }}" class="jlc-text-link">View all &rarr;</a>
                 </header>
@@ -753,119 +612,114 @@
             </section>
         </div>
 
-        {{-- Daily Sales Log --}}
-        <section class="jlc-modern-card jlc-log-card" id="sales-log-panel">
+        {{-- Best Sellers: donut chart and ranking --}}
+        <section class="jlc-modern-card jlc-chart-card" id="best-sellers-panel">
             <header class="jlc-card-head">
                 <div>
-                    <div class="jlc-head-title-row">
-                        <h2>Daily Sales Log</h2>
-                        <span class="jlc-pill is-neutral">{{ $salesLog->total() }} {{ Str::plural('transaction', $salesLog->total()) }}</span>
-                    </div>
-                    <p>Verified sales recorded today ({{ $todayLabel }}), newest first</p>
+                    <h2>Best Sellers</h2>
+                    <p>Share of units sold &middot; {{ $range->dates() }}</p>
                 </div>
-                <a href="{{ route('finance.index') }}" class="jlc-text-link">Full Finance Report &rarr;</a>
             </header>
 
-            <div class="jlc-table-scroll">
-                <table class="jlc-modern-table">
-                    <thead>
-                        <tr>
-                            <th>Order #</th>
-                            <th>Type &amp; Channel</th>
-                            <th>Items</th>
-                            <th>Payment</th>
-                            <th>Discount</th>
-                            <th class="is-right">Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($salesLog as $order)
-                            @php
-                                $payment = $order->payment;
-                                $methodKey = $payment?->payment_method;
-                                $method = $methodKey ? ($methods[$methodKey] ?? ['label' => ucfirst($methodKey), 'class' => 'is-neutral']) : null;
-                                $refunded = $payment ? (float) $payment->refunds->sum('refund_amount') : 0.0;
-                                $type = ['dine_in' => 'Dine In', 'take_out' => 'Take Out'][$order->order_type] ?? null;
-                                $services = $order->orderDetails
-                                    ->map(fn ($detail) => $detail->sellableItem?->item_type === 'laundry' ? 'Laundry' : 'Café')
-                                    ->unique()
-                                    ->sort()
-                                    ->values();
-                            @endphp
-                            <tr>
-                                <td>
-                                    <span class="jlc-order-id">#{{ str_pad((string) $order->order_id, 4, '0', STR_PAD_LEFT) }}</span>
-                                </td>
-                                <td>
-                                    <div class="jlc-tag-row">
-                                        @if ($type)
-                                            <span class="jlc-pill is-neutral">{{ $type }}</span>
-                                        @endif
-                                        @foreach ($services as $service)
-                                            <span @class(['jlc-pill', 'is-sky' => $service === 'Laundry', 'is-warm' => $service === 'Café'])>{{ $service }}</span>
-                                        @endforeach
-                                    </div>
-                                </td>
-                                <td class="jlc-items-cell">
-                                    {{ $order->orderDetails
-                                        ->map(fn ($detail) => DashboardService::quantity($detail->quantity) . '× ' . ($detail->sellableItem?->item_name ?? 'Item'))
-                                        ->implode(', ') }}
-                                </td>
-                                <td>
-                                    @if ($method)
-                                        <span class="jlc-pill {{ $method['class'] }}">{{ $method['label'] }}</span>
-                                    @else
-                                        <span class="jlc-muted-dash">&mdash;</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($order->discount_amount > 0)
-                                        <span class="jlc-discount-chip">
-                                            {{ $order->discount_name ?? $order->discount?->discount_name ?? 'Discount' }}
-                                            (&#8369; {{ number_format((float) $order->discount_amount, 2) }})
-                                        </span>
-                                    @else
-                                        <span class="jlc-muted-dash">&mdash;</span>
-                                    @endif
-                                </td>
-                                <td class="is-right jlc-tabular">
-                                    <strong class="jlc-total-val">&#8369; {{ number_format((float) $order->total_amount, 2) }}</strong>
-                                    @if ($refunded > 0)
-                                        <small class="jlc-refund-note">Refunded &#8369; {{ number_format($refunded, 2) }}</small>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6">
-                                    <div class="jlc-empty-state is-compact">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8" /></svg>
-                                        <p>No transactions recorded yet today.</p>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+            <div class="jlc-chart-body jlc-pie-body">
+                        @if (empty($segments))
+                            <div class="jlc-empty-state is-compact">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83M22 12A10 10 0 0 0 12 2v10z" /></svg>
+                                <p>No products sold in this date range.</p>
+                            </div>
+                        @else
+                            <div class="jlc-pie-layout is-ranked" x-on:mouseleave="hoveredSlice = null">
+                                <div class="jlc-donut-wrap">
+                                    <svg viewBox="0 0 180 180" class="jlc-donut-svg" role="img" aria-label="Best sellers donut chart, {{ $range->dates() }}">
+                                        <circle cx="90" cy="90" r="66" fill="none" stroke="#f1f5f9" stroke-width="26" />
+                                        <g transform="rotate(-90 90 90)">
+                                            @foreach ($segments as $seg)
+                                                <circle
+                                                    cx="90"
+                                                    cy="90"
+                                                    r="{{ $seg['radius'] }}"
+                                                    fill="none"
+                                                    stroke="{{ $seg['color'] }}"
+                                                    stroke-width="26"
+                                                    :stroke-width="hoveredSlice === {{ $seg['index'] }} ? 31 : 26"
+                                                    stroke-dasharray="{{ $seg['dashArray'] }}"
+                                                    stroke-dashoffset="{{ $seg['dashOffset'] }}"
+                                                    :opacity="hoveredSlice === null || hoveredSlice === {{ $seg['index'] }} ? 1 : 0.35"
+                                                    class="jlc-donut-slice"
+                                                    x-on:mouseenter="hoveredSlice = {{ $seg['index'] }}" />
+                                            @endforeach
+                                        </g>
+                                    </svg>
 
-            <div class="jlc-card-foot">
-                <x-dashboard.pager :paginator="$salesLog">
-                    <span class="jlc-pages">
-                        @foreach ($salesLog->linkCollection()->slice(1, -1) as $link)
-                            @if ($link['url'])
-                                <a href="{{ $link['url'] }}" @class(['is-current' => $link['active']])>{{ $link['label'] }}</a>
-                            @else
-                                <span>&hellip;</span>
-                            @endif
-                        @endforeach
-                    </span>
-                </x-dashboard.pager>
+                                    <div class="jlc-donut-center">
+                                        <div x-show="activeSliceData" x-cloak>
+                                            <strong x-text="activeSliceData?.percent + '%'"></strong>
+                                            <span x-text="(activeSliceData?.sold_label ?? '') + ' sold'"></span>
+                                            <small x-text="activeSliceData?.name" :title="activeSliceData?.name"></small>
+                                        </div>
+                                        <div x-show="!activeSliceData">
+                                            <strong>{{ $topProducts['total_sold_label'] }}</strong>
+                                            <span>Total Sold</span>
+                                            <small>&#8369; {{ number_format((float) $topProducts['total_revenue'], 2) }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="jlc-table-scroll">
+                                    <table class="jlc-modern-table is-compact">
+                                        <thead>
+                                            <tr>
+                                                <th>Rank</th>
+                                                <th>Product</th>
+                                                <th>Type</th>
+                                                <th class="is-right">Sold</th>
+                                                <th class="is-right">Share</th>
+                                                <th class="is-right">Sales</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($segments as $seg)
+                                                <tr x-on:mouseenter="hoveredSlice = {{ $seg['index'] }}">
+                                                    <td><strong>{{ $seg['type'] ? $loop->iteration : '—' }}</strong></td>
+                                                    <td>
+                                                        <span class="jlc-rank-name">
+                                                            <span class="jlc-legend-dot" style="background: {{ $seg['color'] }}"></span>
+                                                            <strong>{{ $seg['name'] }}</strong>
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        @if ($seg['type'])
+                                                            <span @class(['jlc-pill', 'is-sky' => $seg['type'] === 'Laundry', 'is-warm' => $seg['type'] === 'Café'])>{{ $seg['type'] }}</span>
+                                                        @else
+                                                            <span class="jlc-muted-dash">&mdash;</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="is-right jlc-tabular">{{ $seg['sold_label'] }}</td>
+                                                    <td class="is-right jlc-tabular">{{ $seg['percent'] }}%</td>
+                                                    <td class="is-right jlc-tabular"><strong>{{ $seg['formattedRevenue'] }}</strong></td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        @endif
             </div>
         </section>
+        </div>
     </div>
 
     @push('alerts')
+        <div class="jlc-alert jlc-alert-error" role="alert" x-cloak
+            x-data="{ open: false, timer: null }" x-show="open"
+            x-on:dashboard-range-failed.window="open = true; clearTimeout(timer); timer = setTimeout(() => open = false, 5000)">
+            <div>
+                <strong>Dashboard not updated</strong>
+                <p>The date range could not be loaded. Check the connection, then try again.</p>
+            </div>
+            <button type="button" aria-label="Close alert" x-on:click="open = false">&times;</button>
+        </div>
+
         @foreach (['success' => 'Success', 'error' => 'Error', 'warning' => 'Warning', 'info' => 'Notice'] as $type => $title)
             @if (session($type))
                 <x-alert :type="$type" :title="$title" :message="session($type)" />

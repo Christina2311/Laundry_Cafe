@@ -1,0 +1,25 @@
+# Safety net for XAMPP.
+#
+# Apache should point straight at the "public" folder (see SECURITY-SETUP.md).
+# If it points at this project folder instead, this file stops the browser
+# from opening .env, storage/logs, vendor and the source code, and only lets
+# the public folder through.
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Opening the project folder itself goes to the system.
+    RewriteRule ^$ %{REQUEST_URI}public/ [R=302,L]
+
+    # The public folder is allowed.
+    RewriteRule ^public(/|$) - [L]
+
+    # Everything else (.env, storage, vendor, app, config, ...) is blocked.
+    RewriteRule ^ - [F]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

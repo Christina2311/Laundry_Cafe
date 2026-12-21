@@ -17,7 +17,7 @@
 
 <h3>Order details &amp; status flow</h3>
 <ul>
-    <li>Click any order ID or the <strong>Details</strong> button to open the full order summary, itemized services, payment info, and <strong>Status Timeline</strong>.</li>
+    <li>Click any <strong>order number</strong> to open the full order summary, itemized services, payment info, and <strong>Status Timeline</strong>.</li>
     <li><strong>Drop Off stages:</strong> Pending &rarr; Ready for Pickup &rarr; Claimed.</li>
     <li><strong>Self Service stages:</strong> Pending &rarr; Claimed (paid Self Service orders complete when paid).</li>
 </ul>
@@ -26,5 +26,5 @@
 <ol>
     <li>For unpaid orders, click <strong>Collect Payment</strong> in the Actions column, choose <strong>Cash</strong> (with quick-tender buttons) or <strong>GCash</strong> (4-digit reference + confirmation), and submit. Supplies for Pay Later orders are reserved upon checkout and deducted from stock once payment is collected.</li>
     <li>Once paid and ready, click <strong>Mark as Claimed</strong> and confirm. Releasing an order frees its basket tag for reuse.</li>
-    <li>If a Pay Later order was entered by mistake (before claiming), click <strong>Cancel</strong> to void the order and free its basket tag and reserved supplies.</li>
+    <li>If a Pay Later order was entered by mistake (before claiming), click its order number, then <strong>Cancel Order</strong> at the bottom of the details window. This voids the order, takes it out of <strong>To Collect</strong>, and frees its basket tag. Only an Owner can cancel an order that is already paid, and claimed orders can no longer be cancelled.</li>
 </ol>

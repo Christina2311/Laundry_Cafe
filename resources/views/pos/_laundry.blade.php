@@ -1,19 +1,9 @@
 {{-- New Laundry: Drop Off and Self Service share one form --}}
 <div class="jlc-laundry-wrap" x-show="isLaundry" x-cloak>
-    <header class="jlc-pos-top">
-        <div>
-            <h1 x-text="savedLoad ? 'Edit Laundry Load' : 'New Laundry Load'"></h1>
-        </div>
-
-        <div class="jlc-pos-top-actions">
-            <button type="button" class="jlc-btn-secondary" x-on:click="leaveLaundry()">&larr; Back to Menu</button>
-        </div>
-    </header>
-
-    <div class="jlc-modern-card jlc-laundry-card">
+    <div class="jlc-pos-scroll" x-ref="laundryForm">
         <div class="jlc-card-head">
             <div>
-                <h2>Load Details</h2>
+                <h2 x-text="savedLoad ? 'Edit Laundry Load' : 'New Laundry Load'"></h2>
                 <p x-text="`Choose Drop Off or Self Service, then select services and enter weights (${minLoadKg}–${maxLoadKg} kg per load; under ${minLoadKg} kg still counts as 1 load).`"></p>
             </div>
 
@@ -176,22 +166,22 @@
                 </label>
             </div>
         </div>
-
-        <footer class="jlc-laundry-foot">
-            <div class="jlc-laundry-estimate">
-                <span x-text="totalLaundryWeight > 0 ? 'Estimated Load Total (' + totalLaundryWeight + ' kg)' : 'Estimated Load Total'"></span>
-                <strong class="jlc-tabular" x-text="peso(loadTotalCents)"></strong>
-            </div>
-
-            <div class="jlc-laundry-foot-btns">
-                <button type="button" class="jlc-btn-secondary" x-on:click="leaveLaundry()">Cancel</button>
-                <button type="button" class="jlc-btn-secondary" :disabled="saving"
-                    x-on:click="saveLoad('pay_later')"
-                    x-text="'Pay Later (Unpaid)' + (loadTotalCents > 0 ? ' · ' + peso(loadTotalCents) : '')"></button>
-                <button type="button" class="jlc-btn-primary" :disabled="saving"
-                    x-on:click="saveLoad(hasCafe ? null : 'cash')"
-                    x-text="(savedLoad ? (hasCafe ? 'Update Laundry Load' : 'Update & Pay Now') : (hasCafe ? 'Add Laundry to Order' : 'Add & Pay Now')) + (loadTotalCents > 0 ? ' · ' + peso(loadTotalCents) : '')"></button>
-            </div>
-        </footer>
     </div>
+
+    <footer class="jlc-laundry-foot">
+        <div class="jlc-laundry-estimate">
+            <span x-text="totalLaundryWeight > 0 ? 'Estimated Load Total (' + totalLaundryWeight + ' kg)' : 'Estimated Load Total'"></span>
+            <strong class="jlc-tabular" x-text="peso(loadTotalCents)"></strong>
+        </div>
+
+        <div class="jlc-laundry-foot-btns">
+            <button type="button" class="jlc-btn-secondary" x-on:click="leaveLaundry()">Cancel</button>
+            <button type="button" class="jlc-btn-secondary" :disabled="saving"
+                x-on:click="saveLoad('pay_later')"
+                x-text="'Pay Later (Unpaid)' + (loadTotalCents > 0 ? ' · ' + peso(loadTotalCents) : '')"></button>
+            <button type="button" class="jlc-btn-primary" :disabled="saving"
+                x-on:click="saveLoad(hasCafe ? null : 'cash')"
+                x-text="(savedLoad ? (hasCafe ? 'Update Laundry Load' : 'Update & Pay Now') : (hasCafe ? 'Add Laundry to Order' : 'Add & Pay Now')) + (loadTotalCents > 0 ? ' · ' + peso(loadTotalCents) : '')"></button>
+        </div>
+    </footer>
 </div>

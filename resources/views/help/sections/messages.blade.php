@@ -11,6 +11,9 @@
             <tr><td>Basket tag in use</td><td>An active open laundry order already uses that tag</td><td>Choose another tag number or click <strong>Assign Tag</strong> with the field cleared</td></tr>
             <tr><td>Self service is limited to … kg per load</td><td>Entered weight exceeds the configured limit per load</td><td>Increase load count, split loads, or switch to Drop Off</td></tr>
             <tr><td>Collect payment before marking as claimed</td><td>Unpaid laundry order cannot be released yet</td><td>Click <strong>Collect Payment</strong> first, then <strong>Mark as Claimed</strong></td></tr>
+            <tr><td>Still there?</td><td>No activity for {{ config('system.idle_minutes') - 1 }} minutes</td><td>Click <strong>Stay signed in</strong></td></tr>
+            <tr><td>You were signed out after {{ config('system.idle_minutes') }} minutes with no activity</td><td>The screen was left unattended</td><td>Log in again to continue</td></tr>
+            <tr><td>Too many login attempts</td><td>Several wrong passwords in a row</td><td>Wait the time shown, then try again</td></tr>
             <tr><td>Use up remaining stock before archiving</td><td>Inventory item still has positive stock</td><td>Use or adjust stock down to 0 before archiving</td></tr>
         </tbody>
     </table>

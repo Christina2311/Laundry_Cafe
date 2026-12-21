@@ -4,12 +4,18 @@ import Alpine from 'alpinejs';
 import posPage from './pos';
 import laundryPage from './laundry';
 import dashboardCharts from './dashboardCharts';
+import dashboardRange from './dashboardRange';
+import searchableSelect from './searchable-select';
+import idleSignOut from './idle-sign-out';
 
 window.Alpine = Alpine;
 
+Alpine.plugin(searchableSelect);
 Alpine.data('posPage', posPage);
 Alpine.data('laundryPage', laundryPage);
 Alpine.data('dashboardCharts', dashboardCharts);
+Alpine.data('dashboardRange', dashboardRange);
+Alpine.data('idleSignOut', idleSignOut);
 
 Alpine.start();
 

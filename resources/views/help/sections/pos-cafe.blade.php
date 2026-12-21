@@ -1,17 +1,17 @@
-<p>The Point Of Sale workspace shows the searchable product catalog on the left and the live <strong>Current Order</strong> panel on the right. On smaller screens, tap the <strong>Order</strong> button at the top-right to open the cart.</p>
+<p>The Point Of Sale uses the full screen, without the sidebar. The bar at the top has links to <strong>Laundry Queue</strong> and <strong>Help</strong> (and <strong>Dashboard</strong> for the Owner). Click your initials for <strong>Settings</strong> and <strong>Log Out</strong>. The screen shows the searchable product catalog on the left and the live <strong>Current Order</strong> panel on the right. On smaller screens, tap the cart icon at the top-right to open the cart. The number on it is how many items are in the order.</p>
 
 <h3>Taking a café order</h3>
 <ol>
-    <li>Click any category pill along the top (such as <strong>All</strong>, <strong>Coffee</strong>, <strong>Frappe</strong>, <strong>Iced Matcha</strong>, <strong>Milk Latte</strong>, <strong>Milktea</strong>, <strong>Soda Pop</strong>, <strong>Food B1T1</strong>, or <strong>Add Ons</strong>), or type in the search bar to filter items by name, flavor, or size.</li>
+    <li>Click any category pill along the top (such as <strong>All</strong>, <strong>Coffee</strong>, <strong>Frappe</strong>, <strong>Iced Matcha</strong>, <strong>Milk Latte</strong>, <strong>Milktea</strong>, <strong>Soda Pop</strong>, <strong>Food B1T1</strong>, or <strong>Add Ons</strong>), or type in the search bar to filter items by name, flavor, or size. Click <strong>Reset filters</strong> beside the search bar to show everything again.</li>
     <li>Tap a product card. Simple single-price items add immediately; items with sizes or modifier options open a customization popup:
         <ul>
             <li>Under <strong>Select Size</strong> (if multiple variants exist), pick one option.</li>
-            <li>Choose any <strong>Required</strong> or <strong>Optional</strong> modifiers (for example, add-ons with their extra ₱ price).</li>
+            <li>Choose any <strong>Required</strong> or <strong>Optional</strong> modifiers (for example, add-ons with their extra ₱ price). To sell an add-on by itself, use the <strong>Add Ons</strong> category.</li>
             <li>Add an optional <strong>Special Instruction</strong> (up to 200 characters) and adjust quantity with <strong>−</strong> / <strong>+</strong>.</li>
             <li>Click <strong>Add to Order</strong> to place it into the cart.</li>
         </ul>
     </li>
-    <li>In <strong>Current Order</strong>, select <strong>Dine In</strong> or <strong>Take Out</strong>, adjust quantities with <strong>−</strong> / <strong>+</strong>, or click <strong>Clear</strong> to reset the cart.</li>
+    <li>In <strong>Current Order</strong>, select <strong>Dine In</strong> or <strong>Take Out</strong>, adjust quantities with <strong>−</strong> / <strong>+</strong>, or click <strong>Clear</strong> below the items to empty the order.</li>
 </ol>
 <figure class="jlc-help-shot"><img src="{{ asset('manual/04-pos-modal.png') }}" alt="Product customization modal on Point of Sale" loading="lazy"><figcaption>Customization modal showing variants, optional instruction, and quantity stepper</figcaption></figure>
 <figure class="jlc-help-shot"><img src="{{ asset('manual/03-pos-cafe.png') }}" alt="Point of Sale workspace with Current Order cart and Cash payment" loading="lazy"><figcaption>Point of Sale workspace with café items, discounts, and Cash quick-tender buttons</figcaption></figure>
