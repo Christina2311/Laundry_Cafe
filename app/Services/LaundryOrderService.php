@@ -153,7 +153,6 @@ class LaundryOrderService
             'unpaid_total' => (float) (clone $unpaid)->sum('total_amount'),
             'in_progress' => LaundryOrder::whereIn('laundry_status', ['pending', 'washing', 'drying', 'folding'])->count(),
             'ready' => LaundryOrder::where('laundry_status', 'ready_for_pickup')->count(),
-            'active_count' => LaundryOrder::whereNotIn('laundry_status', ['claimed', 'cancelled'])->count(),
         ];
     }
 

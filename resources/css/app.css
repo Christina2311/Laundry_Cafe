@@ -2677,17 +2677,6 @@ body { font-size: 1rem; line-height: 1.5; }
     background: var(--jlc-navy);
     color: #ffffff;
 }
-.jlc-tab-count {
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, .08);
-    font-size: 1rem;
-    font-weight: 700;
-}
-.jlc-view-tab.is-active .jlc-tab-count {
-    background: rgba(255, 255, 255, .2);
-    color: #ffffff;
-}
 .jlc-laundry-search-form {
     display: flex;
     flex-wrap: wrap;
@@ -3182,39 +3171,6 @@ body { font-size: 1rem; line-height: 1.5; }
 .jlc-surface nav[role="navigation"] {
     font-size: 1rem;
     color: #64748b;
-}
-.jlc-page-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 34px;
-    height: 34px;
-    padding: 0 10px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: #ffffff;
-    color: #334155;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1;
-    transition: background-color .15s, border-color .15s, color .15s;
-}
-a.jlc-page-btn:hover {
-    border-color: var(--jlc-navy);
-    background: var(--jlc-navy);
-    color: #ffffff;
-}
-.jlc-page-btn.is-active {
-    border-color: var(--jlc-navy);
-    background: var(--jlc-navy);
-    color: #ffffff;
-    font-weight: 700;
-}
-.jlc-page-btn.is-disabled {
-    border-color: #e2e8f0;
-    background: #f8fafc;
-    color: #94a3b8;
-    cursor: not-allowed;
 }
 .jlc-surface nav[role="navigation"] [aria-current="page"] > span {
     border-color: var(--jlc-navy);
@@ -4709,7 +4665,6 @@ textarea.jlc-control {
    ========================================================= */
 .jlc-kpi-grid { grid-auto-rows: 1fr; }
 .jlc-kpi-link > .jlc-kpi-card { height: 100%; }
-.jlc-kpi-grid .jlc-kpi-head { flex: 1 0 auto; }
 
 /* Statuses, tags and payments are colored text. Count chips beside headings stay as chips. */
 .jlc-status, .jlc-status.is-active, .jlc-status.is-waiting,
@@ -4725,7 +4680,6 @@ textarea.jlc-control {
 .jlc-status.is-waiting,
 .jlc-surface span.rounded-full.bg-yellow-100 { color: #b45309; }
 .jlc-weight-pill { padding: 0; background: none; }
-.jlc-kpi-grid .jlc-kpi-meta { margin-top: 0; }
 .jlc-tag-row { gap: 0 12px; }
 
 .jlc-order-id-btn { display: inline-flex; align-items: center; gap: 2px; }
@@ -4736,4 +4690,39 @@ textarea.jlc-control {
 .jlc-shell button.uppercase.tracking-widest { font-size: 1rem; letter-spacing: 0; text-transform: none; }
 @media (max-width: 640px) {
     .jlc-laundry-list tbody tr { grid-template-columns: minmax(min-content, 1fr) auto; }
+}
+
+/* =========================================================
+   Summary cards: icon and words on the left, number on the right
+   ========================================================= */
+.jlc-kpi-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 1fr auto; align-items: center; gap: 8px 12px; }
+.jlc-kpi-head { display: contents; }
+.jlc-kpi-icon { grid-area: 1 / 1; }
+.jlc-kpi-head > div { grid-area: 1 / 2; min-width: 0; }
+.jlc-kpi-value { grid-area: 1 / 3; text-align: right; white-space: nowrap; }
+.jlc-kpi-meta { grid-area: 2 / 1 / 3 / -1; margin-top: 0; }
+.jlc-budget-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+/* Fewer cards per row than before, so words and long amounts both fit. */
+.jlc-kpi-grid.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1799px) {
+    .jlc-kpi-grid:not(.is-four) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1499px) {
+    .jlc-kpi-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) {
+    .jlc-kpi-grid:not(.is-four) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .jlc-kpi-grid.is-three { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+    .jlc-kpi-grid:is(.is-four, :not(.is-four)) { grid-template-columns: minmax(0, 1fr); }
+    .jlc-kpi-card { padding: 12px; column-gap: 8px; }
+    .jlc-kpi-icon { width: 32px; height: 32px; }
+    .jlc-kpi-value { font-size: 1.125rem; }
+}
+/* On phones the page numbers get their own row, so Next is never cut off. */
+@media (max-width: 640px) {
+    .jlc-pager-controls { flex-wrap: wrap; }
+    .jlc-pager-controls > .jlc-pages { order: -1; flex: 1 0 100%; flex-wrap: wrap; justify-content: center; }
 }
