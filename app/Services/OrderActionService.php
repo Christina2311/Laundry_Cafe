@@ -27,7 +27,7 @@ class OrderActionService
     public function cancelOrder(
         User $user,
         Order $order,
-        ?string $reason = null,
+        string $reason,
         bool $restoreStock = false
     ): Order {
         return DB::transaction(function () use ($user, $order, $reason, $restoreStock) {
@@ -55,13 +55,20 @@ class OrderActionService
                 $this->fail('order', 'Orders with recorded refunds cannot be cancelled. Record another refund if needed.');
             }
 
-            $cleanReason = trim((string) $reason);
-            $notePrefix = $cleanReason !== '' ? "[Cancelled: {$cleanReason}]" : '[Cancelled]';
-            $notes = trim(($locked->notes ? $locked->notes . "\n" : '') . $notePrefix);
+            // Every cancellation needs a reason, so the Owner can always see why.
+            $cleanReason = trim($reason);
+
+            if ($cleanReason === '') {
+                $this->fail('reason', 'Enter a reason for cancelling this order.');
+            }
+
+            // Long order notes are shortened, never the reason.
+            $note = "[Cancelled: {$cleanReason}]";
+            $notes = trim(mb_substr((string) $locked->notes, 0, 1999 - mb_strlen($note)) . "\n" . $note);
 
             $locked->update([
                 'order_status' => 'cancelled',
-                'notes' => mb_substr($notes, 0, 2000),
+                'notes' => $notes,
             ]);
 
             if ($locked->laundryOrder && $locked->laundryOrder->laundry_status !== 'cancelled') {
@@ -79,7 +86,7 @@ class OrderActionService
                     'previous_status' => $prevStatus,
                     'new_status' => 'cancelled',
                     'changed_at' => now(),
-                    'remarks' => $cleanReason !== '' ? "Cancelled: {$cleanReason}" : 'Order cancelled',
+                    'remarks' => "Cancelled: {$cleanReason}",
                 ]);
             }
 

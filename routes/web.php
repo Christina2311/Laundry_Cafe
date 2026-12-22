@@ -102,6 +102,14 @@ Route::middleware([
         Route::post('/finance/expenses', [ExpenseController::class, 'store'])
             ->name('finance.expenses.store');
 
+        Route::put('/finance/expenses/{expense}', [ExpenseController::class, 'update'])
+            ->whereNumber('expense')
+            ->name('finance.expenses.update');
+
+        Route::delete('/finance/expenses/{expense}', [ExpenseController::class, 'destroy'])
+            ->whereNumber('expense')
+            ->name('finance.expenses.destroy');
+
         Route::patch('/finance/orders/{order}/cancel', [FinanceController::class, 'cancelOrder'])
             ->whereNumber('order')
             ->name('finance.orders.cancel');

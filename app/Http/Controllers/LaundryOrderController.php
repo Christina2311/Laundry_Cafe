@@ -61,14 +61,17 @@ class LaundryOrderController extends Controller
     public function cancel(Request $request, LaundryOrder $laundryOrder, OrderActionService $actions): RedirectResponse
     {
         $validated = $request->validate([
-            'reason' => ['nullable', 'string', 'max:250'],
+            'reason' => ['required', 'string', 'min:3', 'max:250'],
             'restore_stock' => ['nullable', 'boolean'],
+        ], [
+            'reason.required' => 'Enter a reason for cancelling this order.',
+            'reason.min' => 'The reason must be at least 3 characters.',
         ]);
 
         $actions->cancelOrder(
             $request->user(),
             $laundryOrder->order()->firstOrFail(),
-            $validated['reason'] ?? null,
+            $validated['reason'],
             (bool) ($validated['restore_stock'] ?? false)
         );
 

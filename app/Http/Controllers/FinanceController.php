@@ -9,6 +9,7 @@ use App\Services\OrderActionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -20,6 +21,14 @@ class FinanceController extends Controller
 
         $expenseQuery = $finance->expenses($filters);
         $summary = $finance->summary($filters);
+
+        // Keep the messages of the expense, refund and cancel popups: filter
+        // messages are added beside them instead of replacing them.
+        $messages = $request->session()->get('errors') ?: new ViewErrorBag();
+
+        if ($errors->isNotEmpty()) {
+            $messages->put('default', $errors);
+        }
 
         return view('finance.index', [
             'filters' => $filters,
@@ -45,21 +54,25 @@ class FinanceController extends Controller
                 ->onEachSide(1)
                 ->withQueryString()
                 ->fragment('discount-log'),
-        ])->withErrors($errors);
+            'errors' => $messages,
+        ]);
     }
 
     public function cancelOrder(Request $request, Order $order, OrderActionService $actions): RedirectResponse
     {
         $validated = $request->validateWithBag('orderAction', [
-            'reason' => ['nullable', 'string', 'max:250'],
+            'reason' => ['required', 'string', 'min:3', 'max:250'],
             'restore_stock' => ['nullable', 'boolean'],
+        ], [
+            'reason.required' => 'Enter a reason for cancelling this order.',
+            'reason.min' => 'The reason must be at least 3 characters.',
         ]);
 
         try {
             $actions->cancelOrder(
                 $request->user(),
                 $order,
-                $validated['reason'] ?? null,
+                $validated['reason'],
                 (bool) ($validated['restore_stock'] ?? false)
             );
         } catch (ValidationException $e) {

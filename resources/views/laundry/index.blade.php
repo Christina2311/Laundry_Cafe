@@ -386,8 +386,11 @@
                                                         </p>
 
                                                         <div class="mt-4">
-                                                            <label class="block text-xs font-semibold text-slate-600 mb-1">Reason (Optional)</label>
-                                                            <input type="text" name="reason" maxlength="250" placeholder="e.g. Wrong service or customer backed out" class="jlc-control">
+                                                            <label for="cancel-reason-{{ $laundry->laundry_order_id }}" class="jlc-field-label">
+                                                                <span>Reason <span class="is-req">*</span></span>
+                                                            </label>
+                                                            <input id="cancel-reason-{{ $laundry->laundry_order_id }}" type="text" name="reason" minlength="3" maxlength="250" required
+                                                                placeholder="e.g. Wrong service or customer backed out" class="jlc-control">
                                                         </div>
 
                                                         @if ($paid)

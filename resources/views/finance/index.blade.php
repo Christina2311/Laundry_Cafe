@@ -45,6 +45,19 @@
         isset($filters['from']) ? 'From: ' . $filters['from'] : null,
         isset($filters['to']) ? 'To: ' . $filters['to'] : null,
     ])->filter()->values();
+
+    // The Record / Edit Expense popup. After a mistake it opens again with what was typed.
+    $oldExpense = $errors->expense->any();
+    $expenseForm = [
+        'action' => $oldExpense && ctype_digit((string) old('_expense_id'))
+            ? route('finance.expenses.update', (int) old('_expense_id'))
+            : null,
+        'id' => $oldExpense ? old('_expense_id') : null,
+        'category' => $oldExpense ? (string) old('expense_category_id') : '',
+        'amount' => $oldExpense ? (string) old('amount') : '',
+        'date' => $oldExpense ? (string) old('expense_date') : now()->format('Y-m-d\TH:i'),
+        'description' => $oldExpense ? (string) old('expense_description') : '',
+    ];
 @endphp
 
 <x-app-layout>
@@ -52,10 +65,23 @@
         x-data="{
             tab: 'summary',
             expenseOpen: @js($errors->expense->any()),
+            expenseErrors: @js($errors->expense->any()),
+            expenseForm: @js($expenseForm),
+            deleteExpenseOpen: false,
+            deleteExpense: null,
             refundOpen: @js($errors->refund->any()),
             cancelOpen: @js($errors->orderAction->any()),
             refundOrder: @js(old('_refund_order_json') ? json_decode(old('_refund_order_json'), true) : null),
             cancelOrderData: @js(old('_cancel_order_json') ? json_decode(old('_cancel_order_json'), true) : null),
+            openExpense(data = null) {
+                this.expenseForm = data ? { ...data } : { action: null, category: '', amount: '', date: @js(now()->format('Y-m-d\TH:i')), description: '' };
+                this.expenseErrors = false;
+                this.expenseOpen = true;
+            },
+            confirmDeleteExpense(data) {
+                this.deleteExpense = data;
+                this.deleteExpenseOpen = true;
+            },
             openRefund(data) {
                 this.refundOrder = data;
                 this.refundOpen = true;
@@ -66,6 +92,9 @@
             },
             init() {
                 this.syncFromHash();
+                // After a mistake in a popup, show the tab it belongs to.
+                if (this.expenseOpen) this.tab = 'expenses';
+                else if (this.refundOpen || this.cancelOpen) this.tab = 'sales';
                 window.addEventListener('hashchange', () => this.syncFromHash());
             },
             syncFromHash() {
@@ -97,7 +126,7 @@
             </div>
 
             <div class="jlc-dash-actions">
-                <button type="button" class="jlc-btn-primary" x-on:click="expenseOpen = true">
+                <button type="button" class="jlc-btn-primary" x-on:click="openExpense()">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                     Record Expense
                 </button>
@@ -112,7 +141,7 @@
         @if (session('success'))
             <div class="jlc-banner is-success" role="status">
                 <div class="jlc-banner-body">
-                    <strong>Recorded</strong>
+                    <strong>Updated</strong>
                     <p>{{ session('success') }}</p>
                 </div>
             </div>
@@ -447,7 +476,12 @@
                                         <span class="jlc-muted-dash">&mdash;</span>
                                     @endif
                                 </td>
-                                <td><span class="jlc-pill {{ $statusClass }}">{{ $status }}</span></td>
+                                <td>
+                                    <span class="jlc-pill {{ $statusClass }}">{{ $status }}</span>
+                                    @if ($reason = FinanceService::cancelReason($order))
+                                        <small class="jlc-cancel-note">{{ $reason }}</small>
+                                    @endif
+                                </td>
                                 <td class="is-right jlc-tabular">
                                     <strong class="jlc-total-val">&#8369; {{ number_format((float) $order->total_amount, 2) }}</strong>
                                     @if ($refunded > 0)
@@ -535,6 +569,7 @@
                             <th>Category</th>
                             <th>Source</th>
                             <th class="is-right">Amount</th>
+                            <th class="is-right">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -549,10 +584,38 @@
                                 <td class="is-right jlc-tabular">
                                     <strong>&#8369; {{ number_format((float) $entry->amount, 2) }}</strong>
                                 </td>
+                                <td class="is-right whitespace-nowrap">
+                                    @if ($entry->expense_id)
+                                        <div class="jlc-row-btn-group">
+                                            <button type="button" class="jlc-row-action"
+                                                x-on:click="openExpense(@js([
+                                                    'action' => route('finance.expenses.update', $entry->expense_id),
+                                                    'id' => $entry->expense_id,
+                                                    'category' => (string) $entry->expense_category_id,
+                                                    'amount' => number_format((float) $entry->amount, 2, '.', ''),
+                                                    'date' => \Carbon\Carbon::parse($entry->entry_date)->format('Y-m-d\TH:i'),
+                                                    'description' => $entry->description,
+                                                ]))">
+                                                Edit
+                                            </button>
+                                            <button type="button" class="jlc-row-action is-ghost text-red-600"
+                                                x-on:click="confirmDeleteExpense(@js([
+                                                    'action' => route('finance.expenses.destroy', $entry->expense_id),
+                                                    'description' => $entry->description,
+                                                    'amount' => number_format((float) $entry->amount, 2),
+                                                ]))">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    @else
+                                        {{-- Purchases are changed on the Purchases page. --}}
+                                        <a href="{{ route('purchases.show', $entry->purchase_id) }}" class="jlc-row-action is-ghost">View</a>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5">
+                                <td colspan="6">
                                     <div class="jlc-empty-state">
                                         <p>No expenses found for the selected period.</p>
                                     </div>
@@ -659,19 +722,19 @@
             </div>
         </section>
 
-        {{-- Record Operating Expense Modal --}}
+        {{-- Record / Edit Operating Expense Modal --}}
         <div class="jlc-overlay jlc-overlay-center" x-show="expenseOpen" x-cloak x-on:click.self="expenseOpen = false">
             <div class="jlc-pos-modal jlc-setup-modal" role="dialog" aria-modal="true" aria-labelledby="record-expense-title">
                 <div class="jlc-setup-modal-head">
                     <div>
-                        <h3 id="record-expense-title">Record Operating Expense</h3>
-                        <p>Log store expenses like maintenance, utilities, rent, or supplies.</p>
+                        <h3 id="record-expense-title" x-text="expenseForm.action ? 'Edit Expense' : 'Record Operating Expense'"></h3>
+                        <p x-text="expenseForm.action ? 'Correct the details below. The totals update after saving.' : 'Log store expenses like maintenance, utilities, rent, or supplies.'"></p>
                     </div>
                     <button type="button" aria-label="Close" x-on:click="expenseOpen = false">&times;</button>
                 </div>
 
                 @if ($errors->expense->any())
-                    <div class="jlc-alert-danger mb-3">
+                    <div class="jlc-alert-danger mb-3" x-show="expenseErrors">
                         <ul class="list-disc pl-5 space-y-1">
                             @foreach ($errors->expense->all() as $err)
                                 <li>{{ $err }}</li>
@@ -680,18 +743,20 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('finance.expenses.store') }}" class="jlc-form-stack">
+                <form method="POST" :action="expenseForm.action || @js(route('finance.expenses.store'))" class="jlc-form-stack">
                     @csrf
+                    <input type="hidden" name="_method" value="PUT" :disabled="! expenseForm.action">
+                    <input type="hidden" name="_expense_id" :value="expenseForm.id" :disabled="! expenseForm.action">
 
                     <div class="jlc-field">
                         <label for="exp_category" class="jlc-field-label">
                             <span>Expense Category <span class="is-req">*</span></span>
                             <a href="{{ route('settings.index') }}#expenses" class="text-xs font-semibold text-[#19374b] hover:underline">Manage categories</a>
                         </label>
-                        <select id="exp_category" name="expense_category_id" class="jlc-control" required>
+                        <select id="exp_category" name="expense_category_id" class="jlc-control" x-model="expenseForm.category" required>
                             <option value="">Select Category</option>
                             @foreach ($expenseCategories as $cat)
-                                <option value="{{ $cat->expense_category_id }}" @selected(old('expense_category_id') == $cat->expense_category_id)>
+                                <option value="{{ $cat->expense_category_id }}">
                                     {{ $cat->category_name }}
                                 </option>
                             @endforeach
@@ -705,7 +770,7 @@
                             </label>
                             <input id="exp_amount" name="amount" type="number" min="0.01" max="9999999999.99" step="0.01"
                                 inputmode="decimal" placeholder="0.00" class="jlc-control"
-                                value="{{ old('amount') }}" required>
+                                x-model="expenseForm.amount" required>
                         </div>
 
                         <div class="jlc-field">
@@ -713,7 +778,7 @@
                                 <span>Date &amp; Time <span class="is-req">*</span></span>
                             </label>
                             <input id="exp_date" name="expense_date" type="datetime-local" class="jlc-control"
-                                value="{{ old('expense_date', now()->format('Y-m-d\TH:i')) }}" required>
+                                max="{{ now()->endOfDay()->format('Y-m-d\TH:i') }}" x-model="expenseForm.date" required>
                         </div>
                     </div>
 
@@ -722,12 +787,40 @@
                             <span>Description <span class="is-req">*</span></span>
                         </label>
                         <textarea id="exp_desc" name="expense_description" rows="3" maxlength="1000"
-                            placeholder="e.g. Repaired washer #2 drain pump" class="jlc-control" required>{{ old('expense_description') }}</textarea>
+                            placeholder="e.g. Repaired washer #2 drain pump" class="jlc-control" x-model="expenseForm.description" required></textarea>
                     </div>
 
                     <div class="jlc-form-actions">
                         <button type="button" class="jlc-btn-secondary" x-on:click="expenseOpen = false">Cancel</button>
-                        <button type="submit" class="jlc-btn-primary">Save Expense</button>
+                        <button type="submit" class="jlc-btn-primary" x-text="expenseForm.action ? 'Save Changes' : 'Save Expense'"></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Delete Expense Modal --}}
+        <div class="jlc-overlay jlc-overlay-center" x-show="deleteExpenseOpen" x-cloak x-on:click.self="deleteExpenseOpen = false">
+            <div class="jlc-pos-modal jlc-setup-modal" role="dialog" aria-modal="true" aria-labelledby="delete-expense-title">
+                <div class="jlc-setup-modal-head">
+                    <div>
+                        <h3 id="delete-expense-title">Delete this expense?</h3>
+                        <p>It will be removed from the totals and reports. This cannot be undone.</p>
+                    </div>
+                    <button type="button" aria-label="Close" x-on:click="deleteExpenseOpen = false">&times;</button>
+                </div>
+
+                <form method="POST" :action="deleteExpense?.action || ''" class="jlc-form-stack">
+                    @csrf
+                    @method('DELETE')
+
+                    <div class="jlc-collect-total">
+                        <span class="jlc-delete-name" x-text="deleteExpense?.description"></span>
+                        <strong x-text="'₱ ' + (deleteExpense?.amount || '')"></strong>
+                    </div>
+
+                    <div class="jlc-form-actions">
+                        <button type="button" class="jlc-btn-secondary" x-on:click="deleteExpenseOpen = false">Keep Expense</button>
+                        <button type="submit" class="jlc-btn-danger">Delete Expense</button>
                     </div>
                 </form>
             </div>
@@ -807,10 +900,9 @@
 
                     <div class="jlc-field">
                         <label for="cancel_reason" class="jlc-field-label">
-                            <span>Reason</span>
-                            <span class="jlc-field-hint">Optional</span>
+                            <span>Reason <span class="is-req">*</span></span>
                         </label>
-                        <input id="cancel_reason" name="reason" type="text" maxlength="250"
+                        <input id="cancel_reason" name="reason" type="text" minlength="3" maxlength="250" required
                             placeholder="e.g. Entered by mistake or customer cancelled"
                             class="jlc-control" value="{{ old('reason') }}">
                     </div>
