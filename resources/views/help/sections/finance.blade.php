@@ -14,6 +14,7 @@
 
 <h3>Recording operating expenses</h3>
 <p>Click <strong>+ Record Expense</strong> at the top of Finance Report, choose an <strong>Expense Category</strong> (such as <em>Maintenance and Repairs</em>, <em>Utilities</em>, or <em>Rent</em>), enter the <strong>Amount (₱)</strong>, <strong>Date &amp; Time</strong>, and <strong>Description</strong>, then save. Recorded operating expenses immediately update <strong>Total Expenses</strong>, <strong>Net Cash Flow</strong>, and the printable PDF report.</p>
+<p>Made a mistake? In the <strong>Expenses</strong> tab, click <strong>Edit</strong> to correct an operating expense or <strong>Delete</strong> to remove it. The date cannot be in the future. Inventory purchases have <strong>View</strong> instead, because they are changed on the Purchases page.</p>
 
 <h3>Refunds &amp; cancellations</h3>
-<p>In the <strong>Sales Log</strong> tab, owners can <strong>Refund</strong> a verified paid order (full or partial, with an option to restore unused stock) or <strong>Cancel</strong> an unpaid/unclaimed order.</p>
+<p>In the <strong>Sales Log</strong> tab, owners can <strong>Refund</strong> a verified paid order (full or partial, with an option to restore unused stock) or <strong>Cancel</strong> an unpaid/unclaimed order. Cancelling always needs a <strong>Reason</strong>, which shows under the order's status.</p>

@@ -849,6 +849,10 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
 
                 this.resetCart();
                 this.cartOpen = false;
+
+                // Only the newest order's change may stay on screen.
+                this.alerts = this.alerts.filter((alert) => !alert.pinned);
+
                 if (payLater) {
                     this.notify(
                         'success',
@@ -857,12 +861,16 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
                         3000,
                     );
                 } else {
+                    const givesChange = isCash && toCents(data.change) > 0;
+
                     this.notify(
                         'success',
                         `Order #${data.order_number} placed`,
                         `Total ${this.peso(toCents(data.total))}`
                             + (isCash ? ` · Change ${this.peso(toCents(data.change))}` : ' · Paid via GCash'),
-                        3000,
+                        // Change stays for 30 seconds, so there is time to count it out.
+                        givesChange ? 30000 : 3000,
+                        givesChange,
                     );
                 }
 
@@ -901,9 +909,13 @@ export default function posPage({ products, discounts, usedTags, maxLoadKg = 8, 
         },
 
         // ---------- Alerts ----------
-        notify(type, title, message, timeout = 3000) {
+        notify(type, title, message, timeout = 3000, pinned = false) {
             const id = ++this.alertId;
-            this.alerts = [...this.alerts.slice(-2), { id, type, title, message }];
+
+            // At most three alerts. A pinned one is not pushed out by newer ones.
+            const kept = this.alerts.filter((alert) => alert.pinned);
+            const others = this.alerts.filter((alert) => !alert.pinned).slice(kept.length ? -1 : -2);
+            this.alerts = [...kept, ...others, { id, type, title, message, pinned }];
 
             const duration = timeout > 0 ? timeout : 3000;
             setTimeout(() => this.dismiss(id), duration);

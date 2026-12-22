@@ -542,9 +542,9 @@
 
 .jlc-pw-wrap { position: relative; }
 .jlc-pw-wrap .jlc-login-input { padding-right: 38px; }
-/* Hide Edge's built-in reveal/clear icons so only the system's eye toggle shows */
-.jlc-pw-wrap .jlc-login-input::-ms-reveal,
-.jlc-pw-wrap .jlc-login-input::-ms-clear { display: none; }
+/* Hide Edge's built-in reveal/clear icons in every password box that has the system's eye toggle */
+.jlc-pw-wrap input::-ms-reveal,
+.jlc-pw-wrap input::-ms-clear { display: none; }
 .jlc-pw-toggle {
     position: absolute;
     right: 10px;
@@ -1356,6 +1356,15 @@ body { font-size: 1rem; line-height: 1.5; }
 .jlc-discount-chip { font-size: 1rem; font-weight: 600; color: #b45309; }
 .jlc-muted-dash { color: #94a3b8; }
 .jlc-total-val { font-weight: 700; color: #0f172a; }
+/* Sales Log and Expenses: the action buttons stay on one line and in view on a tablet. */
+:is(#expenses-report, #sales-log) tr > :is(th, td) { padding-inline: 8px; letter-spacing: 0; }
+:is(#expenses-report, #sales-log) tr > :is(th, td):first-child { padding-left: 16px; }
+:is(#expenses-report, #sales-log) tr > :is(th, td):last-child { padding-right: 16px; }
+#expenses-report td:is(:nth-child(2), :nth-child(4)) { overflow-wrap: anywhere; }
+#expenses-report td .jlc-pill { white-space: normal; }
+#expenses-report .jlc-row-btn-group { flex-wrap: nowrap; }
+.jlc-cancel-note { display: block; max-width: 220px; margin-top: 2px; font-size: 1rem; color: #64748b; white-space: normal; overflow-wrap: anywhere; }
+.jlc-delete-name { min-width: 0; overflow-wrap: anywhere; }
 .jlc-refund-note { display: block; margin-top: 2px; font-size: 1rem; font-weight: 600; color: #be123c; }
 
 .jlc-empty-state {

@@ -26,5 +26,5 @@
 <ol>
     <li>For unpaid orders, click <strong>Collect Payment</strong> in the Actions column, choose <strong>Cash</strong> (with quick-tender buttons) or <strong>GCash</strong> (4-digit reference + confirmation), and submit. Supplies for Pay Later orders are reserved upon checkout and deducted from stock once payment is collected.</li>
     <li>Once paid and ready, click <strong>Mark as Claimed</strong> and confirm. Releasing an order frees its basket tag for reuse.</li>
-    <li>If a Pay Later order was entered by mistake (before claiming), click its order number, then <strong>Cancel Order</strong> at the bottom of the details window. This voids the order, takes it out of <strong>To Collect</strong>, and frees its basket tag. Only an Owner can cancel an order that is already paid, and claimed orders can no longer be cancelled.</li>
+    <li>If a Pay Later order was entered by mistake (before claiming), click its order number, then <strong>Cancel Order</strong> at the bottom of the details window and type the <strong>Reason</strong> (required). The reason is saved in the order's <strong>Status History</strong>. This voids the order, takes it out of <strong>To Collect</strong>, and frees its basket tag. Only an Owner can cancel an order that is already paid, and claimed orders can no longer be cancelled.</li>
 </ol>

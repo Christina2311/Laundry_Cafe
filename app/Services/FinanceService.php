@@ -160,6 +160,8 @@ class FinanceService
                 expenses.expense_date AS entry_date,
                 expenses.expense_description AS description,
                 NULL AS purchase_id,
+                expenses.expense_id AS expense_id,
+                expenses.expense_category_id AS expense_category_id,
                 expense_categories.category_name AS category,
                 NULL AS source,
                 expenses.amount AS amount
@@ -172,6 +174,8 @@ class FinanceService
                 purchases.purchase_date AS entry_date,
                 NULL AS description,
                 purchases.purchase_id AS purchase_id,
+                NULL AS expense_id,
+                NULL AS expense_category_id,
                 'Inventory Purchase' AS category,
                 COALESCE(suppliers.supplier_name, purchases.source_name) AS source,
                 purchases.total_amount AS amount
@@ -261,6 +265,16 @@ class FinanceService
         }
 
         return $refunded >= (float) $order->total_amount ? 'Refunded' : 'Partly Refunded';
+    }
+
+    /** The reason typed when the order was cancelled. It is kept in the order notes. */
+    public static function cancelReason(Order $order): ?string
+    {
+        if ($order->order_status !== 'cancelled') {
+            return null;
+        }
+
+        return preg_match('/.*\[Cancelled: (.+)\]\s*$/su', (string) $order->notes, $match) ? $match[1] : null;
     }
 
     /** Years that have records, newest first. */
